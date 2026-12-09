@@ -93,6 +93,9 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { categoryTree } from '@/utils/categories'
+import type { ProductCategory } from '@/api/types'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
 import type { Category, Pagination, Product } from '@/api/types'
@@ -110,7 +113,9 @@ const page = ref(1)
 const limit = ref(20)
 const sortBy = ref<{ key: string; order: 'asc' | 'desc' }[]>([{ key: 'created_at', order: 'desc' }])
 const search = ref('')
-const category = ref<string | null>(null)
+const route = useRoute()
+// Opened from the Categories page: /products?category=<id>
+const category = ref<string | null>(typeof route.query.category === 'string' ? route.query.category : null)
 const status = ref<string | null>(null)
 const isLoading = ref(false)
 const loadError = ref('')
@@ -208,7 +213,7 @@ const unsubscribe = notifications.subscribe((event) => {
 onMounted(async () => {
   business.load().catch(() => undefined)
   try {
-    categories.value = await api.get<Category[]>('/products/categories/all')
+    categories.value = categoryTree(await api.get<ProductCategory[]>('/categories'), {}).map((r) => ({ ...r.category, name: `${'— '.repeat(r.depth)}${r.category.name}` }))
   } catch {
     categories.value = []
   }

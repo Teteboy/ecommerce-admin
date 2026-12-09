@@ -94,7 +94,9 @@
             <div class="d-flex justify-space-between mb-2"><span>Subtotal</span><span>{{ business.money(order.subtotal, order.currency) }}</span></div>
             <div class="d-flex justify-space-between mb-2"><span>Shipping</span><span>{{ business.money(order.shipping_amount, order.currency) }}</span></div>
             <div class="d-flex justify-space-between mb-2"><span>Discount</span><span>− {{ business.money(order.discount_amount, order.currency) }}</span></div>
-            <div class="d-flex justify-space-between mb-2"><span>Tax</span><span>{{ business.money(order.tax_amount, order.currency) }}</span></div>
+            <div class="d-flex justify-space-between mb-2">
+              <span>{{ taxLine }}</span><span>{{ business.money(order.tax_amount, order.currency) }}</span>
+            </div>
             <v-divider class="my-3" />
             <div class="d-flex justify-space-between text-h6 font-weight-bold"><span>Total</span><span>{{ business.money(order.total, order.currency) }}</span></div>
           </v-card-text>
@@ -139,6 +141,14 @@ const business = useBusinessStore()
 const notifications = useNotificationStore()
 
 const order = ref<OrderDetail | null>(null)
+const taxLine = computed(() => {
+  const o = order.value
+  const label = business.settings?.taxLabel || 'Tax'
+  if (!o || o.tax_rate === null || o.tax_rate === undefined) return label
+  const rate = Number(o.tax_rate)
+  if (!rate) return `${label} (none)`
+  return `${label} ${rate} %${o.tax_inclusive ? ', included in prices' : ''}`
+})
 const isLoading = ref(false)
 const loadError = ref('')
 const saving = ref(false)

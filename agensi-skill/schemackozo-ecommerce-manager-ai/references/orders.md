@@ -26,6 +26,9 @@ Each order in the list has:
 - `items`: product ID, name, SKU, quantity, unit price, total;
 - `statusHistory`: from, to, payment status, note, time;
 - `allowedNextStatuses`: the statuses this order may move to now;
+- `taxRate` and `pricesIncludeTax`: the tax applied when the order was created. When
+  `pricesIncludeTax` is true, `tax` is the part of the total that is tax, not an amount added on
+  top. Both are `null` for orders created before version 1.3;
 - addresses and notes. Addresses need `customers:read`.
 
 ## Status rules

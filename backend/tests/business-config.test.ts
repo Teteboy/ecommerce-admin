@@ -103,7 +103,9 @@ describe('categories', () => {
     const l2 = (await create(manager, { name: 'L2', parentId: l1 })).body.data.id;
     const l3 = (await create(manager, { name: 'L3', parentId: l2 })).body.data.id;
     expect((await create(manager, { name: 'L4', parentId: l3 })).status).toBe(400);
-    expect((await api().put(`/api/categories/${l1}`).set(auth(manager)).send({ parentId: l3 })).status).toBe(400);
+    const cycle = await api().put(`/api/categories/${l1}`).set(auth(manager)).send({ parentId: l3 });
+    expect(cycle.status).toBe(400);
+    expect(cycle.body.error.message).toMatch(/inside one of its own sub-categories/);
     expect((await api().put(`/api/categories/${l1}`).set(auth(manager)).send({ parentId: l1 })).status).toBe(400);
     const other = (await create(manager, { name: 'Other' })).body.data.id;
     // Moving L2 (with its child L3) under Other gives depth 3: allowed. Under L3's level it would be 4.

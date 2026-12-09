@@ -403,4 +403,45 @@ Remaining for the owner:
 - confirm the licence text (D1);
 - upload to Agensi.
 
-Next: Stage 7 — business configuration and internationalisation.
+### Stage 7a — business configuration, completed on branch `stage-7/business-config-i18n` (2026-12-10)
+
+Stage 7 is split into two pull requests: 7a (business configuration, this one) and 7b (dashboard
+translation, English and French).
+
+Implemented from §7: store identity and address, country, currency rules, tax modes and rates,
+orders recording their own tax, wider money columns, removal of the original customer's defaults
+and seeded categories. Category management was added: without it, removing the seeded categories
+would leave no way to create any.
+
+Decisions and deviations:
+
+- **Settings stay in `app_settings` (JSONB, one row per section)** instead of a new single-row
+  `store_settings` table. Each section is validated by a strict zod schema on every write and read,
+  which gives the typing the plan asked for. A one-row table would need a migration for every new
+  field without adding safety. An invalid stored section now falls back on its own, without
+  resetting the others.
+- **Tax rates are a list in the `tax` section** rather than a separate table. Orders use the
+  default rate. Per-product tax classes (different rates for different products) are not in this
+  version; the list is ready for them.
+- **Currency decimals come from the runtime's ICU data** (the same data browsers use), not from a
+  hand-written table. Currencies with 3 decimals are refused because money columns store 2.
+- **Rounding:** tax is rounded once, on the order, to whole minor units (francs for XAF, cents for
+  EUR). Inclusive tax is total − total ÷ (1 + rate).
+- **Seeded categories** are removed by migration 0004 only when unchanged and unused. Migration 0001
+  is not edited, because its checksum protects installed databases.
+- **Unique category names per level** are enforced by the application, not by a database index, so
+  installations that already have duplicates can still upgrade.
+
+Verification:
+
+- backend: 270 tests (20 new in `business-config.test.ts`, plus updated settings and order tests);
+- dashboard: 32 Vitest tests (8 new);
+- 4 deliberate regressions caught: minor units, the price-decimals check, the category cycle check,
+  the inclusive-tax formula;
+- a browser test of store settings, tax mode with its worked example, the order tax note,
+  categories (create, nest, refuse deleting one in use, deactivate) and the product form refusing
+  1 500.50 XAF;
+- migration 0004 run on a development database that already had a 19.25 % rate: it became the
+  default rate with prices excluding tax, as designed.
+
+Next: Stage 7b — dashboard translation (vue-i18n, English and French).
