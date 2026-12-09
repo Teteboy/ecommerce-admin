@@ -1,255 +1,125 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
         <div class="d-flex align-center">
-          <v-btn
-            icon
-            variant="text"
-            @click="$router.go(-1)"
-            class="mr-4"
-          >
-            <v-icon>mdi-arrow-left</v-icon>
-          </v-btn>
+          <v-btn icon variant="text" class="mr-4" aria-label="Back" to="/products"><v-icon>mdi-arrow-left</v-icon></v-btn>
           <div>
-            <h1 class="text-h4 font-weight-bold mb-2">
-              {{ isEditing ? 'Edit Product' : 'Add New Product' }}
-            </h1>
+            <h1 class="text-h4 font-weight-bold mb-2">{{ isEditing ? 'Edit product' : 'Add new product' }}</h1>
             <p class="text-body-1 text-medium-emphasis">
-              {{ isEditing ? 'Update product information' : 'Create a new product in your catalog' }}
+              {{ isEditing ? 'Update product information' : 'Create a new product in your catalogue' }}
             </p>
           </div>
         </div>
       </v-col>
     </v-row>
 
-    <!-- Form -->
-    <v-form ref="form" v-model="valid" @submit.prevent="saveProduct">
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
+
+    <v-form v-model="valid" @submit.prevent="save">
       <v-row>
-        <!-- Main Form -->
         <v-col cols="12" lg="8">
           <v-card class="dashboard-card pa-6 mb-6">
-            <v-card-title class="pb-4">
-              <h2 class="text-h6 font-weight-bold">Product Information</h2>
-            </v-card-title>
+            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Product information</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.name"
-                    label="Product Name *"
-                    variant="outlined"
-                    :rules="nameRules"
-                    required
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-text-field v-model="form.name" label="Product name *" :rules="[required, maxLen(255)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.sku"
-                    label="SKU *"
-                    variant="outlined"
-                    :rules="skuRules"
-                    required
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-text-field v-model="form.sku" label="SKU *" :rules="[required, maxLen(100)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.category"
-                    :items="categories"
-                    label="Category *"
-                    variant="outlined"
-                    :rules="categoryRules"
-                    required
-                    :disabled="isLoading"
-                  ></v-select>
+                  <v-select v-model="form.categoryIds" :items="categories" item-title="name" item-value="id" label="Categories" multiple chips closable-chips :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model.number="form.price"
-                    label="Price (€) *"
-                    type="number"
-                    step="0.01"
-                    variant="outlined"
-                    :rules="priceRules"
-                    required
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-text-field v-model="form.price" :label="`Price (${currency}) *`" type="number" step="0.01" min="0" :rules="[required, nonNegative]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model.number="form.stock_quantity"
-                    label="Stock Quantity *"
-                    type="number"
-                    variant="outlined"
-                    :rules="stockRules"
-                    required
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-text-field v-model="form.comparePrice" :label="`Compare-at price (${currency})`" type="number" step="0.01" min="0" :rules="[optionalNonNegative]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.status"
-                    :items="statusOptions"
-                    label="Status *"
-                    variant="outlined"
-                    :rules="statusRules"
-                    required
-                    :disabled="isLoading"
-                  ></v-select>
+                  <v-text-field v-model="form.costPrice" :label="`Cost price (${currency})`" type="number" step="0.01" min="0" :rules="[optionalNonNegative]" hint="Used for margin and stock value; not shown to customers" persistent-hint :disabled="busy" />
                 </v-col>
                 <v-col cols="12">
-                  <v-textarea
-                    v-model="form.description"
-                    label="Description"
-                    variant="outlined"
-                    rows="4"
-                    :disabled="isLoading"
-                  ></v-textarea>
+                  <v-textarea v-model="form.shortDescription" label="Short description" rows="2" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
+                </v-col>
+                <v-col cols="12">
+                  <v-textarea v-model="form.description" label="Description" rows="5" :disabled="busy" />
                 </v-col>
               </v-row>
             </v-card-text>
           </v-card>
 
-          <!-- Additional Information -->
           <v-card class="dashboard-card pa-6">
-            <v-card-title class="pb-4">
-              <h2 class="text-h6 font-weight-bold">Additional Information</h2>
-            </v-card-title>
+            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Additional information</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.weight"
-                    label="Weight (kg)"
-                    type="number"
-                    step="0.01"
-                    variant="outlined"
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-text-field v-model="form.weight" label="Weight (kg)" type="number" step="0.001" min="0" :rules="[optionalNonNegative]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.dimensions"
-                    label="Dimensions (L x W x H)"
-                    variant="outlined"
-                    placeholder="10 x 5 x 2 cm"
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-combobox v-model="form.tags" label="Tags" multiple chips closable-chips hint="Press Enter after each tag" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.brand"
-                    label="Brand"
-                    variant="outlined"
-                    :disabled="isLoading"
-                  ></v-text-field>
+                  <v-text-field v-model="form.seoTitle" label="SEO title" counter="255" :rules="[maxLen(255)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.supplier"
-                    label="Supplier"
-                    variant="outlined"
-                    :disabled="isLoading"
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12">
-                  <v-textarea
-                    v-model="form.tags"
-                    label="Tags"
-                    variant="outlined"
-                    rows="2"
-                    placeholder="Comma separated tags"
-                    :disabled="isLoading"
-                  ></v-textarea>
+                  <v-text-field v-model="form.seoDescription" label="SEO description" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
                 </v-col>
               </v-row>
             </v-card-text>
           </v-card>
         </v-col>
 
-        <!-- Sidebar -->
         <v-col cols="12" lg="4">
-          <!-- Product Image -->
           <v-card class="dashboard-card pa-6 mb-6">
-            <v-card-title class="pb-4">
-              <h2 class="text-h6 font-weight-bold">Product Image</h2>
-            </v-card-title>
-            <v-card-text>
-              <div class="text-center">
-                <v-avatar size="120" class="mb-4">
-                  <v-img
-                    :src="imagePreview || '/placeholder-product.png'"
-                    alt="Product image"
-                  ></v-img>
-                </v-avatar>
-                <v-file-input
-                  v-model="selectedFile"
-                  label="Choose image"
-                  accept="image/*"
-                  variant="outlined"
-                  prepend-icon="mdi-camera"
-                  :disabled="isLoading"
-                  @change="handleFileSelect"
-                ></v-file-input>
-              </div>
-            </v-card-text>
-          </v-card>
-
-          <!-- SEO Settings -->
-          <v-card class="dashboard-card pa-6 mb-6">
-            <v-card-title class="pb-4">
-              <h2 class="text-h6 font-weight-bold">SEO Settings</h2>
-            </v-card-title>
+            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Stock and status</h2></v-card-title>
             <v-card-text>
               <v-text-field
-                v-model="form.seo_title"
-                label="SEO Title"
-                variant="outlined"
-                :disabled="isLoading"
+                v-model="form.stockQuantity"
+                :label="isEditing ? 'Stock quantity' : 'Opening stock'"
+                type="number"
+                min="0"
+                step="1"
+                :rules="[wholeNonNegative]"
+                :hint="isEditing ? 'A change here is recorded in the inventory history. Use Inventory for adjustments with a reason.' : 'Recorded as the first stock entry'"
+                persistent-hint
+                :disabled="busy"
                 class="mb-4"
-              ></v-text-field>
-              <v-textarea
-                v-model="form.seo_description"
-                label="SEO Description"
-                variant="outlined"
-                rows="3"
-                :disabled="isLoading"
-              ></v-textarea>
+              />
+              <v-text-field v-model="form.lowStockThreshold" label="Low-stock alert at" type="number" min="0" step="1" :rules="[wholeNonNegative]" :disabled="busy" class="mb-2" />
+              <v-switch v-model="form.isActive" color="success" label="Active (available for orders)" hide-details :disabled="busy" />
+              <v-switch v-model="form.isFeatured" color="primary" label="Featured" hide-details :disabled="busy" />
             </v-card-text>
           </v-card>
 
-          <!-- Actions -->
-          <v-card class="dashboard-card pa-6">
-            <v-card-title class="pb-4">
-              <h2 class="text-h6 font-weight-bold">Actions</h2>
-            </v-card-title>
+          <v-card class="dashboard-card pa-6 mb-6">
+            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Images</h2></v-card-title>
             <v-card-text>
-              <v-btn
-                type="submit"
-                color="primary"
-                size="large"
-                block
-                :loading="isLoading"
-                :disabled="!valid || isLoading"
-                class="mb-3"
-              >
-                <v-icon left>mdi-content-save</v-icon>
-                {{ isEditing ? 'Update Product' : 'Create Product' }}
-              </v-btn>
-              <v-btn
-                variant="outlined"
-                size="large"
-                block
-                @click="$router.go(-1)"
-                :disabled="isLoading"
-              >
-                Cancel
-              </v-btn>
+              <div v-if="existingImages.length" class="d-flex flex-wrap ga-2 mb-4">
+                <v-badge v-for="img in existingImages" :key="img.id" :model-value="img.isPrimary" content="Main" color="primary" location="top start">
+                  <v-img :src="img.url" width="72" height="72" cover class="rounded" />
+                </v-badge>
+              </div>
+              <v-file-input
+                v-model="newImages"
+                label="Add images"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                multiple
+                show-size
+                prepend-icon="mdi-camera"
+                hint="JPEG, PNG, GIF or WebP. Uploaded when you save."
+                persistent-hint
+                :disabled="busy"
+              />
             </v-card-text>
           </v-card>
+
+          <v-btn type="submit" color="primary" size="large" block :loading="busy" :disabled="!valid">
+            {{ isEditing ? 'Save changes' : 'Create product' }}
+          </v-btn>
+          <v-btn variant="text" block class="mt-2" to="/products" :disabled="busy">Cancel</v-btn>
         </v-col>
       </v-row>
     </v-form>
@@ -257,178 +127,144 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 import { useToast } from 'vue-toastification'
+import { api, errorMessage } from '@/api/client'
+import type { Category, Product } from '@/api/types'
+import { useBusinessStore } from '@/stores/business'
 
 const route = useRoute()
 const router = useRouter()
-const authStore = useAuthStore()
 const toast = useToast()
+const business = useBusinessStore()
+
+const productId = computed(() => (route.params.id as string | undefined) ?? null)
+const isEditing = computed(() => !!productId.value)
+const currency = computed(() => business.settings?.currency ?? '')
+
+const valid = ref(false)
+const busy = ref(false)
+const loadError = ref('')
+const categories = ref<Category[]>([])
+const existingImages = ref<{ id: string; url: string; isPrimary: boolean }[]>([])
+const newImages = ref<File[]>([])
+const originalStock = ref<number | null>(null)
 
 const form = reactive({
   name: '',
   sku: '',
-  category: '',
-  price: 0,
-  stock_quantity: 0,
-  status: 'active',
+  categoryIds: [] as string[],
+  price: '' as string | number,
+  comparePrice: '' as string | number,
+  costPrice: '' as string | number,
+  shortDescription: '',
   description: '',
-  weight: null,
-  dimensions: '',
-  brand: '',
-  supplier: '',
-  tags: '',
-  seo_title: '',
-  seo_description: '',
-  image: null
+  stockQuantity: 0 as string | number,
+  lowStockThreshold: 10 as string | number,
+  isActive: true,
+  isFeatured: false,
+  weight: '' as string | number,
+  tags: [] as string[],
+  seoTitle: '',
+  seoDescription: '',
 })
 
-const valid = ref(false)
-const isLoading = ref(false)
-const selectedFile = ref(null)
-const imagePreview = ref('')
-const isEditing = computed(() => !!route.params.id)
+const required = (v: unknown) => (v !== '' && v !== null && v !== undefined) || 'Required'
+const maxLen = (n: number) => (v: string) => !v || v.length <= n || `At most ${n} characters`
+const nonNegative = (v: unknown) => (v !== '' && Number(v) >= 0) || 'Must be 0 or more'
+const optionalNonNegative = (v: unknown) => v === '' || v === null || Number(v) >= 0 || 'Must be 0 or more'
+const wholeNonNegative = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) >= 0) || 'Whole number, 0 or more'
 
-const categories = ref([
-  'Electronics',
-  'Clothing',
-  'Home & Garden',
-  'Sports',
-  'Books',
-  'Beauty',
-  'Automotive',
-  'Health',
-  'Toys',
-  'Food'
-])
+const numOrNull = (v: string | number) => (v === '' || v === null ? null : Number(v))
+const textOrNull = (v: string) => (v.trim() ? v.trim() : null)
 
-const statusOptions = ref([
-  { title: 'Active', value: 'active' },
-  { title: 'Inactive', value: 'inactive' }
-])
-
-const nameRules = [
-  (v: string) => !!v || 'Product name is required',
-  (v: string) => v.length >= 2 || 'Product name must be at least 2 characters',
-  (v: string) => v.length <= 100 || 'Product name must be less than 100 characters'
-]
-
-const skuRules = [
-  (v: string) => !!v || 'SKU is required',
-  (v: string) => /^[A-Z0-9-_]+$/.test(v) || 'SKU must contain only uppercase letters, numbers, hyphens, and underscores'
-]
-
-const categoryRules = [
-  (v: string) => !!v || 'Category is required'
-]
-
-const priceRules = [
-  (v: number) => v >= 0 || 'Price must be positive',
-  (v: number) => v <= 999999.99 || 'Price must be less than 1,000,000'
-]
-
-const stockRules = [
-  (v: number) => v >= 0 || 'Stock quantity must be positive',
-  (v: number) => Number.isInteger(v) || 'Stock quantity must be a whole number'
-]
-
-const statusRules = [
-  (v: string) => !!v || 'Status is required'
-]
-
-const handleFileSelect = (event: any) => {
-  const file = event.target?.files?.[0]
-  if (file) {
-    selectedFile.value = file
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      imagePreview.value = e.target?.result as string
-    }
-    reader.readAsDataURL(file)
+function payload() {
+  const body: Record<string, unknown> = {
+    name: form.name.trim(),
+    sku: form.sku.trim(),
+    categoryIds: form.categoryIds,
+    price: Number(form.price),
+    comparePrice: numOrNull(form.comparePrice),
+    costPrice: numOrNull(form.costPrice),
+    shortDescription: textOrNull(form.shortDescription),
+    description: textOrNull(form.description),
+    lowStockThreshold: Number(form.lowStockThreshold),
+    isActive: form.isActive,
+    isFeatured: form.isFeatured,
+    weight: numOrNull(form.weight),
+    tags: form.tags.map((t) => t.trim()).filter(Boolean),
+    seoTitle: textOrNull(form.seoTitle),
+    seoDescription: textOrNull(form.seoDescription),
   }
+  // Only send stock when it changed, so an unrelated edit never writes a stock entry.
+  const stock = Number(form.stockQuantity)
+  if (!isEditing.value ? stock > 0 : stock !== originalStock.value) body.stockQuantity = stock
+  return body
 }
 
-const loadProduct = async () => {
-  if (!isEditing.value) return
+async function load() {
+  if (!productId.value) return
+  const p = await api.get<Product>(`/products/${productId.value}`)
+  Object.assign(form, {
+    name: p.name,
+    sku: p.sku,
+    categoryIds: p.categories.map((c) => c.id),
+    price: p.price,
+    comparePrice: p.compare_price ?? '',
+    costPrice: p.cost_price ?? '',
+    shortDescription: p.short_description ?? '',
+    description: p.description ?? '',
+    stockQuantity: p.stock_quantity,
+    lowStockThreshold: p.low_stock_threshold,
+    isActive: p.is_active,
+    isFeatured: p.is_featured,
+    weight: p.weight ?? '',
+    tags: p.tags ?? [],
+    seoTitle: p.seo_title ?? '',
+    seoDescription: p.seo_description ?? '',
+  })
+  originalStock.value = p.stock_quantity
+  existingImages.value = p.images ?? []
+}
 
+async function save() {
+  busy.value = true
   try {
-    isLoading.value = true
-    const response = await fetch(`/api/products/${route.params.id}`)
-    const data = await response.json()
-
-    if (data.success) {
-      Object.assign(form, data.data)
-      if (data.data.image) {
-        imagePreview.value = data.data.image
+    const res = isEditing.value
+      ? await api.patch<Product>(`/products/${productId.value}`, payload())
+      : await api.post<Product>('/products', payload())
+    const id = res.data.id
+    if (newImages.value.length) {
+      const fd = new FormData()
+      newImages.value.forEach((f) => fd.append('images', f))
+      try {
+        await api.upload(`/products/${id}/images`, fd)
+      } catch (e) {
+        toast.warning(`Product saved, but the images were not uploaded: ${errorMessage(e)}`)
+        return router.push(`/products/${id}/edit`)
       }
     }
-  } catch (error) {
-    console.error('Failed to load product:', error)
-    toast.error('Failed to load product')
+    toast.success(isEditing.value ? 'Product updated' : 'Product created')
+    router.push('/products')
+  } catch (e) {
+    toast.error(errorMessage(e, 'Could not save the product'))
   } finally {
-    isLoading.value = false
+    busy.value = false
   }
 }
 
-const saveProduct = async () => {
+onMounted(async () => {
+  busy.value = true
   try {
-    isLoading.value = true
-
-    // Upload image first if selected
-    let imageUrl = form.image
-    if (selectedFile.value) {
-      const formData = new FormData()
-      formData.append('file', selectedFile.value)
-      formData.append('type', 'product')
-
-      const uploadResponse = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      })
-      const uploadData = await uploadResponse.json()
-
-      if (uploadData.success) {
-        imageUrl = uploadData.data.url
-      } else {
-        throw new Error('Failed to upload image')
-      }
-    }
-
-    const productData = {
-      ...form,
-      image: imageUrl,
-      tags: form.tags ? form.tags.split(',').map(tag => tag.trim()) : []
-    }
-
-    const url = isEditing.value ? `/api/products/${route.params.id}` : '/api/products'
-    const method = isEditing.value ? 'PUT' : 'POST'
-
-    const response = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(productData)
-    })
-
-    const data = await response.json()
-
-    if (data.success) {
-      toast.success(`Product ${isEditing.value ? 'updated' : 'created'} successfully!`)
-      router.push('/products')
-    } else {
-      throw new Error(data.message || 'Failed to save product')
-    }
-  } catch (error: any) {
-    console.error('Failed to save product:', error)
-    toast.error(error.message || 'Failed to save product')
+    await business.load()
+    categories.value = await api.get<Category[]>('/products/categories/all')
+    await load()
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load the product')
   } finally {
-    isLoading.value = false
+    busy.value = false
   }
-}
-
-onMounted(() => {
-  loadProduct()
 })
 </script>
 

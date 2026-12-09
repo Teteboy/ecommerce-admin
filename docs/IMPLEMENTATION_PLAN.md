@@ -254,3 +254,21 @@ A packaging script builds the ZIP from `agensi-skill/`, checks: root `SKILL.md` 
 | Behaviour changes (D3, D4, D5) surprise existing users | Documented in a CHANGELOG "Behaviour changes" section; covered by tests |
 | Agensi requirements change | Re-verify at the start of Stage 6 and before upload; packaging script encodes the checks |
 | Scope size | One pull request per change set; each must pass CI before the next starts |
+
+---
+
+## 11. Progress
+
+### Stage 2 — completed on branch `stage-2/security-remediation` (2026-12-09)
+
+Done as planned in §2, with these decisions applied on their proposed defaults: D3, D4, D5, D6, D7 (bearer token, now expiring and revocable), D8 (variants not supported).
+
+Deviations from the plan, and why:
+
+- **Migration runner:** a small in-house runner (`backend/src/db/migrate.ts`, ~120 lines: `schema_migrations`, checksums, one transaction per migration, advisory lock, automatic baseline of legacy databases) instead of node-pg-migrate. It covers every requirement without a new dependency.
+- **Settings:** persisted in a generic `app_settings` table now (instead of waiting for Stage 7) because tax rate and currency were needed to remove the hard-coded 19 % VAT and EUR from order creation. Stage 7 still replaces it with a typed store-settings model.
+- **Image validation:** built-in magic-byte detection for JPEG/PNG/GIF/WebP instead of the `file-type` package, which is ESM-only and does not load in the CommonJS backend.
+
+Verification: 144 backend tests against PostgreSQL 16; dashboard type-check, Vitest and production build; deliberate re-introduction of four fixed vulnerabilities, each caught by the suite; a browser walkthrough of the built dashboard against the built API (sign-in, settings, product create/edit, order creation with stock reservation, cancellation with restock, inventory, dashboard, analytics, users, customers) with no server errors and no credentials in the API log.
+
+Remaining before Stage 3: owner actions D1 (ownership/licence), D2 (credential rotation); review and merge of the Stage 1 and Stage 2 pull requests.

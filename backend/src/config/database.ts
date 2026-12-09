@@ -1,74 +1,78 @@
-import { Pool } from 'pg';
+/**
+ * PostgreSQL access.
+ *
+ * - Connection settings come only from the validated config (no fallbacks, BUG-01 / SEC-04).
+ * - `query` never logs SQL text or parameters (SEC-09).
+ * - `withTransaction` runs a function inside BEGIN/COMMIT and always releases the client.
+ */
+import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import config from './env';
+import logger, { errorForLog } from '../lib/logger';
 
 const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: parseInt(process.env.DB_PORT || '5432'),
-  database: process.env.DB_NAME || 'hongfa_admin',
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || 'allpha01',
-  max: 20, // Maximum number of clients in the pool
+  connectionString: config.db.connectionString,
+  host: config.db.connectionString ? undefined : config.db.host,
+  port: config.db.connectionString ? undefined : config.db.port,
+  database: config.db.connectionString ? undefined : config.db.database,
+  user: config.db.connectionString ? undefined : config.db.user,
+  password: config.db.connectionString ? undefined : config.db.password,
+  ssl: config.db.ssl,
+  max: config.db.poolMax,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionTimeoutMillis: config.db.connectionTimeoutMs,
 });
 
-// Test database connection
-pool.on('connect', () => {
-  console.log('✅ Connected to PostgreSQL database');
+// An idle client error (e.g. database restart) must not crash the process; the pool replaces the client.
+pool.on('error', (err) => {
+  logger.error({ err: errorForLog(err) }, 'Idle PostgreSQL client error');
 });
 
-pool.on('error', (err: any) => {
-  console.error('❌ Unexpected error on idle client', err);
-  process.exit(-1);
-});
+/** Anything with a `query(text, params)` method: the pool helper or a transaction client. */
+export interface Queryable {
+  query: (text: string, params?: any[]) => Promise<QueryResult<any>>;
+}
 
-// Test connection on startup
 export const testConnection = async (): Promise<boolean> => {
   try {
-    const client = await pool.connect();
-    await client.query('SELECT NOW()');
-    client.release();
-    console.log('✅ Database connection test successful');
+    await pool.query('SELECT 1');
     return true;
-  } catch (error) {
-    console.error('❌ Database connection test failed:', error);
+  } catch (err) {
+    logger.error({ err: errorForLog(err) }, 'Database connection test failed');
     return false;
   }
 };
 
-// Query helper function
-export const query = async (text: string, params?: any[]) => {
+export const query = async <R extends QueryResultRow = any>(text: string, params?: unknown[]): Promise<QueryResult<R>> => {
   const start = Date.now();
-  try {
-    const res = await pool.query(text, params);
-    const duration = Date.now() - start;
-    console.log(`Executed query: ${text} (${duration}ms)`);
-    return res;
-  } catch (err) {
-    console.error('Query error:', err);
-    throw err;
-  }
+  const res = await pool.query<R>(text, params as any[]);
+  const duration = Date.now() - start;
+  if (duration > 1000) logger.warn({ durationMs: duration, rows: res.rowCount }, 'Slow query');
+  return res;
 };
 
-// Transaction helper
-export const getClient = async () => {
+/**
+ * Runs `fn` in a transaction. Any thrown error rolls back. The client is always released.
+ * Use `client.query` inside `fn` — calls to the module-level `query` run outside the transaction.
+ */
+export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
-  const originalQuery = client.query;
-  const originalRelease = client.release;
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackErr) {
+      logger.error({ err: errorForLog(rollbackErr) }, 'Rollback failed');
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
-  // Set a timeout of 5 seconds, after which we will log this client's last query
-  const timeout = setTimeout(() => {
-    console.error('A client has been checked out for more than 5 seconds!');
-  }, 5000);
-
-  client.release = () => {
-    clearTimeout(timeout);
-    // Set the methods back to their old un-monkey-patched version
-    client.query = originalQuery;
-    client.release = originalRelease;
-    return originalRelease.apply(client);
-  };
-
-  return client;
-};
+export const closePool = () => pool.end();
 
 export default pool;

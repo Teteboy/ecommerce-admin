@@ -73,7 +73,7 @@ A comprehensive admin dashboard for managing e-commerce operations. This full-st
 
 ## 📋 Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js 22 LTS or newer
 - PostgreSQL (v12 or higher)
 - npm or yarn
 - Git
@@ -83,72 +83,28 @@ A comprehensive admin dashboard for managing e-commerce operations. This full-st
 ### 1. Clone the Repository
 ```bash
 git clone <repository-url>
-cd hongfa-e-commerce-admin
+cd ecommerce-admin
 ```
 
 ### 2. Backend Setup
 
-#### Install Dependencies
 ```bash
 cd backend
-npm install
+npm ci
+cp .env.example .env      # then edit every placeholder — see docs/ENVIRONMENT_CONFIGURATION.md
+openssl rand -base64 48   # paste the output as JWT_SECRET
 ```
 
-#### Environment Configuration
-Copy the example environment file and configure your settings:
+Create an empty PostgreSQL database owned by a dedicated role, then:
+
 ```bash
-cp .env.example .env
+npm run migrate                                   # creates or upgrades the schema; safe to repeat
+npm run setup:admin -- --email you@example.com --first-name Ada --last-name Owner
+npm run dev                                       # development
+npm run build && npm start                        # production
 ```
 
-Edit `.env` with your configuration:
-```env
-# Database
-DATABASE_URL=postgresql://username:password@localhost:5432/hongfa_admin
-
-# JWT
-JWT_SECRET=your_super_secret_jwt_key_here
-JWT_EXPIRES_IN=24h
-
-# Server
-PORT=5000
-NODE_ENV=development
-FRONTEND_URL=http://localhost:5173
-
-# File Upload
-UPLOAD_PATH=uploads
-MAX_FILE_SIZE=5242880
-
-# Email (optional)
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USER=your-email@gmail.com
-EMAIL_PASS=your-app-password
-
-# Redis (optional)
-REDIS_URL=redis://localhost:6379
-```
-
-#### Database Setup
-Create the database and run migrations:
-```bash
-# Create database
-createdb hongfa_admin
-
-# Run migration script
-npm run migrate
-```
-
-#### Start Backend Server
-```bash
-# Development mode
-npm run dev
-
-# Production build
-npm run build
-npm start
-```
-
-The backend server will start on `http://localhost:5000`
+There is **no default account**. `setup:admin` asks for the first administrator's password.
 
 ### 3. Frontend Setup
 
@@ -196,13 +152,11 @@ The application uses PostgreSQL with the following main tables:
 - **inventory_transactions**: Stock movement tracking
 - **analytics_events**: System events and user actions
 
-## 🔐 Default Login
+## 🔐 First sign-in
 
-After setup, you can login with:
-- **Email**: admin@hongfagmbh.de
-- **Password**: admin123
-
-⚠️ **Important**: Change the default password in production!
+Use the account created with `npm run setup:admin`. Older versions of this project shipped a public
+default account; if your database still has it, upgrading forces that account to choose a new
+password at its next sign-in. See `CHANGELOG.md` before upgrading.
 
 ## 📁 Project Structure
 
@@ -261,16 +215,13 @@ hongfa-e-commerce-admin/
 
 ## 🧪 Testing
 
-### Backend Tests
 ```bash
 cd backend
-npm test
-```
+export TEST_DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/ecommerce_test   # name must end in _test
+npm test && npm run lint && npm run typecheck
 
-### Frontend Linting
-```bash
-cd admin-dashboard
-npm run lint
+cd ../admin-dashboard
+npm test && npm run lint && npm run build
 ```
 
 ## 🚀 Deployment

@@ -1,0 +1,5 @@
+# GitGuardian configuration: same exclusion as .gitleaks.toml (test fixtures only).
+version: 2
+secret:
+  ignored_paths:
+    - "backend/tests/**"

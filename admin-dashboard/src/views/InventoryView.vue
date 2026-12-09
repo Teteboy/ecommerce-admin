@@ -1,554 +1,354 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
-        <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div>
             <h1 class="text-h4 font-weight-bold mb-2">Inventory</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              Monitor and manage your product stock levels
-            </p>
+            <p class="text-body-1 text-medium-emphasis">Stock levels, adjustments and history</p>
           </div>
-          <div class="d-flex gap-2">
-            <v-btn
-              color="primary"
-              prepend-icon="mdi-plus"
-              @click="addStock"
-            >
-              Add Stock
-            </v-btn>
-            <v-btn
-              variant="outlined"
-              prepend-icon="mdi-download"
-              @click="exportInventory"
-            >
-              Export
-            </v-btn>
-          </div>
+          <v-btn variant="outlined" prepend-icon="mdi-download" :loading="exporting" @click="exportCsv">Export CSV</v-btn>
         </div>
       </v-col>
     </v-row>
 
-    <!-- Inventory Stats -->
     <v-row class="mb-6">
-      <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-primary pa-6">
-          <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-package-variant</v-icon>
-            </div>
-            <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.totalProducts }}
-              </div>
-              <div class="text-caption white--text opacity-8">Total Products</div>
-            </div>
-          </div>
+      <v-col cols="6" md="3">
+        <v-card class="dashboard-card stats-gradient-primary pa-6" elevation="0">
+          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.active_products }}</div>
+          <div class="text-caption text-white opacity-8">Active products</div>
         </v-card>
       </v-col>
-
-      <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-success pa-6">
-          <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-check-circle</v-icon>
-            </div>
-            <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.inStock }}
-              </div>
-              <div class="text-caption white--text opacity-8">In Stock</div>
-            </div>
-          </div>
+      <v-col cols="6" md="3">
+        <v-card class="dashboard-card stats-gradient-warning pa-6" elevation="0" @click="setStatus('low_stock')">
+          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.low_stock_products }}</div>
+          <div class="text-caption text-white opacity-8">Low stock</div>
         </v-card>
       </v-col>
-
-      <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-warning pa-6">
-          <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-alert</v-icon>
-            </div>
-            <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.lowStock }}
-              </div>
-              <div class="text-caption white--text opacity-8">Low Stock</div>
-            </div>
-          </div>
+      <v-col cols="6" md="3">
+        <v-card class="dashboard-card stats-gradient-info pa-6" elevation="0" @click="setStatus('out_of_stock')">
+          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.out_of_stock_products }}</div>
+          <div class="text-caption text-white opacity-8">Out of stock</div>
         </v-card>
       </v-col>
-
-      <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-error pa-6">
-          <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-cancel</v-icon>
-            </div>
-            <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.outOfStock }}
-              </div>
-              <div class="text-caption white--text opacity-8">Out of Stock</div>
-            </div>
+      <v-col cols="6" md="3">
+        <v-card class="dashboard-card stats-gradient-success pa-6" elevation="0">
+          <div class="text-h5 font-weight-bold text-white mb-1">{{ business.money(stats.stock_value_at_cost) }}</div>
+          <div class="text-caption text-white opacity-8">
+            Stock value at cost<span v-if="stats.products_without_cost"> ({{ stats.products_without_cost }} without cost price)</span>
           </div>
         </v-card>
       </v-col>
     </v-row>
 
-    <!-- Filters and Search -->
-    <v-row class="mb-6">
-      <v-col cols="12" md="4">
-        <v-text-field
-          v-model="searchQuery"
-          label="Search products"
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          clearable
-          @input="debouncedSearch"
-        ></v-text-field>
+    <v-row class="mb-2">
+      <v-col cols="12" md="6">
+        <v-text-field v-model="search" label="Search name or SKU" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
       </v-col>
       <v-col cols="12" md="3">
-        <v-select
-          v-model="selectedCategory"
-          :items="categories"
-          label="Category"
-          variant="outlined"
-          clearable
-          @update:model-value="filterInventory"
-        ></v-select>
-      </v-col>
-      <v-col cols="12" md="3">
-        <v-select
-          v-model="selectedStatus"
-          :items="stockStatusOptions"
-          label="Stock Status"
-          variant="outlined"
-          clearable
-          @update:model-value="filterInventory"
-        ></v-select>
-      </v-col>
-      <v-col cols="12" md="2">
-        <v-btn
-          color="secondary"
-          variant="outlined"
-          block
-          @click="clearFilters"
-        >
-          Clear
-        </v-btn>
+        <v-select v-model="stockStatus" :items="statusOptions" label="Stock status" clearable @update:model-value="reload" />
       </v-col>
     </v-row>
 
-    <!-- Inventory Table -->
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
+
     <v-card class="dashboard-card">
       <v-card-text>
-        <v-data-table
+        <v-data-table-server
+          v-model:items-per-page="limit"
+          v-model:page="page"
           :headers="headers"
-          :items="filteredInventory"
-          :items-per-page="itemsPerPage"
+          :items="items"
+          :items-length="total"
           :loading="isLoading"
           density="compact"
           class="transparent-table"
-          :sort-by="sortBy"
-          :sort-desc="sortDesc"
-          @update:options="handleSort"
+          @update:options="load"
         >
-          <template v-slot:item.image="{ item }">
-            <v-avatar size="40">
-              <v-img :src="item.image || '/placeholder-product.png'" :alt="item.name"></v-img>
-            </v-avatar>
+          <template #item.name="{ item }">
+            <div class="font-weight-medium">{{ item.name }}</div>
+            <div class="text-caption text-medium-emphasis">{{ item.sku }}</div>
           </template>
-
-          <template v-slot:item.name="{ item }">
-            <div class="d-flex flex-column">
-              <span class="font-weight-medium">{{ item.name }}</span>
-              <span class="text-caption text-medium-emphasis">{{ item.sku }}</span>
-            </div>
+          <template #item.stock_quantity="{ item }">
+            <v-chip :color="STOCK_COLORS[item.stock_status]" size="small" variant="flat">{{ item.stock_quantity }}</v-chip>
           </template>
-
-          <template v-slot:item.stock_quantity="{ item }">
-            <v-chip
-              :color="getStockColor(item.stock_quantity)"
-              size="small"
-              variant="flat"
-            >
-              {{ item.stock_quantity }}
-            </v-chip>
-          </template>
-
-          <template v-slot:item.reorder_point="{ item }">
-            <span class="text-body-2">{{ item.reorder_point || 'N/A' }}</span>
-          </template>
-
-          <template v-slot:item.last_updated="{ item }">
-            {{ formatDate(item.last_updated) }}
-          </template>
-
-          <template v-slot:item.actions="{ item }">
+          <template #item.stock_status="{ item }">{{ humanize(item.stock_status) }}</template>
+          <template #item.actions="{ item }">
             <v-menu>
-              <template v-slot:activator="{ props }">
-                <v-btn icon size="small" variant="text" v-bind="props">
-                  <v-icon>mdi-dots-vertical</v-icon>
-                </v-btn>
+              <template #activator="{ props }">
+                <v-btn icon size="small" variant="text" v-bind="props" aria-label="Inventory actions"><v-icon>mdi-dots-vertical</v-icon></v-btn>
               </template>
-              <v-list>
-                <v-list-item @click="viewProduct(item)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-eye</v-icon>
-                  </template>
-                  <v-list-item-title>View Product</v-list-item-title>
-                </v-list-item>
-                <v-list-item @click="adjustStock(item)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-plus-minus</v-icon>
-                  </template>
-                  <v-list-item-title>Adjust Stock</v-list-item-title>
-                </v-list-item>
-                <v-list-item @click="setReorderPoint(item)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-tune</v-icon>
-                  </template>
-                  <v-list-item-title>Set Reorder Point</v-list-item-title>
-                </v-list-item>
-                <v-divider></v-divider>
-                <v-list-item @click="viewStockHistory(item)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-history</v-icon>
-                  </template>
-                  <v-list-item-title>Stock History</v-list-item-title>
-                </v-list-item>
+              <v-list density="compact">
+                <v-list-item prepend-icon="mdi-plus-minus" title="Adjust stock" @click="openAdjust(item)" />
+                <v-list-item prepend-icon="mdi-bell-alert" title="Set low-stock alert" @click="openReorder(item)" />
+                <v-list-item prepend-icon="mdi-history" title="Stock history" @click="openHistory(item)" />
+                <v-list-item prepend-icon="mdi-pencil" title="Edit product" :to="`/products/${item.id}/edit`" />
               </v-list>
             </v-menu>
           </template>
-        </v-data-table>
+        </v-data-table-server>
       </v-card-text>
     </v-card>
 
-    <!-- Stock Adjustment Dialog -->
-    <v-dialog v-model="stockDialog" max-width="500">
+    <v-dialog v-model="adjustDialog" max-width="480">
       <v-card>
-        <v-card-title class="text-h6">
-          Adjust Stock - {{ selectedProduct?.name }}
-        </v-card-title>
+        <v-card-title class="text-h6">Adjust stock · {{ target?.name }}</v-card-title>
         <v-card-text>
-          <v-row>
-            <v-col cols="12">
-              <div class="text-body-2 mb-4">
-                Current stock: <strong>{{ selectedProduct?.stock_quantity }}</strong>
-              </div>
-            </v-col>
-            <v-col cols="12" md="6">
-              <v-select
-                v-model="adjustmentType"
-                :items="adjustmentTypes"
-                label="Adjustment Type"
-                variant="outlined"
-              ></v-select>
-            </v-col>
-            <v-col cols="12" md="6">
-              <v-text-field
-                v-model.number="adjustmentQuantity"
-                label="Quantity"
-                type="number"
-                variant="outlined"
-                :rules="quantityRules"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12">
-              <v-textarea
-                v-model="adjustmentReason"
-                label="Reason (optional)"
-                variant="outlined"
-                rows="2"
-              ></v-textarea>
-            </v-col>
-          </v-row>
+          <p class="mb-4 text-body-2">Current stock: <strong>{{ target?.stock_quantity }}</strong></p>
+          <v-form v-model="adjustValid">
+            <v-btn-toggle v-model="adjust.type" mandatory divided variant="outlined" class="mb-4">
+              <v-btn value="add">Add</v-btn>
+              <v-btn value="remove">Remove</v-btn>
+              <v-btn value="set">Set to</v-btn>
+            </v-btn-toggle>
+            <v-text-field
+              v-model.number="adjust.quantity"
+              label="Quantity"
+              type="number"
+              min="0"
+              step="1"
+              :rules="[(v: number) => (Number.isInteger(v) && v >= (adjust.type === 'set' ? 0 : 1)) || 'Enter a whole number', (v: number) => adjust.type !== 'remove' || v <= (target?.stock_quantity ?? 0) || 'More than in stock']"
+            />
+            <v-text-field v-model="adjust.reason" label="Reason" placeholder="e.g. Delivery from supplier, damaged goods, stock count" counter="500" />
+            <p class="text-body-2">New stock will be <strong>{{ previewStock }}</strong>.</p>
+          </v-form>
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn variant="text" @click="stockDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="text" @click="confirmStockAdjustment" :loading="isAdjusting">
-            Adjust Stock
-          </v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="adjustDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!adjustValid" :loading="saving" @click="confirmAdjust">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <!-- Reorder Point Dialog -->
-    <v-dialog v-model="reorderDialog" max-width="400">
+    <v-dialog v-model="reorderDialog" max-width="420">
       <v-card>
-        <v-card-title class="text-h6">Set Reorder Point</v-card-title>
+        <v-card-title class="text-h6">Low-stock alert · {{ target?.name }}</v-card-title>
         <v-card-text>
-          <v-text-field
-            v-model.number="reorderPoint"
-            label="Reorder Point"
-            type="number"
-            variant="outlined"
-            :rules="reorderRules"
-            hint="You'll be notified when stock falls below this level"
-          ></v-text-field>
+          <v-text-field v-model.number="reorderPoint" label="Alert when stock is at or below" type="number" min="0" step="1" :rules="[(v: number) => (Number.isInteger(v) && v >= 0) || 'Whole number, 0 or more']" />
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
+          <v-spacer />
           <v-btn variant="text" @click="reorderDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="text" @click="confirmReorderPoint" :loading="isSettingReorder">
-            Set Point
-          </v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="confirmReorder">Save</v-btn>
         </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="historyDialog" max-width="820">
+      <v-card>
+        <v-card-title class="text-h6">Stock history · {{ target?.name }}</v-card-title>
+        <v-card-text>
+          <v-data-table :headers="historyHeaders" :items="history" :loading="historyLoading" density="compact" :items-per-page="10">
+            <template #item.quantity="{ item }">
+              <span :class="item.quantity > 0 ? 'text-success' : 'text-error'">{{ item.quantity > 0 ? '+' : '' }}{{ item.quantity }}</span>
+              <v-tooltip v-if="item.ledger_version === 1" text="Recorded before the inventory ledger was introduced; may be an absolute value.">
+                <template #activator="{ props }"><v-icon v-bind="props" size="14" class="ml-1">mdi-information-outline</v-icon></template>
+              </v-tooltip>
+            </template>
+            <template #item.transaction_type="{ item }">{{ humanize(item.transaction_type) }}</template>
+            <template #item.created_at="{ item }">{{ business.date(item.created_at, true) }}</template>
+          </v-data-table>
+        </v-card-text>
+        <v-card-actions><v-spacer /><v-btn variant="text" @click="historyDialog = false">Close</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { format } from 'date-fns'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useToast } from 'vue-toastification'
+import { api, errorMessage } from '@/api/client'
+import type { InventoryItem, Pagination } from '@/api/types'
+import { useBusinessStore } from '@/stores/business'
+import { useNotificationStore } from '@/stores/notifications'
+import { humanize } from '@/utils/format'
 
+const toast = useToast()
+const business = useBusinessStore()
+const notifications = useNotificationStore()
+
+const STOCK_COLORS: Record<string, string> = { in_stock: 'success', low_stock: 'warning', out_of_stock: 'error' }
+const statusOptions = ['in_stock', 'low_stock', 'out_of_stock'].map((s) => ({ title: humanize(s), value: s }))
+
+const items = ref<InventoryItem[]>([])
+const total = ref(0)
+const page = ref(1)
+const limit = ref(25)
+const search = ref('')
+const stockStatus = ref<string | null>(null)
+const stats = reactive({ active_products: 0, low_stock_products: 0, out_of_stock_products: 0, stock_value_at_cost: 0, products_without_cost: 0 })
 const isLoading = ref(false)
-const isAdjusting = ref(false)
-const isSettingReorder = ref(false)
-const searchQuery = ref('')
-const selectedCategory = ref('')
-const selectedStatus = ref('')
-const itemsPerPage = ref(10)
-const sortBy = ref<string[]>(['stock_quantity'])
-const sortDesc = ref<boolean[]>([true])
-const stockDialog = ref(false)
-const reorderDialog = ref(false)
-const selectedProduct = ref<any>(null)
-const adjustmentType = ref('add')
-const adjustmentQuantity = ref(0)
-const adjustmentReason = ref('')
-const reorderPoint = ref(0)
-
-const inventory = ref<any[]>([])
-const stats = reactive({
-  totalProducts: 0,
-  inStock: 0,
-  lowStock: 0,
-  outOfStock: 0
-})
-
-const categories = ref(['Electronics', 'Clothing', 'Home & Garden', 'Sports', 'Books'])
-const stockStatusOptions = ref([
-  { title: 'In Stock', value: 'in_stock' },
-  { title: 'Low Stock', value: 'low_stock' },
-  { title: 'Out of Stock', value: 'out_of_stock' }
-])
-
-const adjustmentTypes = ref([
-  { title: 'Add Stock', value: 'add' },
-  { title: 'Remove Stock', value: 'remove' },
-  { title: 'Set to Specific Amount', value: 'set' }
-])
+const loadError = ref('')
+const saving = ref(false)
+const exporting = ref(false)
 
 const headers = [
-  { title: 'Image', key: 'image', width: '80px', sortable: false },
-  { title: 'Product', key: 'name', width: '250px' },
-  { title: 'Category', key: 'category', width: '120px' },
-  { title: 'Stock', key: 'stock_quantity', width: '100px' },
-  { title: 'Reorder Point', key: 'reorder_point', width: '120px' },
-  { title: 'Last Updated', key: 'last_updated', width: '150px' },
-  { title: 'Actions', key: 'actions', width: '80px', sortable: false }
+  { title: 'Product', key: 'name', sortable: false },
+  { title: 'Stock', key: 'stock_quantity', sortable: false },
+  { title: 'Alert at', key: 'low_stock_threshold', sortable: false },
+  { title: 'Status', key: 'stock_status', sortable: false },
+  { title: '', key: 'actions', sortable: false, width: '56px' },
 ]
 
-const filteredInventory = computed(() => {
-  let filtered = inventory.value
+const params = () => ({ search: search.value || undefined, stockStatus: stockStatus.value })
 
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(item =>
-      item.name.toLowerCase().includes(query) ||
-      item.sku.toLowerCase().includes(query)
-    )
-  }
-
-  if (selectedCategory.value) {
-    filtered = filtered.filter(item => item.category === selectedCategory.value)
-  }
-
-  if (selectedStatus.value) {
-    filtered = filtered.filter(item => {
-      switch (selectedStatus.value) {
-        case 'in_stock':
-          return item.stock_quantity > (item.reorder_point || 10)
-        case 'low_stock':
-          return item.stock_quantity > 0 && item.stock_quantity <= (item.reorder_point || 10)
-        case 'out_of_stock':
-          return item.stock_quantity === 0
-        default:
-          return true
-      }
-    })
-  }
-
-  return filtered
-})
-
-const quantityRules = [
-  (v: number) => v > 0 || 'Quantity must be greater than 0'
-]
-
-const reorderRules = [
-  (v: number) => v >= 0 || 'Reorder point must be positive'
-]
-
-const getStockColor = (quantity: number) => {
-  if (quantity === 0) return 'error'
-  if (quantity <= 10) return 'warning'
-  return 'success'
-}
-
-const formatDate = (date: string) => {
-  return format(new Date(date), 'MMM dd, yyyy HH:mm')
-}
-
-const debouncedSearch = (() => {
-  let timeout: number
-  return () => {
-    clearTimeout(timeout)
-    timeout = setTimeout(() => {
-      filterInventory()
-    }, 300)
-  }
-})()
-
-const filterInventory = () => {
-  // Trigger computed property recalculation
-}
-
-const clearFilters = () => {
-  searchQuery.value = ''
-  selectedCategory.value = ''
-  selectedStatus.value = ''
-}
-
-const handleSort = (options: any) => {
-  sortBy.value = options.sortBy || ['stock_quantity']
-  sortDesc.value = options.sortDesc || [true]
-}
-
-const viewProduct = (product: any) => {
-  // Navigate to product detail page
-  console.log('View product:', product.id)
-}
-
-const adjustStock = (product: any) => {
-  selectedProduct.value = product
-  adjustmentType.value = 'add'
-  adjustmentQuantity.value = 0
-  adjustmentReason.value = ''
-  stockDialog.value = true
-}
-
-const confirmStockAdjustment = async (): Promise<void> => {
-  if (!selectedProduct.value) return
-
+async function load() {
+  isLoading.value = true
+  loadError.value = ''
   try {
-    isAdjusting.value = true
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch(`/api/inventory/adjust`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      body: JSON.stringify({
-        productId: selectedProduct.value.id,
-        type: adjustmentType.value,
-        quantity: adjustmentQuantity.value,
-        reason: adjustmentReason.value
-      })
+    const data = await api.get<{ stats: typeof stats; inventory: InventoryItem[]; pagination: Pagination }>('/inventory', {
+      page: page.value,
+      limit: limit.value,
+      ...params(),
     })
-
-    if (response.ok) {
-      stockDialog.value = false
-      await loadInventory()
-    }
-  } catch (error) {
-    console.error('Failed to adjust stock:', error)
-  } finally {
-    isAdjusting.value = false
-  }
-}
-
-const setReorderPoint = (product: any) => {
-  selectedProduct.value = product
-  reorderPoint.value = product.reorder_point || 10
-  reorderDialog.value = true
-}
-
-const confirmReorderPoint = async (): Promise<void> => {
-  if (!selectedProduct.value) return
-
-  try {
-    isSettingReorder.value = true
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch(`/api/inventory/reorder-point`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      body: JSON.stringify({
-        productId: selectedProduct.value.id,
-        reorderPoint: reorderPoint.value
-      })
-    })
-
-    if (response.ok) {
-      reorderDialog.value = false
-      selectedProduct.value.reorder_point = reorderPoint.value
-    }
-  } catch (error) {
-    console.error('Failed to set reorder point:', error)
-  } finally {
-    isSettingReorder.value = false
-  }
-}
-
-const viewStockHistory = (product: any): void => {
-  // Open stock history modal or navigate to history page
-  console.log('View stock history for:', product.id)
-}
-
-const addStock = (): void => {
-  // Open bulk stock addition modal
-  console.log('Add stock to multiple products')
-}
-
-const exportInventory = (): void => {
-  // Export inventory data as CSV
-  console.log('Export inventory data')
-}
-
-const loadInventory = async (): Promise<void> => {
-  try {
-    isLoading.value = true
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch('/api/inventory', {
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json'
-      }
-    })
-    const data = await response.json()
-
-    if (data.success) {
-      inventory.value = data.data.inventory || []
-      Object.assign(stats, data.data.stats || stats)
-    }
-  } catch (error) {
-    console.error('Failed to load inventory:', error)
+    items.value = data.inventory
+    total.value = data.pagination.total
+    Object.assign(stats, data.stats)
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load inventory')
   } finally {
     isLoading.value = false
   }
 }
+function reload() {
+  page.value = 1
+  load()
+}
+function setStatus(s: string) {
+  stockStatus.value = s
+  reload()
+}
+let timer: ReturnType<typeof setTimeout> | undefined
+function debouncedReload() {
+  clearTimeout(timer)
+  timer = setTimeout(reload, 300)
+}
 
-onMounted(() => {
-  loadInventory()
+const target = ref<InventoryItem | null>(null)
+
+// Adjust
+const adjustDialog = ref(false)
+const adjustValid = ref(false)
+const adjust = reactive({ type: 'add' as 'add' | 'remove' | 'set', quantity: 1, reason: '' })
+const previewStock = computed(() => {
+  const cur = target.value?.stock_quantity ?? 0
+  const q = Number(adjust.quantity) || 0
+  return adjust.type === 'add' ? cur + q : adjust.type === 'remove' ? cur - q : q
+})
+function openAdjust(i: InventoryItem) {
+  target.value = i
+  Object.assign(adjust, { type: 'add', quantity: 1, reason: '' })
+  adjustDialog.value = true
+}
+async function confirmAdjust() {
+  if (!target.value) return
+  saving.value = true
+  try {
+    const res = await api.post<{ newStock: number }>('/inventory/adjust', {
+      productId: target.value.id,
+      type: adjust.type,
+      quantity: Number(adjust.quantity),
+      ...(adjust.reason.trim() ? { reason: adjust.reason.trim() } : {}),
+    })
+    toast.success(`Stock is now ${res.data.newStock}`)
+    adjustDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+// Reorder point
+const reorderDialog = ref(false)
+const reorderPoint = ref(0)
+function openReorder(i: InventoryItem) {
+  target.value = i
+  reorderPoint.value = i.low_stock_threshold
+  reorderDialog.value = true
+}
+async function confirmReorder() {
+  if (!target.value) return
+  saving.value = true
+  try {
+    await api.post('/inventory/reorder-point', { productId: target.value.id, reorderPoint: Number(reorderPoint.value) })
+    toast.success('Low-stock alert updated')
+    reorderDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+// History
+const historyDialog = ref(false)
+const history = ref<any[]>([])
+const historyLoading = ref(false)
+const historyHeaders = [
+  { title: 'Date', key: 'created_at' },
+  { title: 'Type', key: 'transaction_type' },
+  { title: 'Change', key: 'quantity' },
+  { title: 'Balance', key: 'balance_after' },
+  { title: 'Reason', key: 'reason' },
+  { title: 'By', key: 'created_by_name' },
+]
+async function openHistory(i: InventoryItem) {
+  target.value = i
+  history.value = []
+  historyDialog.value = true
+  historyLoading.value = true
+  try {
+    history.value = await api.get<any[]>('/inventory/transactions', { productId: i.id, limit: 200 })
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+// Export: fetches every page of the current filter and builds a CSV in the browser.
+async function exportCsv() {
+  exporting.value = true
+  try {
+    const rows: InventoryItem[] = []
+    for (let p = 1; ; p++) {
+      const data = await api.get<{ inventory: InventoryItem[]; pagination: Pagination }>('/inventory', { page: p, limit: 100, ...params() })
+      rows.push(...data.inventory)
+      if (p >= data.pagination.pages) break
+    }
+    const esc = (v: unknown) => {
+      const s = String(v ?? '')
+      // Prevent spreadsheet formula injection and quote every field.
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s
+      return `"${safe.replace(/"/g, '""')}"`
+    }
+    const header = ['SKU', 'Name', 'Stock', 'Alert at', 'Status', 'Price', 'Cost price', 'Active']
+    const lines = rows.map((r) => [r.sku, r.name, r.stock_quantity, r.low_stock_threshold, r.stock_status, r.price, r.cost_price ?? '', r.is_active].map(esc).join(','))
+    const blob = new Blob([[header.map(esc).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  } catch (e) {
+    toast.error(errorMessage(e, 'Export failed'))
+  } finally {
+    exporting.value = false
+  }
+}
+
+const unsubscribe = notifications.subscribe((event) => {
+  if ((event.startsWith('product:') || event === 'inventory:low-stock') && !isLoading.value) load()
+})
+onMounted(() => business.load().catch(() => undefined))
+onBeforeUnmount(() => {
+  unsubscribe()
+  clearTimeout(timer)
 })
 </script>
 

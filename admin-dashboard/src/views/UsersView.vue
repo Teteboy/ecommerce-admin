@@ -1,269 +1,128 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
-        <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div>
             <h1 class="text-h4 font-weight-bold mb-2">Users</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              Manage system users and their permissions
-            </p>
+            <p class="text-body-1 text-medium-emphasis">Staff accounts and their roles</p>
           </div>
-          <v-btn
-            color="primary"
-            prepend-icon="mdi-plus"
-            @click="createUser"
-            :disabled="!authStore.hasPermission('super_admin')"
-          >
-            Add User
-          </v-btn>
+          <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add user</v-btn>
         </div>
       </v-col>
     </v-row>
 
-    <!-- Filters and Search -->
-    <v-row class="mb-6">
+    <v-row class="mb-2">
       <v-col cols="12" md="6">
-        <v-text-field
-          v-model="searchQuery"
-          label="Search users"
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          clearable
-          @input="debouncedSearch"
-        ></v-text-field>
+        <v-text-field v-model="search" label="Search name or e-mail" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
       </v-col>
-      <v-col cols="12" md="3">
-        <v-select
-          v-model="selectedRole"
-          :items="roleOptions"
-          label="Role"
-          variant="outlined"
-          clearable
-          @update:model-value="filterUsers"
-        ></v-select>
-      </v-col>
-      <v-col cols="12" md="3">
-        <v-select
-          v-model="selectedStatus"
-          :items="statusOptions"
-          label="Status"
-          variant="outlined"
-          clearable
-          @update:model-value="filterUsers"
-        ></v-select>
-      </v-col>
+      <v-col cols="6" md="3"><v-select v-model="role" :items="roleOptions" label="Role" clearable @update:model-value="reload" /></v-col>
+      <v-col cols="6" md="3"><v-select v-model="status" :items="statusOptions" label="Status" clearable @update:model-value="reload" /></v-col>
     </v-row>
 
-    <!-- Users Table -->
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
+
     <v-card class="dashboard-card">
       <v-card-text>
-        <v-data-table
+        <v-data-table-server
+          v-model:items-per-page="limit"
+          v-model:page="page"
           :headers="headers"
-          :items="filteredUsers"
-          :items-per-page="itemsPerPage"
+          :items="users"
+          :items-length="total"
           :loading="isLoading"
           density="compact"
           class="transparent-table"
-          :sort-by="sortBy"
-          :sort-desc="sortDesc"
-          @update:options="handleSort"
+          @update:options="load"
         >
-          <template v-slot:item.name="{ item }">
-            <div class="d-flex align-center">
-              <v-avatar size="40" class="mr-3">
-                <v-img :src="item.avatar || '/default-avatar.png'" :alt="item.first_name"></v-img>
-              </v-avatar>
-              <div>
-                <div class="font-weight-medium">{{ item.first_name }} {{ item.last_name }}</div>
-                <div class="text-caption text-medium-emphasis">{{ item.email }}</div>
-              </div>
+          <template #item.name="{ item }">
+            <div class="font-weight-medium">
+              {{ fullName(item.first_name, item.last_name) }}
+              <v-chip v-if="item.id === authStore.user?.id" size="x-small" class="ml-1">You</v-chip>
             </div>
+            <div class="text-caption text-medium-emphasis">{{ item.email }}</div>
           </template>
-
-          <template v-slot:item.role="{ item }">
-            <v-chip
-              :color="getRoleColor(item.role)"
-              size="small"
-              variant="flat"
-            >
-              {{ item.role }}
-            </v-chip>
+          <template #item.role="{ item }">
+            <v-chip :color="ROLE_COLORS[item.role]" size="small" variant="flat">{{ humanize(item.role) }}</v-chip>
           </template>
-
-          <template v-slot:item.last_login="{ item }">
-            <span>{{ item.last_login ? formatDate(item.last_login) : 'Never' }}</span>
+          <template #item.is_active="{ item }">
+            <v-chip :color="item.is_active ? 'success' : 'grey'" size="small" variant="flat">{{ item.is_active ? 'Active' : 'Inactive' }}</v-chip>
+            <v-chip v-if="item.must_change_password" size="small" variant="tonal" color="warning" class="ml-1">Password change pending</v-chip>
           </template>
-
-          <template v-slot:item.status="{ item }">
-            <v-chip
-              :color="item.is_active ? 'success' : 'error'"
-              size="small"
-              variant="flat"
-            >
-              {{ item.is_active ? 'Active' : 'Inactive' }}
-            </v-chip>
-          </template>
-
-          <template v-slot:item.created_at="{ item }">
-            {{ formatDate(item.created_at) }}
-          </template>
-
-          <template v-slot:item.actions="{ item }">
-            <v-menu>
-              <template v-slot:activator="{ props }">
-                <v-btn icon size="small" variant="text" v-bind="props">
-                  <v-icon>mdi-dots-vertical</v-icon>
-                </v-btn>
+          <template #item.last_login="{ item }">{{ item.last_login ? business.date(item.last_login, true) : 'Never' }}</template>
+          <template #item.actions="{ item }">
+            <v-menu v-if="canManage(item)">
+              <template #activator="{ props }">
+                <v-btn icon size="small" variant="text" v-bind="props" aria-label="User actions"><v-icon>mdi-dots-vertical</v-icon></v-btn>
               </template>
-              <v-list>
-                <v-list-item @click="viewUser(item)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-eye</v-icon>
-                  </template>
-                  <v-list-item-title>View Details</v-list-item-title>
-                </v-list-item>
-                <v-list-item
-                  @click="editUser(item)"
-                  :disabled="!authStore.hasPermission('super_admin')"
-                >
-                  <template v-slot:prepend>
-                    <v-icon>mdi-pencil</v-icon>
-                  </template>
-                  <v-list-item-title>Edit</v-list-item-title>
-                </v-list-item>
-                <v-list-item @click="resetPassword(item)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-lock-reset</v-icon>
-                  </template>
-                  <v-list-item-title>Reset Password</v-list-item-title>
-                </v-list-item>
-                <v-divider></v-divider>
-                <v-list-item
-                  @click="toggleStatus(item)"
-                  :disabled="!authStore.hasPermission('super_admin')"
-                >
-                  <template v-slot:prepend>
-                    <v-icon>{{ item.is_active ? 'mdi-pause' : 'mdi-play' }}</v-icon>
-                  </template>
-                  <v-list-item-title>
-                    {{ item.is_active ? 'Deactivate' : 'Activate' }}
-                  </v-list-item-title>
-                </v-list-item>
-                <v-list-item
-                  @click="deleteUser(item)"
-                  :disabled="!authStore.hasPermission('super_admin')"
-                  class="error--text"
-                >
-                  <template v-slot:prepend>
-                    <v-icon color="error">mdi-delete</v-icon>
-                  </template>
-                  <v-list-item-title>Delete</v-list-item-title>
-                </v-list-item>
+              <v-list density="compact">
+                <v-list-item prepend-icon="mdi-pencil" title="Edit" @click="openEdit(item)" />
+                <v-list-item prepend-icon="mdi-lock-reset" title="Reset password" @click="openReset(item)" />
+                <v-list-item :prepend-icon="item.is_active ? 'mdi-account-off' : 'mdi-account-check'" :title="item.is_active ? 'Deactivate' : 'Activate'" @click="toggleActive(item)" />
+                <v-divider />
+                <v-list-item prepend-icon="mdi-delete" base-color="error" title="Delete" @click="askDelete(item)" />
               </v-list>
             </v-menu>
           </template>
-        </v-data-table>
+        </v-data-table-server>
       </v-card-text>
     </v-card>
 
-    <!-- Create/Edit User Dialog -->
     <v-dialog v-model="userDialog" max-width="600">
       <v-card>
-        <v-card-title class="text-h6">
-          {{ isEditing ? 'Edit User' : 'Create New User' }}
-        </v-card-title>
+        <v-card-title class="text-h6">{{ editing ? 'Edit user' : 'Add user' }}</v-card-title>
         <v-card-text>
-          <v-form ref="form" v-model="valid">
+          <v-form v-model="formValid">
             <v-row>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="userForm.first_name"
-                  label="First Name"
-                  variant="outlined"
-                  :rules="nameRules"
-                  required
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="userForm.last_name"
-                  label="Last Name"
-                  variant="outlined"
-                  :rules="nameRules"
-                  required
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12">
-                <v-text-field
-                  v-model="userForm.email"
-                  label="Email"
-                  type="email"
-                  variant="outlined"
-                  :rules="emailRules"
-                  required
-                  :disabled="isEditing"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="userForm.role"
-                  :items="roleOptions"
-                  label="Role"
-                  variant="outlined"
-                  :rules="roleRules"
-                  required
-                  :disabled="!authStore.hasPermission('super_admin')"
-                ></v-select>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="userForm.status"
-                  :items="statusOptions"
-                  label="Status"
-                  variant="outlined"
-                  :rules="statusRules"
-                  required
-                ></v-select>
-              </v-col>
-              <v-col cols="12" v-if="!isEditing">
-                <v-text-field
-                  v-model="userForm.password"
-                  label="Password"
-                  type="password"
-                  variant="outlined"
-                  :rules="passwordRules"
-                  required
-                ></v-text-field>
-              </v-col>
+              <v-col cols="6"><v-text-field v-model="form.firstName" label="First name *" :rules="[required]" /></v-col>
+              <v-col cols="6"><v-text-field v-model="form.lastName" label="Last name *" :rules="[required]" /></v-col>
             </v-row>
+            <v-text-field v-model="form.email" label="E-mail *" type="email" :rules="[(v: string) => /.+@.+\..+/.test(v) || 'Enter a valid e-mail']" />
+            <v-select v-model="form.role" :items="assignableRoles" label="Role *" :disabled="editing?.id === authStore.user?.id" :hint="roleHint" persistent-hint />
+            <v-text-field
+              v-if="!editing"
+              v-model="form.password"
+              label="Initial password *"
+              type="password"
+              autocomplete="new-password"
+              :rules="[(v: string) => v.length >= 12 || 'At least 12 characters']"
+              hint="Share it securely. The user can change it after signing in."
+              persistent-hint
+              class="mt-4"
+            />
           </v-form>
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
+          <v-spacer />
           <v-btn variant="text" @click="userDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="text" @click="saveUser" :loading="isSaving">
-            {{ isEditing ? 'Update' : 'Create' }}
-          </v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!formValid" :loading="saving" @click="saveUser">Save</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <!-- Delete Confirmation Dialog -->
-    <v-dialog v-model="deleteDialog" max-width="400">
+    <v-dialog v-model="resetDialog" max-width="460">
       <v-card>
-        <v-card-title class="text-h6">Delete User</v-card-title>
+        <v-card-title class="text-h6">Reset password · {{ target?.email }}</v-card-title>
         <v-card-text>
-          Are you sure you want to delete {{ selectedUser?.first_name }} {{ selectedUser?.last_name }}?
-          This action cannot be undone.
+          <p class="text-body-2 mb-4">The user is signed out everywhere and must choose a new password at the next sign-in.</p>
+          <v-text-field v-model="resetPassword" label="Temporary password" type="password" autocomplete="new-password" :rules="[(v: string) => v.length >= 12 || 'At least 12 characters']" />
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
+          <v-spacer />
+          <v-btn variant="text" @click="resetDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="resetPassword.length < 12" :loading="saving" @click="confirmReset">Reset</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-dialog v-model="deleteDialog" max-width="420">
+      <v-card>
+        <v-card-title class="text-h6">Delete user</v-card-title>
+        <v-card-text>Delete {{ target?.email }}? Their history (orders, stock changes) is kept without their name. Consider deactivating instead.</v-card-text>
+        <v-card-actions>
+          <v-spacer />
           <v-btn variant="text" @click="deleteDialog = false">Cancel</v-btn>
-          <v-btn color="error" variant="text" @click="confirmDelete" :loading="isDeleting">
-            Delete
-          </v-btn>
+          <v-btn color="error" variant="text" :loading="saving" @click="confirmDelete">Delete</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -271,322 +130,179 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useToast } from 'vue-toastification'
+import { api, errorMessage } from '@/api/client'
+import type { AdminUser, Pagination, Role } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
-import { format } from 'date-fns'
+import { useBusinessStore } from '@/stores/business'
+import { fullName, humanize } from '@/utils/format'
 
+const toast = useToast()
 const authStore = useAuthStore()
+const business = useBusinessStore()
 
+const ROLE_COLORS: Record<Role, string> = { super_admin: 'error', admin: 'primary', manager: 'info' }
+const RANK: Record<Role, number> = { manager: 1, admin: 2, super_admin: 3 }
+
+const users = ref<AdminUser[]>([])
+const total = ref(0)
+const page = ref(1)
+const limit = ref(20)
+const search = ref('')
+const role = ref<Role | null>(null)
+const status = ref<string | null>(null)
 const isLoading = ref(false)
-const isSaving = ref(false)
-const isDeleting = ref(false)
-const searchQuery = ref('')
-const selectedRole = ref('')
-const selectedStatus = ref('')
-const itemsPerPage = ref(10)
-const sortBy = ref(['created_at'])
-const sortDesc = ref([true])
-const userDialog = ref(false)
-const deleteDialog = ref(false)
-const selectedUser = ref<any>(null)
-const isEditing = ref(false)
-const valid = ref(false)
+const loadError = ref('')
+const saving = ref(false)
 
-const users = ref<any[]>([])
-const userForm = reactive({
-  first_name: '',
-  last_name: '',
-  email: '',
-  password: '',
-  role: 'manager',
-  status: true
-})
-
-const roleOptions = ref([
-  { title: 'Super Admin', value: 'super_admin' },
-  { title: 'Admin', value: 'admin' },
-  { title: 'Manager', value: 'manager' }
-])
-
-const statusOptions = ref([
-  { title: 'Active', value: true },
-  { title: 'Inactive', value: false }
-])
-
+const roleOptions = (['super_admin', 'admin', 'manager'] as Role[]).map((r) => ({ title: humanize(r), value: r }))
+const statusOptions = [
+  { title: 'Active', value: 'active' },
+  { title: 'Inactive', value: 'inactive' },
+]
 const headers = [
-  { title: 'User', key: 'name', width: '250px' },
-  { title: 'Role', key: 'role', width: '120px' },
-  { title: 'Last Login', key: 'last_login', width: '150px' },
-  { title: 'Status', key: 'status', width: '100px' },
-  { title: 'Created', key: 'created_at', width: '120px' },
-  { title: 'Actions', key: 'actions', width: '80px', sortable: false }
+  { title: 'User', key: 'name', sortable: false },
+  { title: 'Role', key: 'role', sortable: false },
+  { title: 'Status', key: 'is_active', sortable: false },
+  { title: 'Last sign-in', key: 'last_login', sortable: false },
+  { title: '', key: 'actions', sortable: false, width: '56px' },
 ]
 
-const filteredUsers = computed(() => {
-  let filtered = users.value
+/** Mirrors the backend rule: super admins manage everyone; others only lower roles. Never yourself here. */
+const myRole = computed(() => authStore.user?.role ?? 'manager')
+const canManage = (u: AdminUser) => u.id !== authStore.user?.id && (myRole.value === 'super_admin' || RANK[myRole.value] > RANK[u.role])
+const assignableRoles = computed(() => roleOptions.filter((r) => myRole.value === 'super_admin' || RANK[myRole.value] > RANK[r.value]))
+const roleHint = computed(() =>
+  myRole.value === 'super_admin' ? 'Managers run daily operations; admins also manage users and settings.' : 'You can assign roles below your own.',
+)
 
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(user =>
-      user.first_name.toLowerCase().includes(query) ||
-      user.last_name.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query)
-    )
-  }
-
-  if (selectedRole.value) {
-    filtered = filtered.filter(user => user.role === selectedRole.value)
-  }
-
-  if (selectedStatus.value !== '') {
-    filtered = filtered.filter(user => user.is_active === selectedStatus.value)
-  }
-
-  return filtered
-})
-
-const nameRules = [
-  (v: string) => !!v || 'This field is required',
-  (v: string) => v.length >= 2 || 'Must be at least 2 characters'
-]
-
-const emailRules = [
-  (v: string) => !!v || 'Email is required',
-  (v: string) => /.+@.+\..+/.test(v) || 'Email must be valid'
-]
-
-const roleRules = [
-  (v: string) => !!v || 'Role is required',
-  (v: string) => ['super_admin', 'admin', 'manager'].includes(v) || 'Invalid role selected'
-]
-
-const statusRules = [
-  (v: boolean) => v !== undefined || 'Status is required'
-]
-
-const passwordRules = [
-  (v: string) => !!v || 'Password is required',
-  (v: string) => v.length >= 8 || 'Password must be at least 8 characters',
-  (v: string) => /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(v) || 'Password must contain at least one uppercase letter, one lowercase letter, and one number'
-]
-
-const getRoleColor = (role: string) => {
-  const colors: Record<string, string> = {
-    'super_admin': 'error',
-    'admin': 'warning',
-    'manager': 'primary'
-  }
-  return colors[role] || 'grey'
-}
-
-const formatDate = (date: string) => {
-  return format(new Date(date), 'MMM dd, yyyy')
-}
-
-const debouncedSearch = (() => {
-  let timeout: number
-  return () => {
-    clearTimeout(timeout)
-    timeout = setTimeout(() => {
-      filterUsers()
-    }, 300)
-  }
-})()
-
-const filterUsers = () => {
-  // Trigger computed property recalculation
-}
-
-const handleSort = (options: any) => {
-  if (options && options.sortBy && options.sortBy.length > 0) {
-    sortBy.value = [options.sortBy[0]]
-    sortDesc.value = [options.sortDesc && options.sortDesc[0]]
-  }
-}
-
-const createUser = () => {
-  isEditing.value = false
-  Object.assign(userForm, {
-    first_name: '',
-    last_name: '',
-    email: '',
-    password: '',
-    role: 'manager',
-    status: true
-  })
-  userDialog.value = true
-}
-
-const editUser = (user: any) => {
-  isEditing.value = true
-  Object.assign(userForm, {
-    first_name: user.first_name,
-    last_name: user.last_name,
-    email: user.email,
-    password: '',
-    role: user.role,
-    status: user.is_active
-  })
-  selectedUser.value = user
-  userDialog.value = true
-}
-
-const viewUser = (user: any): void => {
-  // Navigate to user detail page
-  console.log('View user:', user.id)
-  // TODO: Implement user detail view
-}
-
-const resetPassword = async (user: any): Promise<void> => {
+async function load() {
+  isLoading.value = true
+  loadError.value = ''
   try {
-    const newPassword = prompt('Enter new password for user (minimum 8 characters):')
-    if (!newPassword || newPassword.length < 8) {
-      alert('Password must be at least 8 characters long')
-      return
-    }
-
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch(`/api/users/${user.id}/reset-password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      body: JSON.stringify({ newPassword })
+    const data = await api.get<{ users: AdminUser[]; pagination: Pagination }>('/users', {
+      page: page.value,
+      limit: limit.value,
+      search: search.value || undefined,
+      role: role.value,
+      status: status.value,
     })
-
-    const data = await response.json()
-
-    if (data.success) {
-      alert('Password reset successfully')
-    } else {
-      alert('Failed to reset password: ' + (data.message || 'Unknown error'))
-    }
-  } catch (error) {
-    console.error('Failed to reset password:', error)
-    alert('Failed to reset password')
-  }
-}
-
-const toggleStatus = async (user: any): Promise<void> => {
-  try {
-    const newStatus = !user.is_active
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch(`/api/users/${user.id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      body: JSON.stringify({ isActive: newStatus })
-    })
-    const data = await response.json()
-
-    if (data.success) {
-      user.is_active = newStatus
-    }
-  } catch (error) {
-    console.error('Failed to toggle user status:', error)
-  }
-}
-
-const deleteUser = (user: any) => {
-  selectedUser.value = user
-  deleteDialog.value = true
-}
-
-const confirmDelete = async (): Promise<void> => {
-  if (!selectedUser.value) return
-
-  try {
-    isDeleting.value = true
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch(`/api/users/${selectedUser.value.id}`, {
-      method: 'DELETE',
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json'
-      }
-    })
-
-    if (response.ok) {
-      deleteDialog.value = false
-      selectedUser.value = null
-      await loadUsers()
-    }
-  } catch (error) {
-    console.error('Failed to delete user:', error)
-  } finally {
-    isDeleting.value = false
-  }
-}
-
-const saveUser = async (): Promise<void> => {
-  try {
-    isSaving.value = true
-    const token = localStorage.getItem('auth_token')
-    const url = isEditing.value ? `/api/users/${selectedUser.value.id}` : '/api/users'
-    const method = isEditing.value ? 'PUT' : 'POST'
-
-    // Prepare data for submission
-    const submitData: any = { ...userForm }
-    if (isEditing.value) {
-      // Remove password field for updates if empty
-      if (!submitData.password) {
-        delete submitData.password
-      }
-    }
-
-    const response = await fetch(url, {
-      method,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      body: JSON.stringify(submitData)
-    })
-
-    const data = await response.json()
-
-    if (data.success) {
-      userDialog.value = false
-      await loadUsers()
-    } else {
-      alert('Failed to save user: ' + (data.message || 'Unknown error'))
-    }
-  } catch (error) {
-    console.error('Failed to save user:', error)
-    alert('Failed to save user')
-  } finally {
-    isSaving.value = false
-  }
-}
-
-const loadUsers = async (): Promise<void> => {
-  try {
-    isLoading.value = true
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch('/api/users', {
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json'
-      }
-    })
-    const data = await response.json()
-
-    if (data.success) {
-      users.value = data.data.users || []
-    }
-  } catch (error) {
-    console.error('Failed to load users:', error)
+    users.value = data.users
+    total.value = data.pagination.total
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load users')
   } finally {
     isLoading.value = false
   }
 }
+function reload() {
+  page.value = 1
+  load()
+}
+let timer: ReturnType<typeof setTimeout> | undefined
+function debouncedReload() {
+  clearTimeout(timer)
+  timer = setTimeout(reload, 300)
+}
 
-onMounted(() => {
-  loadUsers()
-})
+const required = (v: string) => !!v?.trim() || 'Required'
+const userDialog = ref(false)
+const formValid = ref(false)
+const editing = ref<AdminUser | null>(null)
+const form = reactive({ firstName: '', lastName: '', email: '', role: 'manager' as Role, password: '' })
+
+function openCreate() {
+  editing.value = null
+  Object.assign(form, { firstName: '', lastName: '', email: '', role: 'manager', password: '' })
+  userDialog.value = true
+}
+function openEdit(u: AdminUser) {
+  editing.value = u
+  Object.assign(form, { firstName: u.first_name, lastName: u.last_name, email: u.email, role: u.role, password: '' })
+  userDialog.value = true
+}
+
+async function saveUser() {
+  saving.value = true
+  try {
+    if (editing.value) {
+      await api.put(`/users/${editing.value.id}`, {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        ...(form.role !== editing.value.role ? { role: form.role } : {}),
+      })
+    } else {
+      await api.post('/users', { first_name: form.firstName.trim(), last_name: form.lastName.trim(), email: form.email.trim(), role: form.role, password: form.password })
+    }
+    form.password = ''
+    toast.success('User saved')
+    userDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleActive(u: AdminUser) {
+  try {
+    await api.put(`/users/${u.id}`, { isActive: !u.is_active })
+    toast.success(u.is_active ? 'User deactivated and signed out' : 'User activated')
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  }
+}
+
+const target = ref<AdminUser | null>(null)
+const resetDialog = ref(false)
+const resetPassword = ref('')
+function openReset(u: AdminUser) {
+  target.value = u
+  resetPassword.value = ''
+  resetDialog.value = true
+}
+async function confirmReset() {
+  if (!target.value) return
+  saving.value = true
+  try {
+    await api.post(`/users/${target.value.id}/reset-password`, { newPassword: resetPassword.value })
+    resetPassword.value = ''
+    toast.success('Password reset')
+    resetDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+const deleteDialog = ref(false)
+function askDelete(u: AdminUser) {
+  target.value = u
+  deleteDialog.value = true
+}
+async function confirmDelete() {
+  if (!target.value) return
+  saving.value = true
+  try {
+    await api.delete(`/users/${target.value.id}`)
+    toast.success('User deleted')
+    deleteDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+onMounted(() => business.load().catch(() => undefined))
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <style scoped>

@@ -1,202 +1,110 @@
+/**
+ * Session store. The token is kept in localStorage so a page reload keeps the session; it expires
+ * server-side (JWT_EXPIRES_IN) and is revoked on logout and password change. Nothing is logged.
+ */
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import axios from 'axios'
-import { useToast } from 'vue-toastification'
+import { computed, ref } from 'vue'
+import { api, setUnauthorizedHandler, TOKEN_KEY, USER_KEY } from '@/api/client'
+import type { Role, User } from '@/api/types'
 
-// Create authenticated axios instance
-const authAxios = axios.create({
-  baseURL: '/api',
-  headers: {
-    'Content-Type': 'application/json'
+const RANK: Record<Role, number> = { manager: 1, admin: 2, super_admin: 3 }
+
+function readUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY)
+    return raw ? (JSON.parse(raw) as User) : null
+  } catch {
+    return null
   }
-})
-
-interface User {
-  id: string
-  email: string
-  firstName: string
-  lastName: string
-  role: string
-  avatar?: string
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(null)
-  const token = ref<string | null>(null)
+  const token = ref<string | null>(localStorage.getItem(TOKEN_KEY))
+  const user = ref<User | null>(token.value ? readUser() : null)
   const isLoading = ref(false)
 
-  const isAuthenticated = computed(() => !!token.value)
-  const isAdmin = computed(() => user.value?.role === 'super_admin' || user.value?.role === 'admin')
-  const isManager = computed(() => user.value?.role === 'manager' || isAdmin.value)
+  const isAuthenticated = computed(() => !!token.value && !!user.value)
+  const mustChangePassword = computed(() => !!user.value?.mustChangePassword)
+  const isAdmin = computed(() => hasPermission('admin'))
+  const isManager = computed(() => hasPermission('manager'))
 
-  // Initialize auth state from localStorage
-  const initialize = () => {
-    const storedToken = localStorage.getItem('auth_token')
-    const storedUser = localStorage.getItem('auth_user')
-
-    if (storedToken && storedUser) {
-      token.value = storedToken
-      user.value = JSON.parse(storedUser)
-      // Set Authorization header for authenticated axios instance
-      authAxios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`
-      console.log('Auth initialized: Token set in authAxios headers, token length:', storedToken.length)
-    } else {
-      console.log('Auth initialized: No stored token found')
-    }
+  function setSession(newToken: string, newUser: User) {
+    token.value = newToken
+    user.value = newUser
+    localStorage.setItem(TOKEN_KEY, newToken)
+    localStorage.setItem(USER_KEY, JSON.stringify(newUser))
   }
 
-  // Initialize on store creation
-  initialize()
+  function clearSession() {
+    token.value = null
+    user.value = null
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+  }
 
-  // Login
-  const login = async (email: string, password: string) => {
+  async function login(email: string, password: string) {
+    isLoading.value = true
     try {
-      isLoading.value = true
-      console.log('Frontend: Attempting login with:', { email, passwordLength: password.length })
-
-      // Create axios instance with explicit headers for login
-      const loginAxios = axios.create()
-      const response = await loginAxios.post('/api/auth/login', { email, password }, {
-        headers: {
-          'Content-Type': 'application/json'
-        }
-      })
-      console.log('Frontend: Login response:', response.data)
-
-      const { token: authToken, user: userData } = response.data.data
-      console.log('Frontend: Extracted token and user:', { tokenLength: authToken.length, user: userData })
-
-      token.value = authToken
-      user.value = userData
-
-      // Store in localStorage
-      localStorage.setItem('auth_token', authToken)
-      localStorage.setItem('auth_user', JSON.stringify(userData))
-
-      // Set Authorization header for authenticated axios instance
-      authAxios.defaults.headers.common['Authorization'] = `Bearer ${authToken}`
-      console.log('Frontend: Set Authorization header in authAxios:', authAxios.defaults.headers.common['Authorization'])
-
-      useToast().success('Login successful!')
-      return true
-    } catch (error: any) {
-      console.error('Login error:', error)
-      const message = error.response?.data?.message || 'Login failed'
-      useToast().error(message)
-      return false
+      const res = await api.post<{ token: string; mustChangePassword: boolean; user: User }>('/auth/login', { email, password })
+      setSession(res.data.token, { ...res.data.user, mustChangePassword: res.data.mustChangePassword })
+      return res.data
     } finally {
       isLoading.value = false
     }
   }
 
-  // Logout
-  const logout = async () => {
+  async function logout() {
     try {
-      await authAxios.post('/auth/logout')
-    } catch (error) {
-      console.error('Logout error:', error)
+      if (token.value) await api.post('/auth/logout')
+    } catch {
+      // The session is cleared locally whatever the server answers.
     } finally {
-      // Clear local state
-      token.value = null
-      user.value = null
-
-      // Clear localStorage
-      localStorage.removeItem('auth_token')
-      localStorage.removeItem('auth_user')
-
-      // Remove axios header
-      delete authAxios.defaults.headers.common['Authorization']
-
-      useToast().success('Logged out successfully')
+      clearSession()
     }
   }
 
-  // Get current user profile
-  const fetchProfile = async () => {
-    try {
-      const response = await authAxios.get('/auth/profile')
-      user.value = response.data.data
-      localStorage.setItem('auth_user', JSON.stringify(response.data.data))
-    } catch (error: any) {
-      console.error('Fetch profile error:', error)
-      if (error.response?.status === 401) {
-        await logout()
-      }
-    }
+  async function fetchProfile() {
+    const p = await api.get<User & { mustChangePassword: boolean }>('/auth/profile')
+    user.value = { id: p.id, email: p.email, firstName: p.firstName, lastName: p.lastName, role: p.role, mustChangePassword: p.mustChangePassword }
+    localStorage.setItem(USER_KEY, JSON.stringify(user.value))
   }
 
-  // Update profile
-  const updateProfile = async (data: Partial<User>) => {
-    try {
-      isLoading.value = true
-      const response = await authAxios.put('/auth/profile', data)
-
-      user.value = { ...user.value!, ...response.data.data }
-      localStorage.setItem('auth_user', JSON.stringify(user.value))
-
-      useToast().success('Profile updated successfully!')
-      return true
-    } catch (error: any) {
-      console.error('Update profile error:', error)
-      const message = error.response?.data?.message || 'Failed to update profile'
-      useToast().error(message)
-      return false
-    } finally {
-      isLoading.value = false
-    }
+  async function updateProfile(data: Partial<Pick<User, 'firstName' | 'lastName' | 'email'>>) {
+    const res = await api.put<User>('/auth/profile', data)
+    user.value = { ...user.value!, ...res.data }
+    localStorage.setItem(USER_KEY, JSON.stringify(user.value))
   }
 
-  // Change password
-  const changePassword = async (currentPassword: string, newPassword: string) => {
-    try {
-      isLoading.value = true
-      await authAxios.put('/auth/change-password', {
-        currentPassword,
-        newPassword
-      })
-
-      useToast().success('Password changed successfully!')
-      return true
-    } catch (error: any) {
-      console.error('Change password error:', error)
-      const message = error.response?.data?.message || 'Failed to change password'
-      useToast().error(message)
-      return false
-    } finally {
-      isLoading.value = false
-    }
+  /** Changing the password revokes every other session; the server returns a fresh token for this one. */
+  async function changePassword(currentPassword: string, newPassword: string) {
+    const res = await api.put<{ token: string }>('/auth/change-password', { currentPassword, newPassword })
+    setSession(res.data.token, { ...user.value!, mustChangePassword: false })
   }
 
-  // Check if user has permission
-  const hasPermission = (requiredRole: string) => {
+  function hasPermission(required: Role) {
     if (!user.value) return false
-
-    const roleHierarchy = {
-      'manager': 1,
-      'admin': 2,
-      'super_admin': 3
-    }
-
-    const userLevel = roleHierarchy[user.value.role as keyof typeof roleHierarchy] || 0
-    const requiredLevel = roleHierarchy[requiredRole as keyof typeof roleHierarchy] || 0
-
-    return userLevel >= requiredLevel
+    return (RANK[user.value.role] ?? 0) >= RANK[required]
   }
+
+  setUnauthorizedHandler(() => {
+    clearSession()
+    if (window.location.pathname !== '/login') window.location.assign('/login?expired=1')
+  })
 
   return {
     user,
     token,
     isLoading,
     isAuthenticated,
+    mustChangePassword,
     isAdmin,
     isManager,
-    initialize,
     login,
     logout,
     fetchProfile,
     updateProfile,
     changePassword,
     hasPermission,
-    authAxios
+    clearSession,
   }
 })

@@ -32,8 +32,8 @@
                   variant="outlined"
                   size="large"
                   block
-                  @click="$router.go(-1)"
                   prepend-icon="mdi-arrow-left"
+                  @click="$router.go(-1)"
                 >
                   Go Back
                 </v-btn>
@@ -100,16 +100,8 @@
             <v-divider class="my-6"></v-divider>
             <div class="text-center">
               <p class="text-caption text-medium-emphasis mb-2">
-                If you believe this is an error, please contact support.
+                If you believe this is an error, contact the administrator of this store.
               </p>
-              <v-btn
-                variant="text"
-                size="small"
-                color="primary"
-                href="mailto:support@hongfagmbh.de"
-              >
-                Contact Support
-              </v-btn>
             </div>
           </v-card-text>
         </v-card>

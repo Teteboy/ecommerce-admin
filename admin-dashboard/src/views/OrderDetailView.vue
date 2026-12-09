@@ -1,255 +1,133 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
-        <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div class="d-flex align-center">
-            <v-btn
-              icon
-              variant="text"
-              @click="$router.go(-1)"
-              class="mr-4"
-            >
-              <v-icon>mdi-arrow-left</v-icon>
-            </v-btn>
+            <v-btn icon variant="text" class="mr-4" to="/orders" aria-label="Back to orders"><v-icon>mdi-arrow-left</v-icon></v-btn>
             <div>
-              <h1 class="text-h4 font-weight-bold mb-2">
-                Order #{{ order?.order_number }}
-              </h1>
-              <p class="text-body-1 text-medium-emphasis">
-                Placed on {{ formatDate(order?.created_at) }}
-              </p>
+              <h1 class="text-h4 font-weight-bold mb-2">Order {{ order?.order_number }}</h1>
+              <p class="text-body-1 text-medium-emphasis">Placed {{ business.date(order?.created_at, true) }}</p>
             </div>
           </div>
-          <div class="d-flex gap-2">
-            <v-btn
-              variant="outlined"
-              @click="printInvoice"
-            >
-              <v-icon left>mdi-printer</v-icon>
-              Print
-            </v-btn>
-            <v-btn
-              color="primary"
-              @click="updateStatus"
-              :disabled="!authStore.hasPermission('manager')"
-            >
-              Update Status
-            </v-btn>
+          <div class="d-flex ga-2">
+            <v-btn variant="outlined" prepend-icon="mdi-printer" :disabled="!order" @click="print">Print</v-btn>
+            <v-menu v-if="order && allowed.length">
+              <template #activator="{ props }">
+                <v-btn color="primary" prepend-icon="mdi-swap-horizontal" v-bind="props">Change status</v-btn>
+              </template>
+              <v-list density="compact">
+                <v-list-item v-for="s in allowed" :key="s" :title="humanize(s)" @click="askStatus(s)" />
+              </v-list>
+            </v-menu>
           </div>
         </div>
       </v-col>
     </v-row>
 
-    <v-row>
-      <!-- Order Details -->
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
+    <v-skeleton-loader v-if="isLoading && !order" type="article, table" />
+
+    <v-row v-if="order">
       <v-col cols="12" lg="8">
-        <!-- Order Status -->
         <v-card class="dashboard-card pa-6 mb-6">
           <v-card-title class="d-flex align-center justify-space-between">
-            <h2 class="text-h6 font-weight-bold">Order Status</h2>
-            <v-chip
-              :color="getStatusColor(order?.status)"
-              size="large"
-              variant="flat"
-            >
-              {{ order?.status }}
-            </v-chip>
+            <h2 class="text-h6 font-weight-bold">Status</h2>
+            <div class="d-flex ga-2">
+              <v-chip :color="STATUS_COLORS[order.status]" variant="flat">{{ humanize(order.status) }}</v-chip>
+              <v-chip :color="STATUS_COLORS[order.payment_status]" variant="tonal">Payment: {{ humanize(order.payment_status) }}</v-chip>
+            </div>
           </v-card-title>
           <v-card-text>
-            <v-timeline density="compact">
-              <v-timeline-item
-                v-for="status in orderStatuses"
-                :key="status.status"
-                :dot-color="getStatusColor(status.status)"
-                size="small"
-              >
-                <div class="d-flex align-center justify-space-between">
-                  <div>
-                    <div class="font-weight-medium">{{ status.status }}</div>
-                    <div class="text-caption text-medium-emphasis">
-                      {{ status.timestamp ? formatDate(status.timestamp) : 'Pending' }}
-                    </div>
-                  </div>
-                  <v-icon
-                    v-if="status.completed"
-                    color="success"
-                    size="16"
-                  >
-                    mdi-check-circle
-                  </v-icon>
+            <v-timeline density="compact" side="end" truncate-line="both">
+              <v-timeline-item v-for="(h, i) in order.status_history" :key="i" :dot-color="STATUS_COLORS[h.toStatus] || 'grey'" size="small">
+                <div class="d-flex justify-space-between flex-wrap">
+                  <strong>{{ humanize(h.toStatus) }}</strong>
+                  <span class="text-caption text-medium-emphasis">{{ business.date(h.at, true) }}</span>
                 </div>
+                <div v-if="h.note" class="text-body-2 text-medium-emphasis">{{ h.note }}</div>
               </v-timeline-item>
             </v-timeline>
+            <p v-if="!order.status_history.length" class="text-medium-emphasis">No status history recorded for this order.</p>
           </v-card-text>
         </v-card>
 
-        <!-- Order Items -->
         <v-card class="dashboard-card pa-6 mb-6">
-          <v-card-title>
-            <h2 class="text-h6 font-weight-bold">Order Items</h2>
-          </v-card-title>
+          <v-card-title><h2 class="text-h6 font-weight-bold">Items</h2></v-card-title>
           <v-card-text>
-            <v-data-table
-              :headers="itemHeaders"
-              :items="order?.items || []"
-              density="compact"
-              class="transparent-table"
-              hide-default-footer
-            >
-              <template v-slot:item.product="{ item }">
-                <div class="d-flex align-center">
-                  <v-avatar size="40" class="mr-3">
-                    <v-img :src="item.product_image || '/placeholder-product.png'" :alt="item.product_name"></v-img>
-                  </v-avatar>
-                  <div>
-                    <div class="font-weight-medium">{{ item.product_name }}</div>
-                    <div class="text-caption text-medium-emphasis">{{ item.sku }}</div>
-                  </div>
-                </div>
+            <v-data-table :headers="itemHeaders" :items="order.items" density="compact" class="transparent-table" hide-default-footer :items-per-page="-1">
+              <template #item.productName="{ item }">
+                <div class="font-weight-medium">{{ item.productName }}</div>
+                <div class="text-caption text-medium-emphasis">{{ item.sku }}</div>
               </template>
-
-              <template v-slot:item.quantity="{ item }">
-                <span class="font-weight-medium">{{ item.quantity }}</span>
-              </template>
-
-              <template v-slot:item.price="{ item }">
-                <span class="font-weight-medium">€{{ item.price.toFixed(2) }}</span>
-              </template>
-
-              <template v-slot:item.total="{ item }">
-                <span class="font-weight-medium">€{{ (item.quantity * item.price).toFixed(2) }}</span>
-              </template>
+              <template #item.price="{ item }">{{ business.money(item.price, order.currency) }}</template>
+              <template #item.total="{ item }"><span class="font-weight-medium">{{ business.money(item.total, order.currency) }}</span></template>
             </v-data-table>
           </v-card-text>
         </v-card>
 
-        <!-- Order Notes -->
-        <v-card class="dashboard-card pa-6">
-          <v-card-title>
-            <h2 class="text-h6 font-weight-bold">Order Notes</h2>
-          </v-card-title>
-          <v-card-text>
-            <v-textarea
-              v-model="notes"
-              label="Internal notes"
-              variant="outlined"
-              rows="3"
-              :disabled="!authStore.hasPermission('manager')"
-              @blur="saveNotes"
-            ></v-textarea>
-          </v-card-text>
+        <v-card v-if="order.notes" class="dashboard-card pa-6">
+          <v-card-title><h2 class="text-h6 font-weight-bold">Notes</h2></v-card-title>
+          <v-card-text class="text-pre-wrap">{{ order.notes }}</v-card-text>
         </v-card>
       </v-col>
 
-      <!-- Sidebar -->
       <v-col cols="12" lg="4">
-        <!-- Customer Information -->
         <v-card class="dashboard-card pa-6 mb-6">
-          <v-card-title>
-            <h2 class="text-h6 font-weight-bold">Customer Information</h2>
-          </v-card-title>
+          <v-card-title><h2 class="text-h6 font-weight-bold">Customer</h2></v-card-title>
           <v-card-text>
-            <div class="mb-4">
-              <div class="font-weight-medium mb-1">{{ order?.customer_name }}</div>
-              <div class="text-body-2 text-medium-emphasis">{{ order?.customer_email }}</div>
-              <div class="text-body-2 text-medium-emphasis">{{ order?.customer_phone }}</div>
-            </div>
+            <template v-if="order.customer">
+              <div class="font-weight-medium mb-1">{{ fullName(order.customer.firstName, order.customer.lastName, '—') }}</div>
+              <div class="text-body-2 text-medium-emphasis">{{ order.customer.email }}</div>
+              <div v-if="order.customer.phone" class="text-body-2 text-medium-emphasis">{{ order.customer.phone }}</div>
+              <div v-if="order.customer.company" class="text-body-2 text-medium-emphasis">{{ order.customer.company }}</div>
+            </template>
+            <p v-else class="text-medium-emphasis">No customer linked to this order.</p>
 
-            <v-divider class="my-4"></v-divider>
-
-            <div class="mb-4">
-              <h3 class="text-subtitle-2 font-weight-bold mb-2">Shipping Address</h3>
-              <div class="text-body-2">
-                {{ order?.shipping_address?.street }}<br>
-                {{ order?.shipping_address?.city }}, {{ order?.shipping_address?.state }} {{ order?.shipping_address?.zip_code }}<br>
-                {{ order?.shipping_address?.country }}
-              </div>
-            </div>
-
-            <v-divider class="my-4"></v-divider>
-
-            <div>
-              <h3 class="text-subtitle-2 font-weight-bold mb-2">Billing Address</h3>
-              <div class="text-body-2">
-                {{ order?.billing_address?.street }}<br>
-                {{ order?.billing_address?.city }}, {{ order?.billing_address?.state }} {{ order?.billing_address?.zip_code }}<br>
-                {{ order?.billing_address?.country }}
-              </div>
-            </div>
+            <template v-for="block in addressBlocks" :key="block.label">
+              <v-divider class="my-4" />
+              <h3 class="text-subtitle-2 font-weight-bold mb-2">{{ block.label }}</h3>
+              <address v-if="block.address" class="text-body-2 font-style-normal">
+                {{ fullName(block.address.firstName, block.address.lastName, '') }}<br />
+                <template v-if="block.address.company">{{ block.address.company }}<br /></template>
+                {{ block.address.addressLine1 }}<br />
+                <template v-if="block.address.addressLine2">{{ block.address.addressLine2 }}<br /></template>
+                {{ [block.address.postalCode, block.address.city].filter(Boolean).join(' ') }}<template v-if="block.address.state">, {{ block.address.state }}</template><br />
+                {{ block.address.country }}
+              </address>
+              <p v-else class="text-body-2 text-medium-emphasis">Not provided</p>
+            </template>
           </v-card-text>
         </v-card>
 
-        <!-- Order Summary -->
-        <v-card class="dashboard-card pa-6 mb-6">
-          <v-card-title>
-            <h2 class="text-h6 font-weight-bold">Order Summary</h2>
-          </v-card-title>
-          <v-card-text>
-            <div class="d-flex justify-space-between mb-2">
-              <span>Subtotal:</span>
-              <span>€{{ order?.subtotal?.toFixed(2) }}</span>
-            </div>
-            <div class="d-flex justify-space-between mb-2">
-              <span>Shipping:</span>
-              <span>€{{ order?.shipping_cost?.toFixed(2) }}</span>
-            </div>
-            <div class="d-flex justify-space-between mb-2">
-              <span>Tax:</span>
-              <span>€{{ order?.tax?.toFixed(2) }}</span>
-            </div>
-            <v-divider class="my-3"></v-divider>
-            <div class="d-flex justify-space-between text-h6 font-weight-bold">
-              <span>Total:</span>
-              <span>€{{ order?.total?.toFixed(2) }}</span>
-            </div>
-          </v-card-text>
-        </v-card>
-
-        <!-- Payment Information -->
         <v-card class="dashboard-card pa-6">
-          <v-card-title>
-            <h2 class="text-h6 font-weight-bold">Payment Information</h2>
-          </v-card-title>
+          <v-card-title><h2 class="text-h6 font-weight-bold">Summary</h2></v-card-title>
           <v-card-text>
-            <div class="mb-4">
-              <div class="d-flex align-center mb-2">
-                <v-icon class="mr-2" :color="order?.payment_status === 'paid' ? 'success' : 'warning'">
-                  {{ order?.payment_status === 'paid' ? 'mdi-check-circle' : 'mdi-clock-outline' }}
-                </v-icon>
-                <span class="font-weight-medium capitalize">{{ order?.payment_status }}</span>
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                Method: {{ order?.payment_method }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                Transaction ID: {{ order?.transaction_id }}
-              </div>
-            </div>
+            <div class="d-flex justify-space-between mb-2"><span>Subtotal</span><span>{{ business.money(order.subtotal, order.currency) }}</span></div>
+            <div class="d-flex justify-space-between mb-2"><span>Shipping</span><span>{{ business.money(order.shipping_amount, order.currency) }}</span></div>
+            <div class="d-flex justify-space-between mb-2"><span>Discount</span><span>− {{ business.money(order.discount_amount, order.currency) }}</span></div>
+            <div class="d-flex justify-space-between mb-2"><span>Tax</span><span>{{ business.money(order.tax_amount, order.currency) }}</span></div>
+            <v-divider class="my-3" />
+            <div class="d-flex justify-space-between text-h6 font-weight-bold"><span>Total</span><span>{{ business.money(order.total, order.currency) }}</span></div>
           </v-card-text>
         </v-card>
       </v-col>
     </v-row>
 
-    <!-- Status Update Dialog -->
-    <v-dialog v-model="statusDialog" max-width="500">
+    <v-dialog v-model="statusDialog" max-width="440">
       <v-card>
-        <v-card-title class="text-h6">Update Order Status</v-card-title>
+        <v-card-title class="text-h6">Change order status</v-card-title>
         <v-card-text>
-          <v-select
-            v-model="newStatus"
-            :items="statusOptions"
-            label="New Status"
-            variant="outlined"
-          ></v-select>
+          <p class="mb-4">Move this order from <strong>{{ humanize(order?.status || '') }}</strong> to <strong>{{ humanize(newStatus) }}</strong>?</p>
+          <v-alert v-if="newStatus === 'cancelled'" type="warning" variant="tonal" density="compact" class="mb-4">
+            Reserved stock is returned to inventory when an order that has not shipped is cancelled. This cannot be undone.
+          </v-alert>
+          <v-textarea v-model="statusNote" label="Note (optional)" rows="2" counter="1000" />
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
+          <v-spacer />
           <v-btn variant="text" @click="statusDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="text" @click="confirmStatusUpdate" :loading="isUpdating">
-            Update Status
-          </v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="confirmStatus">Confirm</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -257,130 +135,86 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { format } from 'date-fns'
+import { useToast } from 'vue-toastification'
+import { api, errorMessage } from '@/api/client'
+import { ORDER_TRANSITIONS, type OrderDetail, type OrderStatus } from '@/api/types'
+import { useBusinessStore } from '@/stores/business'
+import { useNotificationStore } from '@/stores/notifications'
+import { fullName, humanize, STATUS_COLORS } from '@/utils/format'
 
 const route = useRoute()
-const authStore = useAuthStore()
+const toast = useToast()
+const business = useBusinessStore()
+const notifications = useNotificationStore()
 
-const order = ref(null)
-const notes = ref('')
+const order = ref<OrderDetail | null>(null)
+const isLoading = ref(false)
+const loadError = ref('')
+const saving = ref(false)
 const statusDialog = ref(false)
-const newStatus = ref('')
-const isUpdating = ref(false)
+const newStatus = ref<OrderStatus>('pending')
+const statusNote = ref('')
 
-const statusOptions = ref([
-  { title: 'Pending', value: 'pending' },
-  { title: 'Processing', value: 'processing' },
-  { title: 'Shipped', value: 'shipped' },
-  { title: 'Delivered', value: 'delivered' },
-  { title: 'Cancelled', value: 'cancelled' }
-])
-
-const orderStatuses = ref([
-  { status: 'Pending', completed: false, timestamp: null },
-  { status: 'Processing', completed: false, timestamp: null },
-  { status: 'Shipped', completed: false, timestamp: null },
-  { status: 'Delivered', completed: false, timestamp: null }
+const allowed = computed(() => (order.value ? ORDER_TRANSITIONS[order.value.status] : []))
+const addressBlocks = computed(() => [
+  { label: 'Shipping address', address: order.value?.shipping_address ?? null },
+  { label: 'Billing address', address: order.value?.billing_address ?? null },
 ])
 
 const itemHeaders = [
-  { title: 'Product', key: 'product', width: '300px' },
-  { title: 'Quantity', key: 'quantity', width: '100px' },
-  { title: 'Price', key: 'price', width: '100px' },
-  { title: 'Total', key: 'total', width: '100px' }
+  { title: 'Product', key: 'productName' },
+  { title: 'Quantity', key: 'quantity', align: 'end' as const },
+  { title: 'Unit price', key: 'price', align: 'end' as const },
+  { title: 'Total', key: 'total', align: 'end' as const },
 ]
 
-const getStatusColor = (status: string) => {
-  const colors: Record<string, string> = {
-    pending: 'warning',
-    processing: 'info',
-    shipped: 'primary',
-    delivered: 'success',
-    cancelled: 'error'
-  }
-  return colors[status] || 'grey'
-}
-
-const formatDate = (date: string) => {
-  return format(new Date(date), 'MMM dd, yyyy HH:mm')
-}
-
-const loadOrder = async () => {
+async function load() {
+  isLoading.value = true
+  loadError.value = ''
   try {
-    const response = await fetch(`/api/orders/${route.params.id}`)
-    const data = await response.json()
-
-    if (data.success) {
-      order.value = data.data
-      notes.value = data.data.notes || ''
-
-      // Update status timeline
-      updateStatusTimeline(data.data.status_history || [])
-    }
-  } catch (error) {
-    console.error('Failed to load order:', error)
+    await business.load()
+    order.value = await api.get<OrderDetail>(`/orders/${encodeURIComponent(route.params.id as string)}`)
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load the order')
+  } finally {
+    isLoading.value = false
   }
 }
 
-const updateStatusTimeline = (statusHistory: any[]) => {
-  const statusOrder = ['pending', 'processing', 'shipped', 'delivered']
-  const currentStatusIndex = statusOrder.indexOf(order.value.status)
-
-  orderStatuses.value.forEach((status, index) => {
-    status.completed = index <= currentStatusIndex
-    const historyItem = statusHistory.find(h => h.status === status.status.toLowerCase())
-    status.timestamp = historyItem ? historyItem.timestamp : null
-  })
-}
-
-const updateStatus = () => {
-  newStatus.value = order.value.status
+function askStatus(s: OrderStatus) {
+  newStatus.value = s
+  statusNote.value = ''
   statusDialog.value = true
 }
 
-const confirmStatusUpdate = async () => {
+async function confirmStatus() {
+  if (!order.value) return
+  saving.value = true
   try {
-    isUpdating.value = true
-    const response = await fetch(`/api/orders/${order.value.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus.value })
+    await api.put(`/orders/${order.value.id}/status`, {
+      status: newStatus.value,
+      expectedCurrentStatus: order.value.status,
+      ...(statusNote.value.trim() ? { notes: statusNote.value.trim() } : {}),
     })
-
-    if (response.ok) {
-      order.value.status = newStatus.value
-      updateStatusTimeline([])
-      statusDialog.value = false
-    }
-  } catch (error) {
-    console.error('Failed to update order status:', error)
+    toast.success(`Order is now ${humanize(newStatus.value)}`)
+    statusDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
   } finally {
-    isUpdating.value = false
+    saving.value = false
   }
 }
 
-const saveNotes = async () => {
-  try {
-    await fetch(`/api/orders/${order.value.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ notes: notes.value })
-    })
-  } catch (error) {
-    console.error('Failed to save notes:', error)
-  }
-}
+const print = () => window.print()
 
-const printInvoice = () => {
-  window.open(`/api/orders/${order.value.id}/invoice`, '_blank')
-}
-
-onMounted(() => {
-  loadOrder()
+const unsubscribe = notifications.subscribe((event, payload) => {
+  if (event === 'order:updated' && payload.orderId === order.value?.id && !saving.value) load()
 })
+onMounted(load)
+onBeforeUnmount(unsubscribe)
 </script>
 
 <style scoped>
