@@ -366,4 +366,41 @@ Decisions and deviations:
   from the environment and `.env` is mode 600. Docker secrets would require changes to the
   configuration loader; reconsidered in Stage 8 packaging.
 
-Next: Stage 6 — Agensi skill package.
+### Stage 6 — completed on branch `stage-6/agensi-skill` (2026-12-09)
+
+Implemented as planned in §6.2–6.4. Agensi's packaging page and its security-scan article were
+re-read before starting, as §6.1 required. The new findings, now applied:
+
+- one top-level folder with `SKILL.md` at its root;
+- readable, commented scripts with no encoded strings;
+- network access only when essential, and documented;
+- no instruction-override phrasing.
+
+Package, rules mapping and publishing steps: `docs/AGENSI_SKILL.md`.
+
+Deviations from §6.3:
+
+- **`.env.example` instead of `config/config.example.json`.** Agensi allows `.env.example`, and
+  environment variables are what the scripts read.
+- **`call-api.js` is shipped, not optional.** It keeps the key off command lines and enforces
+  "this store only".
+- **Reference files are grouped differently:** `analytics-and-reports.md` combines analytics and
+  reports, and the API reference is the generated copy.
+
+Verification:
+
+- 16 script tests against a mock API, run on Node 22 and Node 18 (the oldest supported). They cover
+  key never printed, address escapes, redirects, idempotency keys, error exits and CSV.
+- 12 package tests, including 10 deliberately broken packages that must be refused.
+- 6 integration tests against a real API built from the same commit: idempotent replay, stock
+  floor, permission refusal, CSV report, immediate effect of revocation.
+- 3 deliberate regressions in `call-api.js` (redirects followed, address check removed, idempotency
+  key not reported), each caught by the tests.
+
+Remaining for the owner:
+
+- test the skill in an agent of their own;
+- confirm the licence text (D1);
+- upload to Agensi.
+
+Next: Stage 7 — business configuration and internationalisation.

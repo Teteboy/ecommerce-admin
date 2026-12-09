@@ -71,6 +71,74 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  skill:
+    # The Agensi skill package: packaging rules, script tests against a mock API, and the scripts
+    # against a real API built from this commit. See agensi-skill/ and docs/AGENSI_SKILL.md.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: skill_it
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Package checks
+        run: node agensi-skill/build.js --check
+      - name: Script and package tests (Node 22)
+        run: node --test agensi-skill/tests/scripts.test.js agensi-skill/tests/package.test.js
+      - name: Start an API from this commit
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://ci:ci-only-password@localhost:5432/skill_it
+          PORT: '5000'
+          CORS_ORIGINS: http://localhost:5000
+          LOG_LEVEL: warn
+        run: |
+          npm ci
+          npm run build
+          export NODE_ENV=production   # after the build: npm ci needs the dev dependencies (tsc)
+          export JWT_SECRET="$(openssl rand -hex 48)"
+          node dist/cli/migrate.js
+          export ADMIN_PASSWORD="Ci-$(openssl rand -hex 12)-Aa1!"
+          node dist/cli/setupAdmin.js --email skill-it@example.com --first-name Skill --last-name Test
+          echo "SKZ_IT_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          nohup node dist/server.js > /tmp/api.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5000/api/health >/dev/null && break; sleep 1; done
+      - name: Scripts against the real API
+        env:
+          SKZ_IT_ORIGIN: http://127.0.0.1:5000
+          SKZ_IT_EMAIL: skill-it@example.com
+        run: node --test agensi-skill/tests/integration.test.js
+      - name: Scripts on the oldest supported Node.js (18)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - run: node --test agensi-skill/tests/scripts.test.js
+      - name: Build the ZIP
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node agensi-skill/build.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agensi-skill-package
+          path: dist/agensi/
+          retention-days: 30
+      - name: API log on failure
+        if: failure()
+        run: tail -100 /tmp/api.log || true
+
   docker:
     # Builds the images and installs the stack exactly as a customer would (scripts/install.sh),
     # then checks security headers, the proxy, sign-in, live updates in a real browser,

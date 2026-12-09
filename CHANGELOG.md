@@ -1,5 +1,32 @@
 # Changelog
 
+## Skill 1.0.0 — Stage 6: Agensi skill package (unreleased)
+
+### Added
+- `agensi-skill/schemackozo-ecommerce-manager-ai/`: the agent skill sold on Agensi. It contains:
+  - `SKILL.md` with frontmatter, operating rules (real data only, confirmation before every change,
+    key protection, permissions, currencies), session start, calling options, idempotency and
+    conflict handling, a task table, and error handling;
+  - nine reference files and four example conversations;
+  - a generated API reference.
+- Three standalone Node.js scripts (built-in modules only, no file access):
+  - `check-configuration.js` checks the settings offline;
+  - `validate-connection.js` shows the store, the key and the allowed operations;
+  - `call-api.js` makes one request. It refuses other addresses, path escapes and redirects, and
+    keeps the key off the command line.
+
+  None of them ever prints the key.
+- `agensi-skill/build.js`: validates the package against Agensi's packaging and security-scan
+  rules, and writes a deterministic ZIP with its checksum.
+- Tests:
+  - 16 script tests against a mock API;
+  - 12 package tests, 10 of them deliberately broken packages that must be refused;
+  - 6 integration tests against a real API.
+- CI job `skill`. The ZIP is kept as a build artifact.
+- `docs/AGENSI_SKILL.md`: layout, build, how each Agensi rule is met, publishing and update steps,
+  open points.
+
+
 ## 1.3.0 — Stage 5: Docker and self-hosted deployment (unreleased)
 
 ### Added
