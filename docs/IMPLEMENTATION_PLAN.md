@@ -272,3 +272,31 @@ Deviations from the plan, and why:
 Verification: 144 backend tests against PostgreSQL 16; dashboard type-check, Vitest and production build; deliberate re-introduction of four fixed vulnerabilities, each caught by the suite; a browser walkthrough of the built dashboard against the built API (sign-in, settings, product create/edit, order creation with stock reservation, cancellation with restock, inventory, dashboard, analytics, users, customers) with no server errors and no credentials in the API log.
 
 Remaining before Stage 3: owner actions D1 (ownership/licence), D2 (credential rotation); review and merge of the Stage 1 and Stage 2 pull requests.
+
+### Stage 3 — completed on branch `stage-3/ai-integration-api` (2026-12-09)
+
+Implemented as planned in §3: API keys with hashed storage, scopes, expiry, IP allow-lists, revocation
+and rotation; 23 operations under `/api/v1/ai` built from one registry that also produces
+`/capabilities`, the OpenAPI document and `docs/API_REFERENCE.md`; per-key rate limiting;
+idempotency; data minimisation; audit of every write and denial. The AI API calls the Stage 2
+services only.
+
+Decisions taken:
+
+- **Key hashing:** SHA-256 without a pepper. Keys carry 256 bits of randomness, so stretching or a
+  pepper adds nothing; a pepper tied to `JWT_SECRET` would also invalidate every key when that secret
+  is rotated.
+- **Key validity follows the issuer:** a key stops working when its issuing administrator is
+  deactivated, deleted or demoted. Safer default for staff departures; documented with the rotation
+  procedure.
+- **Reserved stock:** not modelled separately. Stage 2 deducts stock when an order is created, so
+  `stockQuantity` is already the available quantity; the API documents this.
+- **Product variants:** not exposed (decision D8).
+- **Order creation by AI:** not exposed. The master prompt lists no such operation; it would need
+  customer data entry and payment handling rules that are not defined.
+
+Verification: 235 backend tests (89 new); five deliberate regressions (scope check, revocation,
+contact-data gating, idempotent replay, clear-text key storage) each caught by the suite.
+
+Next: Stage 4 — AI Integration section in the dashboard (uses `/api/ai-keys/meta`, `/api/ai-keys`,
+`/api/ai-keys/activity`, `/api/ai-keys/openapi.json`).
