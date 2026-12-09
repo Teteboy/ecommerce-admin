@@ -55,6 +55,12 @@ SCHEMACKOZO E-Commerce Manager is a self-hosted administration platform for e-co
 AI agents manage the store through `/api/v1/ai` with scoped API keys created by an administrator.
 See [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) and [docs/API_REFERENCE.md](docs/API_REFERENCE.md).
 
+### Agent skill
+
+`agensi-skill/` contains the **SCHEMACKOZO E-Commerce Manager AI** skill for AI agents (sold on
+Agensi). It lets an agent work with the store through the AI API, confirming every change with the
+user first. Building and publishing it: [docs/AGENSI_SKILL.md](docs/AGENSI_SKILL.md).
+
 ## 🛠 Tech Stack
 
 ### Backend

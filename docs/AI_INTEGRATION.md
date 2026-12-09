@@ -82,6 +82,11 @@ SCHEMACKOZO_API_KEY=skz_…
 The agent should first call `GET /status` (connection, versions, store currency, its own scopes)
 and `GET /capabilities` (which operations this key may call).
 
+With the **SCHEMACKOZO E-Commerce Manager AI** skill (Agensi), the agent does this by itself. The
+skill also includes helper scripts to check the setup (`check-configuration.js`,
+`validate-connection.js`) and the rules the agent follows: it confirms every change with the user
+first and never shows the key. See [AGENSI_SKILL.md](AGENSI_SKILL.md).
+
 ## 4. Manage keys
 
 In **AI integration → Keys** each key shows its permissions, status, expiry, last use (time and
