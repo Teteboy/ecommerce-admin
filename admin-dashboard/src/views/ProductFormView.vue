@@ -1,26 +1,18 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center">
-          <v-btn icon variant="text" class="mr-4" aria-label="Back" to="/products"><v-icon>mdi-arrow-left</v-icon></v-btn>
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">{{ isEditing ? 'Edit product' : 'Add new product' }}</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              {{ isEditing ? 'Update product information' : 'Create a new product in your catalogue' }}
-            </p>
-          </div>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader
+      :title="isEditing ? 'Edit product' : 'Add product'"
+      :subtitle="isEditing ? 'Update the product details, price and stock settings.' : 'Create a product in your catalogue.'"
+      :back="{ to: '/products', label: 'Products' }"
+    />
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
 
     <v-form v-model="valid" @submit.prevent="save">
       <v-row>
         <v-col cols="12" lg="8">
-          <v-card class="dashboard-card pa-6 mb-6">
-            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Product information</h2></v-card-title>
+          <v-card class="dashboard-card pa-3 mb-6">
+            <v-card-title class="pb-4"><h2 class="skz-card-title">Product information</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
@@ -51,8 +43,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card class="dashboard-card pa-6">
-            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Additional information</h2></v-card-title>
+          <v-card class="dashboard-card pa-3">
+            <v-card-title class="pb-4"><h2 class="skz-card-title">Additional information</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
@@ -73,8 +65,8 @@
         </v-col>
 
         <v-col cols="12" lg="4">
-          <v-card class="dashboard-card pa-6 mb-6">
-            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Stock and status</h2></v-card-title>
+          <v-card class="dashboard-card pa-3 mb-6">
+            <v-card-title class="pb-4"><h2 class="skz-card-title">Stock and status</h2></v-card-title>
             <v-card-text>
               <v-text-field
                 v-model="form.stockQuantity"
@@ -94,8 +86,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card class="dashboard-card pa-6 mb-6">
-            <v-card-title class="pb-4"><h2 class="text-h6 font-weight-bold">Images</h2></v-card-title>
+          <v-card class="dashboard-card pa-3 mb-6">
+            <v-card-title class="pb-4"><h2 class="skz-card-title">Images</h2></v-card-title>
             <v-card-text>
               <div v-if="existingImages.length" class="d-flex flex-wrap ga-2 mb-4">
                 <v-badge v-for="img in existingImages" :key="img.id" :model-value="img.isPrimary" content="Main" color="primary" location="top start">
@@ -127,6 +119,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -267,11 +260,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.dashboard-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-}
-</style>

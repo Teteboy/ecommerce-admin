@@ -2,6 +2,22 @@
 
 ## 1.2.0 — Stage 3: AI integration API (unreleased)
 
+### SCHEMACKOZO design system
+- New interface design built on the brand rather than on the original template. The deep-blue
+  sidebar carries a node network drawn from the logo's sphere; the navigation is a trace line with
+  a node per page, and the current page's node lights up in sky blue. Content sits on a quiet
+  light canvas with white, hairline-bordered panels (no glass, gradients or hover lifts).
+- Sign-in page rebuilt as two panels: brand panel (logo, product, what it does) and the form.
+- IBM Plex Sans, bundled with the app (`@fontsource/ibm-plex-sans`); Google Fonts removed, so the
+  dashboard makes no third-party requests and works offline or behind a firewall.
+- New components: `PageHeader` (title, subtitle, actions, back link), `StatTile` (figure with a
+  coloured node for its meaning: live, ok, warning, danger; clickable where it filters),
+  `NetworkPattern` (deterministic SVG).
+- Action colour `#0066B8` (brand blue darkened for 4.5:1 contrast with white text); chart colours
+  aligned to the brand; order-status chart uses meaningful colours.
+- Rewritten 404 page. Removed per-view decorative CSS (≈900 lines).
+- Fixed: the sign-in redirect accepted protocol-relative addresses (`//other.site`).
+
 ### SCHEMACKOZO branding
 - SCHEMACKOZO logo on the sign-in page and in the sidebar; favicon, Apple touch icon and web-app
   manifest generated from the logo (`admin-dashboard/public/brand/`).

@@ -1,18 +1,9 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Dashboard</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              Welcome back, {{ authStore.user?.firstName }}. Figures cover the last 30 days ({{ period }}).
-            </p>
-          </div>
-          <v-btn color="primary" prepend-icon="mdi-refresh" :loading="isLoading" @click="load">Refresh</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Dashboard">
+      <template #subtitle>Welcome back, {{ authStore.user?.firstName }}. Figures cover the last 30 days ({{ period }}).</template>
+      <v-btn variant="outlined" prepend-icon="mdi-refresh" :loading="isLoading" @click="load">Refresh</v-btn>
+    </PageHeader>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
     <v-alert v-if="excluded.length" type="info" variant="tonal" density="compact" class="mb-6">
@@ -20,86 +11,41 @@
       {{ excluded.map((e) => `${e.orders} in ${e.currency}`).join(', ') }}.
     </v-alert>
 
-    <v-row class="mb-6">
+    <v-row class="mb-2">
       <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-primary pa-6" elevation="0">
-          <div class="d-flex align-center">
-            <v-icon size="48" color="white" class="mr-4">mdi-shopping</v-icon>
-            <div>
-              <div class="text-h4 font-weight-bold text-white mb-1">{{ formatNumber(stats.orders.total) }}</div>
-              <div class="text-caption text-white opacity-8">Orders</div>
-            </div>
-          </div>
-          <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined">
-              <v-icon size="16" class="mr-1">mdi-clock-outline</v-icon>
-              {{ stats.orders.pending }} pending
-            </v-chip>
-          </div>
-        </v-card>
+        <StatTile label="Orders" :value="formatNumber(stats.orders.total)" :tone="stats.orders.pending ? 'live' : 'neutral'" to="/orders">
+          {{ formatNumber(stats.orders.pending) }} waiting for action
+        </StatTile>
       </v-col>
-
       <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-success pa-6" elevation="0">
-          <div class="d-flex align-center">
-            <v-icon size="48" color="white" class="mr-4">mdi-cash-multiple</v-icon>
-            <div>
-              <div class="text-h5 font-weight-bold text-white mb-1">{{ business.money(stats.orders.revenue30Days, currency) }}</div>
-              <div class="text-caption text-white opacity-8">Revenue (paid orders)</div>
-            </div>
-          </div>
-          <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined">
-              Avg. {{ business.money(stats.orders.averageOrderValue, currency) }}
-            </v-chip>
-          </div>
-        </v-card>
+        <StatTile label="Revenue from paid orders" :value="business.money(stats.orders.revenue30Days, currency)" tone="ok" to="/analytics">
+          Average order {{ business.money(stats.orders.averageOrderValue, currency) }}
+        </StatTile>
       </v-col>
-
       <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-warning pa-6" elevation="0">
-          <div class="d-flex align-center">
-            <v-icon size="48" color="white" class="mr-4">mdi-package-variant</v-icon>
-            <div>
-              <div class="text-h4 font-weight-bold text-white mb-1">{{ formatNumber(stats.products.total) }}</div>
-              <div class="text-caption text-white opacity-8">Products</div>
-            </div>
-          </div>
-          <div class="mt-4 d-flex ga-1 flex-wrap">
-            <v-chip size="small" color="white" variant="outlined">{{ stats.products.active }} active</v-chip>
-            <v-chip v-if="stats.products.lowStock + stats.products.outOfStock" size="small" color="white" variant="outlined" to="/inventory">
-              {{ stats.products.lowStock + stats.products.outOfStock }} need stock
-            </v-chip>
-          </div>
-        </v-card>
+        <StatTile
+          label="Products"
+          :value="formatNumber(stats.products.total)"
+          :tone="stats.products.outOfStock ? 'danger' : stats.products.lowStock ? 'warn' : 'neutral'"
+          :to="stats.products.lowStock + stats.products.outOfStock ? '/inventory' : '/products'"
+        >
+          {{ formatNumber(stats.products.active) }} active<template v-if="stats.products.lowStock + stats.products.outOfStock">, {{ formatNumber(stats.products.lowStock + stats.products.outOfStock) }} need stock</template>
+        </StatTile>
       </v-col>
-
       <v-col cols="12" sm="6" md="3">
-        <v-card class="dashboard-card stats-gradient-info pa-6" elevation="0">
-          <div class="d-flex align-center">
-            <v-icon size="48" color="white" class="mr-4">mdi-account-group</v-icon>
-            <div>
-              <div class="text-h4 font-weight-bold text-white mb-1">{{ formatNumber(stats.customers.total) }}</div>
-              <div class="text-caption text-white opacity-8">Customers</div>
-            </div>
-          </div>
-          <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined">
-              <v-icon size="16" class="mr-1">mdi-account-plus</v-icon>
-              {{ stats.customers.new30Days }} new
-            </v-chip>
-          </div>
-        </v-card>
+        <StatTile label="Customers" :value="formatNumber(stats.customers.total)" to="/customers">
+          {{ formatNumber(stats.customers.new30Days) }} new in this period
+        </StatTile>
       </v-col>
     </v-row>
 
     <v-row>
       <v-col cols="12" lg="8">
-        <v-card class="dashboard-card pa-6 mb-6">
+        <v-card class="dashboard-card pa-3 mb-6">
           <v-card-title class="d-flex align-center justify-space-between flex-wrap">
             <div>
-              <h2 class="text-h5 font-weight-bold mb-1">Sales overview</h2>
-              <p class="text-body-2 text-medium-emphasis mb-0">Daily revenue from paid orders</p>
+              <h2 class="skz-card-title">Sales overview</h2>
+              <p class="skz-card-subtitle">Daily revenue from paid orders</p>
             </div>
             <v-btn-toggle v-model="chartDays" density="compact" mandatory variant="outlined" @update:model-value="loadChart">
               <v-btn :value="7">7d</v-btn>
@@ -115,16 +61,16 @@
           </v-card-text>
         </v-card>
 
-        <v-card class="dashboard-card pa-6">
+        <v-card class="dashboard-card pa-3">
           <v-card-title class="d-flex align-center justify-space-between">
             <div>
-              <h2 class="text-h5 font-weight-bold mb-1">Recent orders</h2>
-              <p class="text-body-2 text-medium-emphasis mb-0">Latest orders, all statuses</p>
+              <h2 class="skz-card-title">Recent orders</h2>
+              <p class="skz-card-subtitle">Latest orders, all statuses</p>
             </div>
-            <v-btn variant="text" color="primary" to="/orders" append-icon="mdi-arrow-right">View all</v-btn>
+            <v-btn variant="text" color="primary" to="/orders">View all</v-btn>
           </v-card-title>
           <v-card-text>
-            <v-data-table :headers="orderHeaders" :items="recentOrders" :items-per-page="5" density="compact" class="transparent-table">
+            <v-data-table :headers="orderHeaders" :items="recentOrders" :items-per-page="5" density="compact" class="transparent-table" hide-default-footer>
               <template #item.order_number="{ item }"><span class="text-no-wrap">{{ item.order_number }}</span></template>
               <template #item.customer="{ item }">{{ fullName(item.first_name, item.last_name, item.customer_email || '—') }}</template>
               <template #item.status="{ item }">
@@ -141,10 +87,10 @@
       </v-col>
 
       <v-col cols="12" lg="4">
-        <v-card class="dashboard-card pa-6 mb-6">
+        <v-card class="dashboard-card pa-3 mb-6">
           <v-card-title>
-            <h2 class="text-h6 font-weight-bold mb-1">Top products</h2>
-            <p class="text-caption text-medium-emphasis mb-0">By revenue, last 30 days</p>
+            <h2 class="skz-card-title">Top products</h2>
+            <p class="skz-card-subtitle">By revenue, last 30 days</p>
           </v-card-title>
           <v-card-text>
             <div v-if="!topProducts.length" class="text-medium-emphasis">No sales yet in this period.</div>
@@ -161,12 +107,12 @@
           </v-card-text>
         </v-card>
 
-        <v-card class="dashboard-card pa-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold">Quick actions</h2></v-card-title>
+        <v-card class="dashboard-card pa-3">
+          <v-card-title><h2 class="skz-card-title">Quick actions</h2></v-card-title>
           <v-card-text class="d-flex flex-column ga-2">
-            <v-btn variant="tonal" prepend-icon="mdi-plus" to="/products/create">Add product</v-btn>
-            <v-btn variant="tonal" prepend-icon="mdi-warehouse" to="/inventory">Review stock</v-btn>
-            <v-btn variant="tonal" prepend-icon="mdi-chart-line" to="/analytics">Open analytics</v-btn>
+            <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" to="/products/create">Add product</v-btn>
+            <v-btn variant="tonal" color="primary" prepend-icon="mdi-warehouse" to="/inventory">Review stock</v-btn>
+            <v-btn variant="tonal" color="primary" prepend-icon="mdi-chart-line" to="/analytics">Open analytics</v-btn>
           </v-card-text>
         </v-card>
       </v-col>
@@ -175,6 +121,8 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
+import StatTile from '@/components/StatTile.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Line } from 'vue-chartjs'
 import { CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Title, Tooltip } from 'chart.js'
@@ -209,7 +157,7 @@ const series = ref<{ period: string; revenue: number }[]>([])
 const chartData = computed(() => ({
   labels: series.value.map((s) => business.date(s.period)),
   datasets: [
-    { label: 'Revenue', data: series.value.map((s) => s.revenue), borderColor: '#0088E0', backgroundColor: 'rgba(0, 136, 224, 0.1)', tension: 0.4, fill: true },
+    { label: 'Revenue', data: series.value.map((s) => s.revenue), borderColor: '#0066B8', backgroundColor: 'rgba(0, 102, 184, 0.08)', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.25, fill: true },
   ],
 }))
 
@@ -272,218 +220,3 @@ const unsubscribe = notifications.subscribe((event) => {
 onMounted(load)
 onBeforeUnmount(unsubscribe)
 </script>
-
-<style scoped>
-.transparent-table :deep(.v-data-table__td),
-.transparent-table :deep(.v-data-table__th) {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-.transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(0, 136, 224, 0.1) !important;
-  transform: scale(1.01);
-  transition: all 0.3s ease;
-}
-
-/* Enhanced dashboard cards */
-.dashboard-card {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.9) 100%);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  border-radius: 16px;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.dashboard-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(0, 136, 224, 0.05) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(0, 51, 111, 0.05) 0%, transparent 50%);
-  opacity: 0.8;
-  pointer-events: none;
-}
-
-.dashboard-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-}
-
-/* Enhanced stats cards with gradients */
-.stats-gradient-primary {
-  background: linear-gradient(135deg, #00336F 0%, #00336F 50%, #0066B8 100%) !important;
-  position: relative;
-  overflow: hidden;
-}
-
-.stats-gradient-primary::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-  animation: pulse 4s ease-in-out infinite;
-}
-
-.stats-gradient-success {
-  background: linear-gradient(135deg, #059669 0%, #0d9488 50%, #0f766e 100%) !important;
-  position: relative;
-  overflow: hidden;
-}
-
-.stats-gradient-success::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-  animation: pulse 4s ease-in-out infinite reverse;
-}
-
-.stats-gradient-warning {
-  background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%) !important;
-  position: relative;
-  overflow: hidden;
-}
-
-.stats-gradient-warning::before {
-  content: '';
-  position: absolute;
-  bottom: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-  animation: pulse 4s ease-in-out infinite 1s;
-}
-
-.stats-gradient-info {
-  background: linear-gradient(135deg, #0891b2 0%, #0e7490 50%, #155e75 100%) !important;
-  position: relative;
-  overflow: hidden;
-}
-
-.stats-gradient-info::before {
-  content: '';
-  position: absolute;
-  bottom: -50%;
-  right: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-  animation: pulse 4s ease-in-out infinite reverse 1s;
-}
-
-/* Enhanced chart container */
-.chart-container {
-  height: 300px;
-  position: relative;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.6) 100%);
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-/* Enhanced progress bars */
-.v-progress-linear {
-  border-radius: 4px;
-  overflow: hidden;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
-/* Enhanced buttons */
-.v-btn {
-  border-radius: 12px;
-  font-weight: 600;
-  text-transform: none;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.v-btn::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  transition: left 0.5s ease;
-}
-
-.v-btn:hover::before {
-  left: 100%;
-}
-
-.v-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-}
-
-/* Enhanced chips */
-.v-chip {
-  border-radius: 20px;
-  font-weight: 500;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-/* Floating animations */
-@keyframes pulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1.05);
-    opacity: 1;
-  }
-}
-
-/* Enhanced data table */
-.v-data-table :deep(.v-data-table__thead th) {
-  background: linear-gradient(145deg, rgba(0, 136, 224, 0.1) 0%, rgba(0, 51, 111, 0.05) 100%);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  font-size: 0.75rem;
-}
-
-.v-data-table :deep(.v-data-table__tbody tr) {
-  transition: all 0.3s ease;
-  border-radius: 8px;
-}
-
-.v-data-table :deep(.v-data-table__tbody tr:hover) {
-  background: linear-gradient(145deg, rgba(0, 136, 224, 0.05) 0%, rgba(0, 51, 111, 0.02) 100%) !important;
-  transform: scale(1.01);
-}
-
-/* Enhanced select dropdown */
-.v-select {
-  border-radius: 12px;
-}
-
-/* Page header enhancement */
-.page-header {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
-  border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-}
-</style>

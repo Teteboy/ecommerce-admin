@@ -1,36 +1,13 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Customers</h1>
-            <p class="text-body-1 text-medium-emphasis">Customer records and purchase history</p>
-          </div>
-          <v-btn color="primary" prepend-icon="mdi-plus" @click="openEdit(null)">Add customer</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Customers" subtitle="Customer records and purchase history">
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openEdit(null)">Add customer</v-btn>
+    </PageHeader>
 
-    <v-row class="mb-6">
-      <v-col cols="12" sm="4">
-        <v-card class="dashboard-card stats-gradient-primary pa-6" elevation="0">
-          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.total }}</div>
-          <div class="text-caption text-white opacity-8">Customers</div>
-        </v-card>
-      </v-col>
-      <v-col cols="12" sm="4">
-        <v-card class="dashboard-card stats-gradient-success pa-6" elevation="0">
-          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.new_last_30_days }}</div>
-          <div class="text-caption text-white opacity-8">New in the last 30 days</div>
-        </v-card>
-      </v-col>
-      <v-col cols="12" sm="4">
-        <v-card class="dashboard-card stats-gradient-info pa-6" elevation="0">
-          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.accepts_marketing }}</div>
-          <div class="text-caption text-white opacity-8">Accept marketing</div>
-        </v-card>
-      </v-col>
+    <v-row class="mb-2">
+      <v-col cols="12" sm="4"><StatTile label="Customers" :value="formatNumber(stats.total)" /></v-col>
+      <v-col cols="12" sm="4"><StatTile label="New in the last 30 days" :value="formatNumber(stats.new_last_30_days)" :tone="stats.new_last_30_days ? 'ok' : 'neutral'" /></v-col>
+      <v-col cols="12" sm="4"><StatTile label="Accept marketing" :value="formatNumber(stats.accepts_marketing)" /></v-col>
     </v-row>
 
     <v-row class="mb-2">
@@ -135,12 +112,14 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
+import StatTile from '@/components/StatTile.vue'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
 import type { Customer, OrderSummary, Pagination } from '@/api/types'
 import { useBusinessStore } from '@/stores/business'
-import { fullName, humanize, STATUS_COLORS } from '@/utils/format'
+import { formatNumber, fullName, humanize, STATUS_COLORS } from '@/utils/format'
 
 const toast = useToast()
 const business = useBusinessStore()
@@ -287,14 +266,3 @@ async function confirmDelete() {
 onMounted(() => business.load().catch(() => undefined))
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
-
-<style scoped>
-.transparent-table :deep(.v-data-table__td),
-.transparent-table :deep(.v-data-table__th) {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-}
-
-.transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(0, 136, 224, 0.05) !important;
-}
-</style>

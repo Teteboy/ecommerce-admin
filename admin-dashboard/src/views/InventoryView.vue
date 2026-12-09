@@ -1,43 +1,22 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Inventory</h1>
-            <p class="text-body-1 text-medium-emphasis">Stock levels, adjustments and history</p>
-          </div>
-          <v-btn variant="outlined" prepend-icon="mdi-download" :loading="exporting" @click="exportCsv">Export CSV</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Inventory" subtitle="Stock levels, adjustments and history">
+      <v-btn variant="outlined" prepend-icon="mdi-download" :loading="exporting" @click="exportCsv">Export CSV</v-btn>
+    </PageHeader>
 
-    <v-row class="mb-6">
+    <v-row class="mb-2">
+      <v-col cols="6" md="3"><StatTile label="Active products" :value="formatNumber(stats.active_products)" /></v-col>
       <v-col cols="6" md="3">
-        <v-card class="dashboard-card stats-gradient-primary pa-6" elevation="0">
-          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.active_products }}</div>
-          <div class="text-caption text-white opacity-8">Active products</div>
-        </v-card>
+        <StatTile label="Low stock" :value="formatNumber(stats.low_stock_products)" :tone="stats.low_stock_products ? 'warn' : 'ok'" clickable caption="Show these products" @select="setStatus('low_stock')" />
       </v-col>
       <v-col cols="6" md="3">
-        <v-card class="dashboard-card stats-gradient-warning pa-6" elevation="0" @click="setStatus('low_stock')">
-          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.low_stock_products }}</div>
-          <div class="text-caption text-white opacity-8">Low stock</div>
-        </v-card>
+        <StatTile label="Out of stock" :value="formatNumber(stats.out_of_stock_products)" :tone="stats.out_of_stock_products ? 'danger' : 'ok'" clickable caption="Show these products" @select="setStatus('out_of_stock')" />
       </v-col>
       <v-col cols="6" md="3">
-        <v-card class="dashboard-card stats-gradient-info pa-6" elevation="0" @click="setStatus('out_of_stock')">
-          <div class="text-h4 font-weight-bold text-white mb-1">{{ stats.out_of_stock_products }}</div>
-          <div class="text-caption text-white opacity-8">Out of stock</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" md="3">
-        <v-card class="dashboard-card stats-gradient-success pa-6" elevation="0">
-          <div class="text-h5 font-weight-bold text-white mb-1">{{ business.money(stats.stock_value_at_cost) }}</div>
-          <div class="text-caption text-white opacity-8">
-            Stock value at cost<span v-if="stats.products_without_cost"> ({{ stats.products_without_cost }} without cost price)</span>
-          </div>
-        </v-card>
+        <StatTile label="Stock value at cost" :value="business.money(stats.stock_value_at_cost)">
+          <template v-if="stats.products_without_cost">{{ formatNumber(stats.products_without_cost) }} products have no cost price</template>
+          <template v-else>All active products have a cost price</template>
+        </StatTile>
       </v-col>
     </v-row>
 
@@ -157,13 +136,15 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
+import StatTile from '@/components/StatTile.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
 import type { InventoryItem, Pagination } from '@/api/types'
 import { useBusinessStore } from '@/stores/business'
 import { useNotificationStore } from '@/stores/notifications'
-import { humanize } from '@/utils/format'
+import { formatNumber, humanize } from '@/utils/format'
 
 const toast = useToast()
 const business = useBusinessStore()
@@ -351,14 +332,3 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
 })
 </script>
-
-<style scoped>
-.transparent-table :deep(.v-data-table__td),
-.transparent-table :deep(.v-data-table__th) {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-}
-
-.transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(0, 136, 224, 0.05) !important;
-}
-</style>

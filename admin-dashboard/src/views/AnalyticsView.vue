@@ -1,22 +1,13 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Analytics</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              {{ rangeLabel }}<span v-if="data"> · compared with {{ business.date(data.comparisonPeriod.start) }} – {{ business.date(data.comparisonPeriod.end) }}</span>
-            </p>
-          </div>
-          <v-btn variant="outlined" prepend-icon="mdi-download" :disabled="!data" @click="exportCsv">Export CSV</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Analytics">
+      <template #subtitle>{{ rangeLabel }}<span v-if="data">, compared with {{ business.date(data.comparisonPeriod.start) }} – {{ business.date(data.comparisonPeriod.end) }}</span></template>
+      <v-btn variant="outlined" prepend-icon="mdi-download" :disabled="!data" @click="exportCsv">Export CSV</v-btn>
+    </PageHeader>
 
     <v-row class="mb-4" align="center">
-      <v-col cols="12" md="4">
-        <v-btn-toggle v-model="preset" mandatory divided variant="outlined" density="comfortable" @update:model-value="applyPreset">
+      <v-col cols="12" lg="5">
+        <v-btn-toggle v-model="preset" mandatory divided variant="outlined" density="comfortable" class="skz-toggle-wrap" @update:model-value="applyPreset">
           <v-btn :value="7">7 days</v-btn>
           <v-btn :value="30">30 days</v-btn>
           <v-btn :value="90">90 days</v-btn>
@@ -24,9 +15,9 @@
           <v-btn :value="0">Custom</v-btn>
         </v-btn-toggle>
       </v-col>
-      <v-col cols="6" md="3"><v-text-field v-model="range.startDate" label="From" type="date" hide-details @update:model-value="preset = 0" /></v-col>
-      <v-col cols="6" md="3"><v-text-field v-model="range.endDate" label="To" type="date" hide-details @update:model-value="preset = 0" /></v-col>
-      <v-col cols="12" md="2"><v-btn color="primary" block :loading="isLoading" prepend-icon="mdi-refresh" @click="load">Apply</v-btn></v-col>
+      <v-col cols="6" sm="4" lg="3"><v-text-field v-model="range.startDate" label="From" type="date" hide-details @update:model-value="preset = 0" /></v-col>
+      <v-col cols="6" sm="4" lg="2"><v-text-field v-model="range.endDate" label="To" type="date" hide-details @update:model-value="preset = 0" /></v-col>
+      <v-col cols="12" sm="4" lg="2"><v-btn color="primary" block :loading="isLoading" @click="load">Apply dates</v-btn></v-col>
     </v-row>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
@@ -35,35 +26,21 @@
       {{ data.excludedCurrencies.map((e: any) => `${e.orders} in ${e.currency}`).join(', ') }}.
     </v-alert>
 
-    <v-row class="mb-6">
+    <v-row class="mb-2">
       <v-col v-for="card in cards" :key="card.label" cols="12" sm="6" md="3">
-        <v-card :class="['dashboard-card', 'pa-6', card.gradient]" elevation="0">
-          <div class="d-flex align-center">
-            <v-icon size="40" color="white" class="mr-4">{{ card.icon }}</v-icon>
-            <div>
-              <div class="text-h5 font-weight-bold text-white mb-1">{{ card.value }}</div>
-              <div class="text-caption text-white opacity-8">{{ card.label }}</div>
-            </div>
-          </div>
-          <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined">
-              <template v-if="card.growth === null">No earlier data to compare</template>
-              <template v-else>
-                <v-icon size="16" class="mr-1">{{ card.growth >= 0 ? 'mdi-trending-up' : 'mdi-trending-down' }}</v-icon>
-                {{ formatPercent(card.growth) }} vs previous period
-              </template>
-            </v-chip>
-          </div>
-        </v-card>
+        <StatTile :label="card.label" :value="card.value" :tone="card.growth === null ? 'neutral' : card.growth >= 0 ? 'ok' : 'warn'">
+          <template v-if="card.growth === null">No earlier data to compare</template>
+          <template v-else>{{ formatPercent(card.growth) }} compared with the previous period</template>
+        </StatTile>
       </v-col>
     </v-row>
 
     <v-row class="mb-6">
       <v-col cols="12" lg="8">
-        <v-card class="dashboard-card pa-6">
+        <v-card class="dashboard-card pa-3">
           <v-card-title>
-            <h2 class="text-h5 font-weight-bold mb-1">Revenue trend</h2>
-            <p class="text-body-2 text-medium-emphasis mb-0">Paid orders per day</p>
+            <h2 class="skz-card-title">Revenue trend</h2>
+            <p class="skz-card-subtitle">Paid orders per day</p>
           </v-card-title>
           <v-card-text>
             <div class="chart-container">
@@ -74,10 +51,10 @@
         </v-card>
       </v-col>
       <v-col cols="12" lg="4">
-        <v-card class="dashboard-card pa-6">
+        <v-card class="dashboard-card pa-3">
           <v-card-title>
-            <h2 class="text-h6 font-weight-bold mb-1">Top products</h2>
-            <p class="text-caption text-medium-emphasis mb-0">By revenue in this period</p>
+            <h2 class="skz-card-title">Top products</h2>
+            <p class="skz-card-subtitle">By revenue in this period</p>
           </v-card-title>
           <v-card-text>
             <div v-if="!data?.topProducts.length" class="text-medium-emphasis">No sales in this period.</div>
@@ -95,8 +72,8 @@
 
     <v-row>
       <v-col cols="12" md="6">
-        <v-card class="dashboard-card pa-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold mb-1">New customers</h2></v-card-title>
+        <v-card class="dashboard-card pa-3">
+          <v-card-title><h2 class="skz-card-title">New customers</h2></v-card-title>
           <v-card-text>
             <div class="chart-container-small">
               <Bar v-if="data?.customerChart.labels.length" :data="customerChartData" :options="countChartOptions" />
@@ -106,8 +83,8 @@
         </v-card>
       </v-col>
       <v-col cols="12" md="6">
-        <v-card class="dashboard-card pa-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold mb-1">Orders by status</h2></v-card-title>
+        <v-card class="dashboard-card pa-3">
+          <v-card-title><h2 class="skz-card-title">Orders by status</h2></v-card-title>
           <v-card-text>
             <div class="chart-container-small">
               <Doughnut v-if="statusTotal" :data="statusChartData" :options="doughnutOptions" />
@@ -121,6 +98,8 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
+import StatTile from '@/components/StatTile.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Title, Tooltip } from 'chart.js'
@@ -149,20 +128,20 @@ const cards = computed(() => {
   const m = data.value?.metrics
   const cur = data.value?.currency
   return [
-    { label: 'Orders', icon: 'mdi-shopping', gradient: 'stats-gradient-primary', value: formatNumber(m?.totalOrders ?? 0), growth: m?.orderGrowth ?? null },
-    { label: 'Revenue (paid)', icon: 'mdi-cash-multiple', gradient: 'stats-gradient-success', value: business.money(m?.totalRevenue ?? 0, cur), growth: m?.revenueGrowth ?? null },
-    { label: 'New customers', icon: 'mdi-account-plus', gradient: 'stats-gradient-info', value: formatNumber(m?.newCustomers ?? 0), growth: m?.customerGrowth ?? null },
-    { label: 'Average order value', icon: 'mdi-receipt', gradient: 'stats-gradient-warning', value: business.money(m?.averageOrderValue ?? 0, cur), growth: m?.aovGrowth ?? null },
+    { label: 'Orders', value: formatNumber(m?.totalOrders ?? 0), growth: m?.orderGrowth ?? null },
+    { label: 'Revenue from paid orders', value: business.money(m?.totalRevenue ?? 0, cur), growth: m?.revenueGrowth ?? null },
+    { label: 'New customers', value: formatNumber(m?.newCustomers ?? 0), growth: m?.customerGrowth ?? null },
+    { label: 'Average order value', value: business.money(m?.averageOrderValue ?? 0, cur), growth: m?.aovGrowth ?? null },
   ]
 })
 
 const revenueChartData = computed(() => ({
   labels: (data.value?.revenueChart.labels ?? []).map((d: string) => business.date(d)),
-  datasets: [{ label: 'Revenue', data: data.value?.revenueChart.data ?? [], borderColor: '#0088E0', backgroundColor: 'rgba(0,136,224,0.1)', tension: 0.4, fill: true }],
+  datasets: [{ label: 'Revenue', data: data.value?.revenueChart.data ?? [], borderColor: '#0066B8', backgroundColor: 'rgba(0, 102, 184, 0.08)', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.25, fill: true }],
 }))
 const customerChartData = computed(() => ({
   labels: (data.value?.customerChart.labels ?? []).map((d: string) => business.date(d)),
-  datasets: [{ label: 'New customers', data: data.value?.customerChart.data ?? [], backgroundColor: '#10b981' }],
+  datasets: [{ label: 'New customers', data: data.value?.customerChart.data ?? [], backgroundColor: '#0088E0', borderRadius: 3, maxBarThickness: 28 }],
 }))
 const STATUS_ORDER = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded']
 const statusTotal = computed(() => STATUS_ORDER.reduce((s, k) => s + (data.value?.statusDistribution?.[k] ?? 0), 0))
@@ -171,7 +150,10 @@ const statusChartData = computed(() => ({
   datasets: [
     {
       data: STATUS_ORDER.map((k) => data.value?.statusDistribution?.[k] ?? 0),
-      backgroundColor: ['#f59e0b', '#06b6d4', '#0088E0', '#0066B8', '#10b981', '#ef4444', '#64748b'],
+      // Waiting (amber), the three in-progress steps in brand blues from light to deep, then done, cancelled, refunded.
+      backgroundColor: ['#D89B2B', '#50C0F0', '#0088E0', '#00336F', '#1C8A5A', '#C8102E', '#9AA1AC'],
+      borderColor: '#FFFFFF',
+      borderWidth: 2,
     },
   ],
 }))
@@ -232,19 +214,3 @@ function exportCsv() {
 
 onMounted(load)
 </script>
-
-<style scoped>
-.chart-container-small {
-  position: relative;
-  height: 260px;
-}
-
-.chart-container {
-  height: 300px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 12px;
-  padding: 1rem;
-}
-</style>

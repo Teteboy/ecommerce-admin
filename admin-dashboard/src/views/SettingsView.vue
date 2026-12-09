@@ -1,16 +1,8 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Settings</h1>
-            <p class="text-body-1 text-medium-emphasis">Store configuration. Changes apply to every user.</p>
-          </div>
-          <v-btn color="primary" prepend-icon="mdi-content-save" :loading="isSaving" :disabled="!settings || !formValid" @click="save">Save changes</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Settings" subtitle="Store configuration. Changes apply to every user.">
+      <v-btn color="primary" prepend-icon="mdi-content-save" :loading="isSaving" :disabled="!settings || !formValid" @click="save">Save changes</v-btn>
+    </PageHeader>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
     <v-alert v-if="fieldErrors.length" type="error" variant="tonal" class="mb-4">
@@ -38,8 +30,8 @@
 
       <v-col cols="12" md="9">
         <v-form v-model="formValid">
-          <v-card v-show="active === 'general'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">General</h2></v-card-title>
+          <v-card v-show="active === 'general'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">General</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteName" label="Store name *" :rules="[required, max(100)]" /></v-col>
@@ -50,8 +42,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card v-show="active === 'store'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">Currency, time zone and language</h2></v-card-title>
+          <v-card v-show="active === 'store'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">Currency, time zone and language</h2></v-card-title>
             <v-card-text>
               <v-alert type="warning" variant="tonal" density="compact" class="mb-6">
                 Existing orders keep the currency they were created in; amounts are never converted. Analytics show one currency at a time.
@@ -78,8 +70,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card v-show="active === 'orders'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">Orders and tax</h2></v-card-title>
+          <v-card v-show="active === 'orders'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">Orders and tax</h2></v-card-title>
             <v-card-text>
               <p class="text-body-2 mb-6">
                 The tax rate is added to manually created orders. Use 0 if your prices already include tax or if you are not required to charge it.
@@ -96,8 +88,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card v-show="active === 'inventory'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">Inventory</h2></v-card-title>
+          <v-card v-show="active === 'inventory'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">Inventory</h2></v-card-title>
             <v-card-text>
               <v-text-field
                 v-model.number="settings.inventory.defaultLowStockThreshold"
@@ -112,8 +104,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card v-show="active === 'notifications'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">Notifications</h2></v-card-title>
+          <v-card v-show="active === 'notifications'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">Notifications</h2></v-card-title>
             <v-card-text>
               <p class="text-body-2 mb-4">In-dashboard notifications for signed-in staff. E-mail notifications are not available in this version.</p>
               <v-switch v-model="settings.notifications.orderNotifications" color="primary" label="New and updated orders" hide-details />
@@ -121,8 +113,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card v-show="active === 'security'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">Security</h2></v-card-title>
+          <v-card v-show="active === 'security'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">Security</h2></v-card-title>
             <v-card-text>
               <p class="text-body-2 mb-4">These rules are enforced by the server and set in its configuration file, not here.</p>
               <v-list density="compact">
@@ -134,8 +126,8 @@
             </v-card-text>
           </v-card>
 
-          <v-card v-show="active === 'system'" class="dashboard-card pa-6">
-            <v-card-title><h2 class="text-h6 font-weight-bold">System</h2></v-card-title>
+          <v-card v-show="active === 'system'" class="dashboard-card pa-3">
+            <v-card-title><h2 class="skz-card-title">System</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
@@ -165,6 +157,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { api, ApiError, errorMessage } from '@/api/client'
@@ -249,18 +242,12 @@ onMounted(load)
 
 <style scoped>
 .settings-nav-item {
-  transition: all 0.3s ease;
   border-radius: 8px;
-  margin: 4px 8px;
+  margin: 2px 8px;
 }
-
-.settings-nav-item:hover {
-  background: rgba(0, 136, 224, 0.1);
-}
-
 .settings-nav-item--active {
-  background: rgba(0, 136, 224, 0.2);
-  color: #0088E0;
+  background: rgba(0, 102, 184, 0.08);
+  color: var(--skz-action);
   font-weight: 600;
 }
 </style>

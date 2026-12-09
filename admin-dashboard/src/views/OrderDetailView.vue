@@ -1,38 +1,26 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div class="d-flex align-center">
-            <v-btn icon variant="text" class="mr-4" to="/orders" aria-label="Back to orders"><v-icon>mdi-arrow-left</v-icon></v-btn>
-            <div>
-              <h1 class="text-h4 font-weight-bold mb-2">Order {{ order?.order_number }}</h1>
-              <p class="text-body-1 text-medium-emphasis">Placed {{ business.date(order?.created_at, true) }}</p>
-            </div>
-          </div>
-          <div class="d-flex ga-2">
-            <v-btn variant="outlined" prepend-icon="mdi-printer" :disabled="!order" @click="print">Print</v-btn>
-            <v-menu v-if="order && allowed.length">
-              <template #activator="{ props }">
-                <v-btn color="primary" prepend-icon="mdi-swap-horizontal" v-bind="props">Change status</v-btn>
-              </template>
-              <v-list density="compact">
-                <v-list-item v-for="s in allowed" :key="s" :title="humanize(s)" @click="askStatus(s)" />
-              </v-list>
-            </v-menu>
-          </div>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader :title="`Order ${order?.order_number ?? ''}`" :back="{ to: '/orders', label: 'Orders' }">
+      <template #subtitle>Placed {{ business.date(order?.created_at, true) }}</template>
+      <v-btn variant="outlined" prepend-icon="mdi-printer" :disabled="!order" @click="print">Print</v-btn>
+      <v-menu v-if="order && allowed.length">
+        <template #activator="{ props }">
+          <v-btn color="primary" prepend-icon="mdi-swap-horizontal" v-bind="props">Change status</v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-item v-for="s in allowed" :key="s" :title="humanize(s)" @click="askStatus(s)" />
+        </v-list>
+      </v-menu>
+    </PageHeader>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
     <v-skeleton-loader v-if="isLoading && !order" type="article, table" />
 
     <v-row v-if="order">
       <v-col cols="12" lg="8">
-        <v-card class="dashboard-card pa-6 mb-6">
+        <v-card class="dashboard-card pa-3 mb-6">
           <v-card-title class="d-flex align-center justify-space-between">
-            <h2 class="text-h6 font-weight-bold">Status</h2>
+            <h2 class="skz-card-title">Status</h2>
             <div class="d-flex ga-2">
               <v-chip :color="STATUS_COLORS[order.status]" variant="flat">{{ humanize(order.status) }}</v-chip>
               <v-chip :color="STATUS_COLORS[order.payment_status]" variant="tonal">Payment: {{ humanize(order.payment_status) }}</v-chip>
@@ -52,8 +40,8 @@
           </v-card-text>
         </v-card>
 
-        <v-card class="dashboard-card pa-6 mb-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold">Items</h2></v-card-title>
+        <v-card class="dashboard-card pa-3 mb-6">
+          <v-card-title><h2 class="skz-card-title">Items</h2></v-card-title>
           <v-card-text>
             <v-data-table :headers="itemHeaders" :items="order.items" density="compact" class="transparent-table" hide-default-footer :items-per-page="-1">
               <template #item.productName="{ item }">
@@ -66,15 +54,15 @@
           </v-card-text>
         </v-card>
 
-        <v-card v-if="order.notes" class="dashboard-card pa-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold">Notes</h2></v-card-title>
+        <v-card v-if="order.notes" class="dashboard-card pa-3">
+          <v-card-title><h2 class="skz-card-title">Notes</h2></v-card-title>
           <v-card-text class="text-pre-wrap">{{ order.notes }}</v-card-text>
         </v-card>
       </v-col>
 
       <v-col cols="12" lg="4">
-        <v-card class="dashboard-card pa-6 mb-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold">Customer</h2></v-card-title>
+        <v-card class="dashboard-card pa-3 mb-6">
+          <v-card-title><h2 class="skz-card-title">Customer</h2></v-card-title>
           <v-card-text>
             <template v-if="order.customer">
               <div class="font-weight-medium mb-1">{{ fullName(order.customer.firstName, order.customer.lastName, '—') }}</div>
@@ -100,8 +88,8 @@
           </v-card-text>
         </v-card>
 
-        <v-card class="dashboard-card pa-6">
-          <v-card-title><h2 class="text-h6 font-weight-bold">Summary</h2></v-card-title>
+        <v-card class="dashboard-card pa-3">
+          <v-card-title><h2 class="skz-card-title">Summary</h2></v-card-title>
           <v-card-text>
             <div class="d-flex justify-space-between mb-2"><span>Subtotal</span><span>{{ business.money(order.subtotal, order.currency) }}</span></div>
             <div class="d-flex justify-space-between mb-2"><span>Shipping</span><span>{{ business.money(order.shipping_amount, order.currency) }}</span></div>
@@ -135,6 +123,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -218,11 +207,6 @@ onBeforeUnmount(unsubscribe)
 </script>
 
 <style scoped>
-.transparent-table :deep(.v-data-table__td),
-.transparent-table :deep(.v-data-table__th) {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-}
-
 .capitalize {
   text-transform: capitalize;
 }
