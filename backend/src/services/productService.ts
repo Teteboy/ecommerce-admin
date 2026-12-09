@@ -9,6 +9,8 @@ import { PoolClient } from 'pg';
 import { query, Queryable, withTransaction } from '../config/database';
 import { AppError } from '../lib/http';
 import { applyStockChange, StockChangeResult } from './inventoryService';
+import { getBusinessSettings } from './settingsService';
+import { assertAmountFitsCurrency } from '../lib/currency';
 
 export const PRODUCT_COLUMNS = `p.id, p.name, p.slug, p.description, p.short_description, p.sku, p.price, p.compare_price,
   p.cost_price, p.track_inventory, p.stock_quantity, p.low_stock_threshold, p.weight, p.dimensions, p.is_active,
@@ -158,21 +160,32 @@ async function assertSkuFree(db: PoolClient, sku: string, excludeId?: string) {
   if (r.rowCount) throw new AppError('CONFLICT', 'SKU already exists');
 }
 
+/** Prices must fit the store currency: whole francs for XAF, cents for EUR (Stage 7). */
+async function assertPricesFitCurrency(db: Queryable, input: ProductInput): Promise<{ currency: string; defaultLowStockThreshold: number }> {
+  const business = await getBusinessSettings(db);
+  assertAmountFitsCurrency('price', input.price, business.currency);
+  assertAmountFitsCurrency('comparePrice', input.comparePrice, business.currency);
+  assertAmountFitsCurrency('costPrice', input.costPrice, business.currency);
+  return business;
+}
+
 export async function createProduct(input: ProductInput, userId: string | null) {
   if (!input.name || !input.sku || input.price === undefined) throw new AppError('VALIDATION_FAILED', 'name, sku and price are required');
   return withTransaction(async (db) => {
+    const { defaultLowStockThreshold } = await assertPricesFitCurrency(db, input);
     await assertSkuFree(db, input.sku!);
     const slug = await uniqueSlug(db, slugify(input.name!));
     const res = await db.query(
       `INSERT INTO products (name, slug, sku, price, compare_price, cost_price, description, short_description,
          stock_quantity, low_stock_threshold, is_active, is_featured, weight, dimensions, seo_title, seo_description, tags)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, COALESCE($9, 10), COALESCE($10, true), COALESCE($11, false), $12, $13::jsonb, $14, $15, COALESCE($16, '{}'::text[]))
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, COALESCE($9::int, $17::int), COALESCE($10, true), COALESCE($11, false), $12, $13::jsonb, $14, $15, COALESCE($16, '{}'::text[]))
        RETURNING id`,
       [
         input.name, slug, input.sku, input.price, input.comparePrice ?? null, input.costPrice ?? null,
         input.description ?? null, input.shortDescription ?? null, input.lowStockThreshold ?? null,
         input.isActive ?? null, input.isFeatured ?? null, input.weight ?? null,
         input.dimensions ? JSON.stringify(input.dimensions) : null, input.seoTitle ?? null, input.seoDescription ?? null, input.tags ?? null,
+        defaultLowStockThreshold,
       ],
     );
     const id: string = res.rows[0].id;
@@ -189,6 +202,7 @@ export async function updateProduct(id: string, input: ProductInput, userId: str
   return withTransaction(async (db) => {
     const existing = await db.query('SELECT id, name FROM products WHERE id = $1 FOR UPDATE', [id]);
     if (!existing.rowCount) throw new AppError('NOT_FOUND', 'Product not found');
+    await assertPricesFitCurrency(db, input);
     if (input.sku !== undefined) await assertSkuFree(db, input.sku, id);
 
     const sets: string[] = [];

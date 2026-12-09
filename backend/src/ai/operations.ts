@@ -22,6 +22,8 @@ import { changeOrderStatus, getOrder, listOrders, ORDER_SORTABLE, ORDER_STATUSES
 import { assertCustomerExists, getCustomer, listCustomers } from '../services/customerService';
 import { applyStockChange, getInventoryItem, listInventory, stockHistory } from '../services/inventoryService';
 import { buildReport, defaultReportPeriod, PERIODS, REPORT_TYPES, ReportPeriod, ReportType, toCsv } from '../services/reportService';
+import { listCategories } from '../services/categoryService';
+import { currencyDecimals } from '../lib/currency';
 import { getBusinessSettings } from '../services/settingsService';
 import { emitToStaff, EVENTS } from '../realtime';
 import { APP_VERSION } from '../lib/version';
@@ -164,7 +166,8 @@ export const OPERATIONS: Operation[] = [
     path: '/status',
     scope: null,
     summary: 'Check the connection and the API key',
-    description: 'Returns the API and application versions, the store currency and time zone, and the key name, scopes and expiry. Call this first.',
+    description:
+      'Returns the API and application versions, the store settings an agent needs (currency and its decimal places, time zone, country, language, tax mode and default rate) and the key name, scopes and expiry. Call this first.',
     idempotency: 'none',
     fields: [],
     validators: [],
@@ -175,7 +178,14 @@ export const OPERATIONS: Operation[] = [
         apiVersion: API_VERSION,
         applicationVersion: APP_VERSION,
         serverTime: new Date().toISOString(),
-        store: { currency: s.currency, timezone: s.timezone },
+        store: {
+          currency: s.currency,
+          currencyDecimals: currencyDecimals(s.currency),
+          timezone: s.timezone,
+          country: s.country || null,
+          language: s.language,
+          tax: { mode: s.taxMode, label: s.taxLabel, defaultRatePercent: s.taxRatePercent },
+        },
         apiKey: { name: req.apiKey!.name, prefix: req.apiKey!.prefix, scopes: req.apiKey!.scopes, expiresAt: req.apiKey!.expiresAt },
       });
     },
@@ -344,6 +354,22 @@ export const OPERATIONS: Operation[] = [
       });
       emitToStaff(EVENTS.productDeleted, { productId: req.params.id, archived: r.archived });
       ok(res, { id: req.params.id, sku: before.sku, name: r.name, result: r.archived ? 'archived' : 'deleted' });
+    },
+  },
+
+  {
+    id: 'listCategories',
+    method: 'get',
+    path: '/categories',
+    scope: 'products:read',
+    summary: 'List product categories',
+    description: 'Active categories with their parent and number of products. Use the IDs in categoryIds when creating or updating products.',
+    idempotency: 'none',
+    fields: [],
+    validators: [],
+    handler: async (_req, res) => {
+      const list = await listCategories();
+      ok(res, list.map((c) => ({ id: c.id, name: c.name, slug: c.slug, parentId: c.parentId, description: c.description, productCount: c.productCount })));
     },
   },
 

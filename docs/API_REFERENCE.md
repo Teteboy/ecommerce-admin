@@ -44,6 +44,7 @@ Version `v1`. Base path `/api/v1/ai` on your own installation, e.g. `https://sho
 | POST | `/api/v1/ai/products` | `products:create` | required |
 | PATCH | `/api/v1/ai/products/{id}` | `products:update` | optional |
 | DELETE | `/api/v1/ai/products/{id}` | `products:delete` | optional |
+| GET | `/api/v1/ai/categories` | `products:read` | none |
 | GET | `/api/v1/ai/orders` | `orders:read` | none |
 | GET | `/api/v1/ai/orders/{id}` | `orders:read` | none |
 | PATCH | `/api/v1/ai/orders/{id}/status` | `orders:update` | optional |
@@ -65,7 +66,7 @@ Version `v1`. Base path `/api/v1/ai` on your own installation, e.g. `https://sho
 
 `GET /api/v1/ai/status` · operation `getStatus` · scope any valid key · Idempotency-Key: none
 
-Returns the API and application versions, the store currency and time zone, and the key name, scopes and expiry. Call this first.
+Returns the API and application versions, the store settings an agent needs (currency and its decimal places, time zone, country, language, tax mode and default rate) and the key name, scopes and expiry. Call this first.
 
 ### List the operations this key may call
 
@@ -164,6 +165,12 @@ Requires confirm=true. A product that appears in orders is archived (hidden, ina
 |---|---|---|---|---|
 | `id` | path | string | yes | Product ID (UUID). |
 | `confirm` | query | boolean | yes | Must be true. |
+
+### List product categories
+
+`GET /api/v1/ai/categories` · operation `listCategories` · scope `products:read` · Idempotency-Key: none
+
+Active categories with their parent and number of products. Use the IDs in categoryIds when creating or updating products.
 
 ### List or search orders
 

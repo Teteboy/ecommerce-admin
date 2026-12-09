@@ -5,6 +5,8 @@
  *  - Manual orders are created as status `pending`, payment `pending` (were forced to `confirmed`/`paid`).
  *  - Creating an order reserves stock immediately; cancelling an order that has not shipped returns it.
  *  - Tax rate and currency come from settings (were 19 % and EUR, hard-coded).
+ *  - Stage 7: amounts are computed in the currency's minor units (no fractional francs) and the
+ *    tax mode (none / exclusive / inclusive) and rate are recorded on the order.
  *  - Money is calculated in integer minor units (cents) and stored as DECIMAL.
  *  - Everything happens in one transaction: no orphan customers, no orders without items.
  *  - Status changes follow a state machine and are recorded in `order_status_history`.
@@ -14,7 +16,8 @@ import crypto from 'crypto';
 import { query, Queryable, withTransaction } from '../config/database';
 import { AppError } from '../lib/http';
 import { applyStockChange, StockChangeResult } from './inventoryService';
-import { getBusinessSettings } from './settingsService';
+import { getBusinessSettings, TaxMode } from './settingsService';
+import { fromMinor, toMinor } from '../lib/currency';
 
 export const ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'] as const;
 export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded', 'partially_refunded'] as const;
@@ -35,8 +38,6 @@ export const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 /** Statuses from which a cancellation returns the reserved stock (goods have not left the warehouse). */
 const RESTOCK_ON_CANCEL_FROM: OrderStatus[] = ['pending', 'confirmed', 'processing'];
 
-const toCents = (v: string | number) => Math.round(parseFloat(String(v)) * 100);
-const fromCents = (c: number) => (c / 100).toFixed(2);
 
 export const ORDER_SORTABLE = { created_at: 'o.created_at', total: 'o.total', order_number: 'o.order_number' } as const;
 
@@ -105,6 +106,7 @@ export async function getOrder(idOrNumber: string, db: Queryable = { query }) {
   const res = await db.query(
     `SELECT o.id, o.order_number, o.status, o.payment_status, o.fulfillment_status, o.subtotal, o.tax_amount,
             o.shipping_amount, o.discount_amount, o.total, o.currency, o.notes, o.tags, o.created_at, o.updated_at,
+            o.tax_rate, o.tax_inclusive,
             CASE WHEN c.id IS NULL THEN NULL ELSE json_build_object('id', c.id, 'email', c.email, 'firstName', c.first_name,
               'lastName', c.last_name, 'phone', c.phone, 'company', c.company) END AS customer,
             CASE WHEN ba.id IS NULL THEN NULL ELSE json_build_object('firstName', ba.first_name, 'lastName', ba.last_name, 'company', ba.company,
@@ -149,6 +151,23 @@ export interface CreateOrderResult {
   stock: StockChangeResult[];
 }
 
+/**
+ * Tax on a subtotal in minor units.
+ *  - none:      no tax; total = subtotal
+ *  - exclusive: prices exclude tax; tax = subtotal × rate, added to the total
+ *  - inclusive: prices already include tax; the tax part is subtotal − subtotal ÷ (1 + rate); total = subtotal
+ * Rounded once, on the order total, to whole minor units.
+ */
+export function computeTax(subtotal: number, mode: TaxMode, ratePercent: number): { tax: number; total: number } {
+  if (mode === 'none' || ratePercent <= 0) return { tax: 0, total: subtotal };
+  if (mode === 'exclusive') {
+    const tax = Math.round((subtotal * ratePercent) / 100);
+    return { tax, total: subtotal + tax };
+  }
+  const net = Math.round(subtotal / (1 + ratePercent / 100));
+  return { tax: subtotal - net, total: subtotal };
+}
+
 function newOrderNumber(): string {
   const d = new Date();
   const ymd = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
@@ -161,7 +180,7 @@ export async function createOrder(input: CreateOrderInput, userId: string | null
   for (const it of input.items) lines.set(it.productId, (lines.get(it.productId) ?? 0) + it.quantity);
 
   return withTransaction(async (db) => {
-    const { currency, taxRatePercent } = await getBusinessSettings(db);
+    const { currency, taxMode, taxRatePercent } = await getBusinessSettings(db);
 
     let customerId: string | null = input.customerId ?? null;
     if (customerId) {
@@ -186,25 +205,28 @@ export async function createOrder(input: CreateOrderInput, userId: string | null
     );
     const byId = new Map(products.rows.map((p: any) => [p.id, p]));
 
-    let subtotalCents = 0;
+    // All arithmetic in integer minor units of the store currency (francs for XAF, cents for EUR).
+    let subtotal = 0;
     const items = productIds.map((pid) => {
       const p: any = byId.get(pid);
       if (!p || !p.is_active || p.archived_at) throw new AppError('VALIDATION_FAILED', `Product ${pid} not found or inactive`, { productId: pid });
       const qty = lines.get(pid)!;
-      const unitCents = toCents(p.price);
-      const lineCents = unitCents * qty;
-      subtotalCents += lineCents;
-      return { productId: pid, name: p.name, sku: p.sku, quantity: qty, unitCents, lineCents };
+      const unit = toMinor(p.price, currency);
+      const line = unit * qty;
+      subtotal += line;
+      return { productId: pid, name: p.name, sku: p.sku, quantity: qty, unit, line };
     });
 
-    const taxCents = Math.round((subtotalCents * taxRatePercent) / 100);
-    const totalCents = subtotalCents + taxCents;
+    const { tax, total } = computeTax(subtotal, taxMode, taxRatePercent);
     const orderNumber = newOrderNumber();
 
     const order = await db.query(
-      `INSERT INTO orders (order_number, customer_id, status, payment_status, subtotal, tax_amount, total, currency, notes)
-       VALUES ($1, $2, 'pending', 'pending', $3, $4, $5, $6, $7) RETURNING id`,
-      [orderNumber, customerId, fromCents(subtotalCents), fromCents(taxCents), fromCents(totalCents), currency, input.notes ?? null],
+      `INSERT INTO orders (order_number, customer_id, status, payment_status, subtotal, tax_amount, total, currency, notes, tax_rate, tax_inclusive)
+       VALUES ($1, $2, 'pending', 'pending', $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [
+        orderNumber, customerId, fromMinor(subtotal, currency), fromMinor(tax, currency), fromMinor(total, currency), currency, input.notes ?? null,
+        taxMode === 'none' ? 0 : taxRatePercent, taxMode === 'inclusive',
+      ],
     );
     const orderId: string = order.rows[0].id;
 
@@ -212,7 +234,7 @@ export async function createOrder(input: CreateOrderInput, userId: string | null
     for (const it of items) {
       await db.query(
         `INSERT INTO order_items (order_id, product_id, product_name, sku, quantity, price, total) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        [orderId, it.productId, it.name, it.sku, it.quantity, fromCents(it.unitCents), fromCents(it.lineCents)],
+        [orderId, it.productId, it.name, it.sku, it.quantity, fromMinor(it.unit, currency), fromMinor(it.line, currency)],
       );
       stock.push(
         await applyStockChange(db, {
@@ -233,7 +255,7 @@ export async function createOrder(input: CreateOrderInput, userId: string | null
       [orderId, userId],
     );
 
-    return { orderId, orderNumber, total: fromCents(totalCents), currency, stock };
+    return { orderId, orderNumber, total: fromMinor(total, currency), currency, stock };
   });
 }
 

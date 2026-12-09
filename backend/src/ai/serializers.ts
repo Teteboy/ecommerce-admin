@@ -57,6 +57,9 @@ export function orderSummary(r: any) {
 export function orderDetail(r: any, o: { includeContact: boolean }) {
   return {
     ...orderSummary({ ...r, item_count: r.items?.length ?? 0 }),
+    // Tax as applied when the order was created; null for orders created before version 1.3.
+    taxRate: r.tax_rate === null || r.tax_rate === undefined ? null : Number(r.tax_rate),
+    pricesIncludeTax: r.tax_inclusive ?? null,
     customer: r.customer
       ? {
           id: r.customer.id,

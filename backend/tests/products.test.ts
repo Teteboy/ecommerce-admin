@@ -76,7 +76,7 @@ describe('product CRUD', () => {
 
   it('archives instead of deleting a product that appears in orders (D6)', async () => {
     const id = await createProduct();
-    const o = (await query(`INSERT INTO orders (order_number, total) VALUES ('O-1', 10) RETURNING id`)).rows[0].id;
+    const o = (await query(`INSERT INTO orders (order_number, total, currency) VALUES ('O-1', 10, 'XAF') RETURNING id`)).rows[0].id;
     await query(`INSERT INTO order_items (order_id, product_id, product_name, sku, quantity, price, total) VALUES ($1, $2, 'p', 's', 1, 10, 10)`, [o, id]);
     const res = await api().delete(`/api/products/${id}`).set(auth(token));
     expect(res.body.data.archived).toBe(true);

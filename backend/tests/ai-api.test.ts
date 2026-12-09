@@ -301,8 +301,8 @@ describe('products', () => {
 describe('orders', () => {
   async function seedOrder() {
     const c = (await query(`INSERT INTO customers (email, first_name, last_name, phone) VALUES ('jane@example.test','Jane','Doe','+237600000000') RETURNING id`)).rows[0].id;
-    const a = (await query(`INSERT INTO customer_addresses (customer_id, first_name, last_name, address_line_1, city, postal_code) VALUES ($1,'Jane','Doe','1 Rue','Yaoundé','000') RETURNING id`, [c])).rows[0].id;
-    const o = (await query(`INSERT INTO orders (order_number, customer_id, shipping_address_id, total, status) VALUES ('ORD-001', $1, $2, 100, 'pending') RETURNING id`, [c, a])).rows[0].id;
+    const a = (await query(`INSERT INTO customer_addresses (customer_id, first_name, last_name, address_line_1, city, postal_code, country) VALUES ($1,'Jane','Doe','1 Rue','Yaoundé','000','CM') RETURNING id`, [c])).rows[0].id;
+    const o = (await query(`INSERT INTO orders (order_number, customer_id, shipping_address_id, total, status, currency) VALUES ('ORD-001', $1, $2, 100, 'pending', 'XAF') RETURNING id`, [c, a])).rows[0].id;
     return { c, o };
   }
 
@@ -347,7 +347,7 @@ describe('orders', () => {
 describe('customers', () => {
   it('purchase history needs customers:read and orders:read', async () => {
     const c = (await query(`INSERT INTO customers (email) VALUES ('k@example.test') RETURNING id`)).rows[0].id;
-    await query(`INSERT INTO orders (order_number, customer_id, total) VALUES ('O-1', $1, 10)`, [c]);
+    await query(`INSERT INTO orders (order_number, customer_id, total, currency) VALUES ('O-1', $1, 10, 'XAF')`, [c]);
     const onlyCustomers = await newKey(['customers:read']);
     expect((await api().get(`${AI}/customers/${c}/orders`).set(bearer(onlyCustomers.key))).status).toBe(403);
     const both = await newKey(['customers:read', 'orders:read']);
