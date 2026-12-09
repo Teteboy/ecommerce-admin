@@ -1,0 +1,57 @@
+# Changelog
+
+## 1.1.0 — Stage 2: security remediation (unreleased)
+
+See `docs/SECURITY_AUDIT.md` and `docs/REPOSITORY_AUDIT.md` §8 for every finding and its test.
+
+### Action required when upgrading an existing installation
+
+1. **Rotate the database password.** The previous `backend/.env`, `.env.example` and `database.ts`
+   contained a real PostgreSQL password that is in the public git history.
+2. **Create a new `backend/.env`** from `backend/.env.example`. The API now refuses to start without
+   `JWT_SECRET` (at least 32 random bytes: `openssl rand -base64 48`) and database settings.
+   `NODE_ENV` defaults to `production`.
+3. **Run `npm run migrate`.** Existing databases are detected automatically; nothing is dropped.
+   Migration 0002 signs out every account that still uses the old published default password
+   (`admin123`) and forces it to choose a new one at the next sign-in.
+4. **Set `CORS_ORIGINS`** to the dashboard address, and `TRUST_PROXY=1` behind a reverse proxy.
+5. All users must sign in again (tokens are now signed differently and expire).
+
+### Behaviour changes (business rules)
+
+| Area | Before | Now | Why |
+|---|---|---|---|
+| Manual orders | Saved as `confirmed` / **`paid`** | Saved as `pending` / `pending` | No payment evidence existed (D3) |
+| Stock on orders | Not touched | Reserved when the order is created; returned when an unshipped order is cancelled; orders exceeding stock are refused | D4 |
+| Tax on orders | Fixed 19 % German VAT | Rate and label from Settings → Orders & tax; default 0 % | Multi-country support |
+| Currency on orders | Always EUR | Store currency from Settings; upgraded installations keep the currency their orders already use | No currency is assumed |
+| Order status | Any status to any status | Allowed transitions only (`pending → confirmed/processing/cancelled`, …); history recorded | BUG-22 |
+| Payment status | Any manager could set `paid` | Administrators only | Payment integrity |
+| Revenue in analytics | Mixed definitions, included cancelled orders, all currencies summed, last day of a range dropped | Paid, non-cancelled orders in one currency, whole days in the store time zone | D5, BUG-13 |
+| Growth percentages | Constant 12 / 8 / 5 / 3 % | Real change vs. the previous period of equal length, or "no earlier data" | Fabricated numbers removed |
+| Deleting a product in orders | Deleted with history | Archived (inactive, hidden) | D6 |
+| Deleting a customer with orders | Failed with a server error | Personal data anonymised, orders kept | D6 |
+| Deleting a user with history | Failed with a server error | Deleted; history keeps a null actor and an e-mail snapshot in the audit log | BUG-12 |
+| Stock edits on the product form | Not recorded | Recorded in the inventory ledger | BUG-09 |
+| Removing more stock than available | Silently clamped to 0 | Refused | BUG-10 |
+| Uploads | Images, office documents, archives, text | Images only (JPEG, PNG, GIF, WebP), content-checked | SEC-14 |
+| Settings save | Discarded | Persisted | BUG-14 |
+| Backup / clear cache buttons | Reported success, did nothing | Removed from the dashboard; API answers 501 | No fake responses |
+| Passwords | 6–8 characters | At least 12; common passwords refused | SEC-15 |
+| Sessions | Never expired | Expire after `JWT_EXPIRES_IN` (8 h); end on sign-out and password change | SEC-05 |
+
+### API changes
+
+- Every `/api` route except `GET /api/health` and `POST /api/auth/login` requires a session.
+- Error responses: `{ success:false, message, error:{ code, message, details? }, meta:{ requestId } }`.
+- New: `GET /api/customers/:id/orders`, `GET /api/inventory/:productId`, `GET /api/settings/business`,
+  `PATCH` for products and customers, order lookup by order number, filters on product and order lists.
+- Removed: `POST /api/analytics/activity`.
+- `POST /api/auth/change-password` returns a new token; `POST /api/auth/logout` ends every session.
+- Socket.IO requires `auth.token`; event names are `product:*`, `order:*`, `inventory:low-stock`.
+
+### Tooling
+
+- Versioned migrations (`npm run migrate`), first-run admin (`npm run setup:admin`).
+- Tests: backend Jest + Supertest (144), dashboard Vitest; ESLint in both packages; GitHub Actions CI.
+- `node_modules`, build output and `.env` are no longer tracked.

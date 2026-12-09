@@ -274,7 +274,8 @@ All items are **Status: open — not corrected** at the end of Stage 1. Security
 
 **BUG-07 — Real-time notifications do not work** — *Medium — code-read*
 - Location: `admin-dashboard/src/stores/notifications.ts:24-70`; `backend/src/server.ts:83-98`; emitters in `products.ts` and `orders.ts`.
-- Explanation: the client connects to `http://localhost:3001` (the API is on 5000); the client listens for `new_order`, `order_status_update`, `low_stock_alert`, `user_activity`, while the server emits `product-created`, `product-updated`, `product-deleted`, `order-created`, `order-updated`; and the notification store is never initialised by any component. Low-stock alerts are never emitted. Security aspects are in SEC-08.
+- Explanation: the client connects to `http://localhost:3001` (the API is on 5000); the client listens for `new_order`, `order_status_update`, `low_stock_alert`, `user_activity`, while the server emits `product-created`, `product-updated`, `product-deleted`, `order-created`, `order-updated`. Low-stock alerts are never emitted. Security aspects are in SEC-08.
+- *Correction to the Stage 1 text:* the first version of this audit also said the notification store was never initialised. That was wrong — `AdminLayout.vue` calls `notificationStore.initialize()` on mount. The other points stand.
 - Correction: authenticated socket connection to the API origin, a single shared event contract, and emitters scoped to authorised rooms.
 
 ### 4.11 Frontend ↔ backend contract
@@ -404,3 +405,52 @@ Not reusable as-is: the order creation handler (BUG-08), inventory adjustment (B
 | Next-stage requirements | See IMPLEMENTATION_PLAN.md §2 (Stage 2) and the decisions listed in §1 of that plan |
 
 **The repository is not production-ready and not ready for commercial distribution.**
+
+---
+
+## 8. Status after Stage 2 (2026-12-09)
+
+Branch `stage-2/security-remediation`. Each item below was changed in code and is covered by an automated test (backend: 144 Jest tests against PostgreSQL; dashboard: Vitest, type-check and build) and by a browser walkthrough of the built dashboard against the built API.
+
+| Finding | Status | Where |
+|---|---|---|
+| BUG-01 `.env` ignored | Corrected | `config/env.ts` loaded first, validated, no fallbacks |
+| BUG-02 product detail | Corrected | `services/productService.ts#getProduct` |
+| BUG-03 user update SQL | Corrected | `routes/users.ts` |
+| BUG-04 dashboard ↔ API contract | Corrected | `admin-dashboard/src/api/client.ts`, all views |
+| BUG-05 frontend build | Corrected | vue-tsc 2 / TS 5.8 / Vite 6, 0 type errors |
+| BUG-06 stale `dist/` | Corrected | build output no longer tracked |
+| BUG-07 real-time | Corrected | `backend/src/realtime.ts`, `admin-dashboard/src/stores/notifications.ts` |
+| BUG-08 order creation | Corrected (behaviour change, see CHANGELOG) | `services/orderService.ts` |
+| BUG-09 product writes | Corrected | `services/productService.ts` |
+| BUG-10 stock adjustments | Corrected | `services/inventoryService.ts` |
+| BUG-11 customer delete | Corrected (anonymise) | `routes/customers.ts` |
+| BUG-12 user delete | Corrected | migration 0002 |
+| BUG-13 analytics | Corrected; per-currency reporting UI is Stage 7 | `services/analyticsService.ts` |
+| BUG-14 settings stubs | Corrected | `services/settingsService.ts`; backup/cache answer 501 |
+| BUG-17 tests / lint | Corrected | Jest, Vitest, ESLint, CI |
+| BUG-19 missing assets | Corrected | references to missing images removed |
+| BUG-21 role gating | Corrected | router `meta.role`, navigation filtered |
+| BUG-22 status machine | Corrected | `orderService.TRANSITIONS`, `order_status_history` |
+| BUG-23 variants | Open — documented as not supported (D8) | — |
+| BUG-24 upload paths | Corrected | `lib/uploads.ts` |
+| BUG-25 money formatting | Corrected | `admin-dashboard/src/utils/format.ts` |
+| DB-01 migrations | Corrected | `db/migrate.ts`, `db/migrations/` |
+| DB-02 money width | Open — Stage 7 | — |
+| DB-03 customer totals | Corrected (computed from orders) | `routes/customers.ts` |
+| DB-04 indexes/constraints | Corrected | migration 0002 |
+| DB-05 locale defaults | Partly corrected: currency/tax from settings; column defaults remain until Stage 7 | — |
+| DB-06 pool | Corrected | `config/database.ts` |
+| PERF-01 inventory pagination | Corrected | `routes/inventory.ts` |
+| PERF-02/03 query shape, search indexes | Partly corrected (sub-queries, indexes); trigram search is Stage 3 | — |
+| PERF-04 SQL logging | Corrected | — |
+| PERF-05 rate limit / proxy | Corrected | `TRUST_PROXY`, `RATE_LIMIT_MAX` |
+| PERF-06 bundle | Corrected | vendor/vuetify/chart chunks |
+| REPO-01..04 hygiene | Corrected | `.gitignore`, untracked `node_modules`, `dist`, `.env` |
+| REPO-05 deployment | Open — Stage 5 | — |
+| REPO-06 README | Partly corrected (setup and login sections); full rewrite Stage 9 | — |
+| REPO-07 branding / licence | Open — owner decision D1; Hongfa branding removed from the UI | — |
+| REPO-08 unused deps | Corrected | — |
+| REPO-09 CI | Corrected | `.github/workflows/ci.yml` |
+
+Two defects were found during Stage 2 verification and fixed with regression tests: the customer list failed without a search term, and a global CSS rule in the original `style.css` blurred the whole page whenever a tooltip or menu existed.
