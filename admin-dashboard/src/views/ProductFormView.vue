@@ -1,9 +1,9 @@
 <template>
   <div>
     <PageHeader
-      :title="isEditing ? 'Edit product' : 'Add product'"
-      :subtitle="isEditing ? 'Update the product details, price and stock settings.' : 'Create a product in your catalogue.'"
-      :back="{ to: '/products', label: 'Products' }"
+      :title="isEditing ? t('productForm.editTitle') : t('productForm.addTitle')"
+      :subtitle="isEditing ? t('productForm.editSubtitle') : t('productForm.addSubtitle')"
+      :back="{ to: '/products', label: t('productForm.back') }"
     />
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
@@ -12,52 +12,52 @@
       <v-row>
         <v-col cols="12" lg="8">
           <v-card class="dashboard-card pa-3 mb-6">
-            <v-card-title class="pb-4"><h2 class="skz-card-title">Product information</h2></v-card-title>
+            <v-card-title class="pb-4"><h2 class="skz-card-title">{{ t('productForm.information') }}</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.name" label="Product name *" :rules="[required, maxLen(255)]" :disabled="busy" />
+                  <v-text-field v-model="form.name" :label="t('productForm.name')" :rules="[required, maxLen(255)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.sku" label="SKU *" :rules="[required, maxLen(100)]" :disabled="busy" />
+                  <v-text-field v-model="form.sku" :label="t('productForm.sku')" :rules="[required, maxLen(100)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-select v-model="form.categoryIds" :items="categories" item-title="name" item-value="id" label="Categories" multiple chips closable-chips :disabled="busy" />
+                  <v-select v-model="form.categoryIds" :items="categories" item-title="name" item-value="id" :label="t('productForm.categories')" multiple chips closable-chips :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.price" :step="step" :label="`Price (${currency}) *`" type="number" min="0" :rules="[required, nonNegative, fitsCurrency]" :disabled="busy" />
+                  <v-text-field v-model="form.price" :step="step" :label="t('productForm.price', { currency })" type="number" min="0" :rules="[required, nonNegative, fitsCurrency]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.comparePrice" :step="step" :label="`Compare-at price (${currency})`" type="number" min="0" :rules="[optionalNonNegative, fitsCurrency]" :disabled="busy" />
+                  <v-text-field v-model="form.comparePrice" :step="step" :label="t('productForm.comparePrice', { currency })" type="number" min="0" :rules="[optionalNonNegative, fitsCurrency]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.costPrice" :step="step" :label="`Cost price (${currency})`" type="number" min="0" :rules="[optionalNonNegative, fitsCurrency]" hint="Used for margin and stock value; not shown to customers" persistent-hint :disabled="busy" />
+                  <v-text-field v-model="form.costPrice" :step="step" :label="t('productForm.costPrice', { currency })" type="number" min="0" :rules="[optionalNonNegative, fitsCurrency]" :hint="t('productForm.costHint')" persistent-hint :disabled="busy" />
                 </v-col>
                 <v-col cols="12">
-                  <v-textarea v-model="form.shortDescription" label="Short description" rows="2" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
+                  <v-textarea v-model="form.shortDescription" :label="t('productForm.shortDescription')" rows="2" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12">
-                  <v-textarea v-model="form.description" label="Description" rows="5" :disabled="busy" />
+                  <v-textarea v-model="form.description" :label="t('productForm.description')" rows="5" :disabled="busy" />
                 </v-col>
               </v-row>
             </v-card-text>
           </v-card>
 
           <v-card class="dashboard-card pa-3">
-            <v-card-title class="pb-4"><h2 class="skz-card-title">Additional information</h2></v-card-title>
+            <v-card-title class="pb-4"><h2 class="skz-card-title">{{ t('productForm.additional') }}</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.weight" label="Weight (kg)" type="number" step="0.001" min="0" :rules="[optionalNonNegative]" :disabled="busy" />
+                  <v-text-field v-model="form.weight" :label="t('productForm.weight')" type="number" step="0.001" min="0" :rules="[optionalNonNegative]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-combobox v-model="form.tags" label="Tags" multiple chips closable-chips hint="Press Enter after each tag" :disabled="busy" />
+                  <v-combobox v-model="form.tags" :label="t('productForm.tags')" multiple chips closable-chips :hint="t('productForm.tagsHint')" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.seoTitle" label="SEO title" counter="255" :rules="[maxLen(255)]" :disabled="busy" />
+                  <v-text-field v-model="form.seoTitle" :label="t('productForm.seoTitle')" counter="255" :rules="[maxLen(255)]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.seoDescription" label="SEO description" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
+                  <v-text-field v-model="form.seoDescription" :label="t('productForm.seoDescription')" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
                 </v-col>
               </v-row>
             </v-card-text>
@@ -66,42 +66,42 @@
 
         <v-col cols="12" lg="4">
           <v-card class="dashboard-card pa-3 mb-6">
-            <v-card-title class="pb-4"><h2 class="skz-card-title">Stock and status</h2></v-card-title>
+            <v-card-title class="pb-4"><h2 class="skz-card-title">{{ t('productForm.stockStatus') }}</h2></v-card-title>
             <v-card-text>
               <v-text-field
                 v-model="form.stockQuantity"
-                :label="isEditing ? 'Stock quantity' : 'Opening stock'"
+                :label="isEditing ? t('productForm.stockQuantity') : t('productForm.openingStock')"
                 type="number"
                 min="0"
                 step="1"
                 :rules="[wholeNonNegative]"
-                :hint="isEditing ? 'A change here is recorded in the inventory history. Use Inventory for adjustments with a reason.' : 'Recorded as the first stock entry'"
+                :hint="isEditing ? t('productForm.stockHintEdit') : t('productForm.stockHintNew')"
                 persistent-hint
                 :disabled="busy"
                 class="mb-4"
               />
-              <v-text-field v-model="form.lowStockThreshold" label="Low-stock alert at" type="number" min="0" step="1" :rules="[wholeNonNegative]" :disabled="busy" class="mb-2" />
-              <v-switch v-model="form.isActive" color="success" label="Active (available for orders)" hide-details :disabled="busy" />
-              <v-switch v-model="form.isFeatured" color="primary" label="Featured" hide-details :disabled="busy" />
+              <v-text-field v-model="form.lowStockThreshold" :label="t('productForm.lowStock')" type="number" min="0" step="1" :rules="[wholeNonNegative]" :disabled="busy" class="mb-2" />
+              <v-switch v-model="form.isActive" color="success" :label="t('productForm.active')" hide-details :disabled="busy" />
+              <v-switch v-model="form.isFeatured" color="primary" :label="t('productForm.featured')" hide-details :disabled="busy" />
             </v-card-text>
           </v-card>
 
           <v-card class="dashboard-card pa-3 mb-6">
-            <v-card-title class="pb-4"><h2 class="skz-card-title">Images</h2></v-card-title>
+            <v-card-title class="pb-4"><h2 class="skz-card-title">{{ t('productForm.images') }}</h2></v-card-title>
             <v-card-text>
               <div v-if="existingImages.length" class="d-flex flex-wrap ga-2 mb-4">
-                <v-badge v-for="img in existingImages" :key="img.id" :model-value="img.isPrimary" content="Main" color="primary" location="top start">
+                <v-badge v-for="img in existingImages" :key="img.id" :model-value="img.isPrimary" :content="t('productForm.main')" color="primary" location="top start">
                   <v-img :src="img.url" width="72" height="72" cover class="rounded" />
                 </v-badge>
               </div>
               <v-file-input
                 v-model="newImages"
-                label="Add images"
+                :label="t('productForm.addImages')"
                 accept="image/jpeg,image/png,image/gif,image/webp"
                 multiple
                 show-size
                 prepend-icon="mdi-camera"
-                hint="JPEG, PNG, GIF or WebP. Uploaded when you save."
+                :hint="t('productForm.imagesHint')"
                 persistent-hint
                 :disabled="busy"
               />
@@ -109,9 +109,9 @@
           </v-card>
 
           <v-btn type="submit" color="primary" size="large" block :loading="busy" :disabled="!valid">
-            {{ isEditing ? 'Save changes' : 'Create product' }}
+            {{ isEditing ? t('common.saveChanges') : t('productForm.create') }}
           </v-btn>
-          <v-btn variant="text" block class="mt-2" to="/products" :disabled="busy">Cancel</v-btn>
+          <v-btn variant="text" block class="mt-2" to="/products" :disabled="busy">{{ t('common.cancel') }}</v-btn>
         </v-col>
       </v-row>
     </v-form>
@@ -122,6 +122,9 @@
 import { priceStep } from '@/utils/regions'
 import { categoryTree } from '@/utils/categories'
 import PageHeader from '@/components/PageHeader.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -143,7 +146,7 @@ const fitsCurrency = (v: string | number) => {
   if (v === '' || v === null || v === undefined) return true
   const d = business.settings?.currencyDecimals ?? 2
   const scaled = Number(v) * 10 ** d
-  return Math.abs(scaled - Math.round(scaled)) < 1e-6 || (d === 0 ? `${currency.value} amounts are whole numbers` : `At most ${d} decimal places`)
+  return Math.abs(scaled - Math.round(scaled)) < 1e-6 || (d === 0 ? t('validation.wholeCurrency', { currency: currency.value }) : t('validation.decimals', { n: d }))
 }
 
 const valid = ref(false)
@@ -173,11 +176,11 @@ const form = reactive({
   seoDescription: '',
 })
 
-const required = (v: unknown) => (v !== '' && v !== null && v !== undefined) || 'Required'
-const maxLen = (n: number) => (v: string) => !v || v.length <= n || `At most ${n} characters`
-const nonNegative = (v: unknown) => (v !== '' && Number(v) >= 0) || 'Must be 0 or more'
-const optionalNonNegative = (v: unknown) => v === '' || v === null || Number(v) >= 0 || 'Must be 0 or more'
-const wholeNonNegative = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) >= 0) || 'Whole number, 0 or more'
+const required = (v: unknown) => (v !== '' && v !== null && v !== undefined) || t('validation.required')
+const maxLen = (n: number) => (v: string) => !v || v.length <= n || t('validation.max', { n })
+const nonNegative = (v: unknown) => (v !== '' && Number(v) >= 0) || t('validation.nonNegative')
+const optionalNonNegative = (v: unknown) => v === '' || v === null || Number(v) >= 0 || t('validation.nonNegative')
+const wholeNonNegative = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) >= 0) || t('validation.wholeNumber')
 
 const numOrNull = (v: string | number) => (v === '' || v === null ? null : Number(v))
 const textOrNull = (v: string) => (v.trim() ? v.trim() : null)
@@ -244,14 +247,14 @@ async function save() {
       try {
         await api.upload(`/products/${id}/images`, fd)
       } catch (e) {
-        toast.warning(`Product saved, but the images were not uploaded: ${errorMessage(e)}`)
+        toast.warning(t('productForm.imagesFailed', { error: errorMessage(e) }))
         return router.push(`/products/${id}/edit`)
       }
     }
-    toast.success(isEditing.value ? 'Product updated' : 'Product created')
+    toast.success(isEditing.value ? t('productForm.updated') : t('productForm.created'))
     router.push('/products')
   } catch (e) {
-    toast.error(errorMessage(e, 'Could not save the product'))
+    toast.error(errorMessage(e, t('productForm.saveFailed')))
   } finally {
     busy.value = false
   }
@@ -265,7 +268,7 @@ onMounted(async () => {
     categories.value = categoryTree(await api.get<ProductCategory[]>('/categories'), {}).map((r) => ({ ...r.category, name: `${'— '.repeat(r.depth)}${r.category.name}` }))
     await load()
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load the product')
+    loadError.value = errorMessage(e, t('productForm.loadFailed'))
   } finally {
     busy.value = false
   }

@@ -1,7 +1,7 @@
 <template>
   <div>
-    <PageHeader title="Settings" subtitle="Store configuration. Changes apply to every user.">
-      <v-btn color="primary" prepend-icon="mdi-content-save" :loading="isSaving" :disabled="!settings || !formValid" @click="save">Save changes</v-btn>
+    <PageHeader :title="t('settings.title')" :subtitle="t('settings.subtitle')">
+      <v-btn color="primary" prepend-icon="mdi-content-save" :loading="isSaving" :disabled="!settings || !formValid" @click="save">{{ t('common.saveChanges') }}</v-btn>
     </PageHeader>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
@@ -22,7 +22,7 @@
                 rounded="lg"
                 class="settings-nav-item"
                 :prepend-icon="section.icon"
-                :title="section.title"
+                :title="t(`settings.nav.${section.key}`)"
                 @click="active = section.key"
               />
             </v-list>
@@ -34,121 +34,120 @@
         <v-form v-model="formValid">
           <v-card v-show="active === 'general'" class="dashboard-card pa-3">
             <v-card-title>
-              <h2 class="skz-card-title">Store</h2>
-              <p class="skz-card-subtitle">Shown in the dashboard, and to AI agents connected to the store.</p>
+              <h2 class="skz-card-title">{{ t('settings.store.title') }}</h2>
+              <p class="skz-card-subtitle">{{ t('settings.store.subtitle') }}</p>
             </v-card-title>
             <v-card-text>
               <v-row>
-                <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteName" label="Store name *" :rules="[required, max(100)]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteName" :label="t('settings.store.name')" :rules="[required, max(100)]" /></v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="settings.general.legalName" label="Legal name" hint="Registered company name, if different" persistent-hint :rules="[max(200)]" />
+                  <v-text-field v-model="settings.general.legalName" :label="t('settings.store.legalName')" :hint="t('settings.store.legalNameHint')" persistent-hint :rules="[max(200)]" />
                 </v-col>
-                <v-col cols="12" md="6"><v-text-field v-model="settings.general.contactEmail" label="Contact e-mail" type="email" :rules="[optionalEmail]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.contactEmail" :label="t('settings.store.contactEmail')" type="email" :rules="[optionalEmail]" /></v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="settings.general.contactPhone" label="Contact phone" placeholder="+237 6 99 00 00 00" :rules="[optionalPhone]" />
+                  <v-text-field v-model="settings.general.contactPhone" :label="t('settings.store.contactPhone')" placeholder="+237 6 99 00 00 00" :rules="[optionalPhone]" />
                 </v-col>
-                <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteUrl" label="Store website" placeholder="https://www.example.com" :rules="[optionalUrl]" /></v-col>
-                <v-col cols="12"><v-textarea v-model="settings.general.siteDescription" label="Description" rows="2" auto-grow counter="500" :rules="[max(500)]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteUrl" :label="t('settings.store.website')" placeholder="https://www.example.com" :rules="[optionalUrl]" /></v-col>
+                <v-col cols="12"><v-textarea v-model="settings.general.siteDescription" :label="t('settings.store.description')" rows="2" auto-grow counter="500" :rules="[max(500)]" /></v-col>
               </v-row>
-              <h3 class="skz-subheading">Address</h3>
+              <h3 class="skz-subheading">{{ t('settings.store.address') }}</h3>
               <v-row>
-                <v-col cols="12" md="6"><v-text-field v-model="settings.general.address.line1" label="Address line 1" :rules="[max(200)]" /></v-col>
-                <v-col cols="12" md="6"><v-text-field v-model="settings.general.address.line2" label="Address line 2" :rules="[max(200)]" /></v-col>
-                <v-col cols="12" md="4"><v-text-field v-model="settings.general.address.city" label="City" :rules="[max(100)]" /></v-col>
-                <v-col cols="12" md="4"><v-text-field v-model="settings.general.address.region" label="Region / state" :rules="[max(100)]" /></v-col>
-                <v-col cols="12" md="4"><v-text-field v-model="settings.general.address.postalCode" label="Postal code" :rules="[max(20)]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.address.line1" :label="t('settings.store.address1')" :rules="[max(200)]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.address.line2" :label="t('settings.store.address2')" :rules="[max(200)]" /></v-col>
+                <v-col cols="12" md="4"><v-text-field v-model="settings.general.address.city" :label="t('settings.store.city')" :rules="[max(100)]" /></v-col>
+                <v-col cols="12" md="4"><v-text-field v-model="settings.general.address.region" :label="t('settings.store.region')" :rules="[max(100)]" /></v-col>
+                <v-col cols="12" md="4"><v-text-field v-model="settings.general.address.postalCode" :label="t('settings.store.postalCode')" :rules="[max(20)]" /></v-col>
                 <v-col cols="12" md="6">
-                  <v-autocomplete v-model="settings.general.country" :items="countries" item-title="title" item-value="value" label="Country" clearable @click:clear="settings!.general.country = ''" />
+                  <v-autocomplete v-model="settings.general.country" :items="countries" item-title="title" item-value="value" :label="t('settings.store.country')" clearable @click:clear="settings!.general.country = ''" />
                 </v-col>
               </v-row>
             </v-card-text>
           </v-card>
 
           <v-card v-show="active === 'store'" class="dashboard-card pa-3">
-            <v-card-title><h2 class="skz-card-title">Currency, time zone and language</h2></v-card-title>
+            <v-card-title><h2 class="skz-card-title">{{ t('settings.region.title') }}</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="5">
-                  <v-autocomplete v-model="settings.general.currency" :items="currencies" item-title="title" item-value="value" label="Store currency *" :rules="[required]" />
+                  <v-autocomplete v-model="settings.general.currency" :items="currencies" item-title="title" item-value="value" :label="t('settings.region.currency')" :rules="[required]" />
                 </v-col>
                 <v-col cols="12" md="4">
-                  <v-autocomplete v-model="settings.general.timezone" :items="timezones" label="Time zone *" hint="Used for dates and daily figures" persistent-hint />
+                  <v-autocomplete v-model="settings.general.timezone" :items="timezones" :label="t('settings.region.timezone')" :hint="t('settings.region.timezoneHint')" persistent-hint />
                 </v-col>
                 <v-col cols="12" md="3">
-                  <v-select v-model="settings.general.language" :items="languages" label="Default language" />
+                  <v-select v-model="settings.general.language" :items="languages" :label="t('settings.region.language')" />
                 </v-col>
               </v-row>
               <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
-                {{ settings.general.currency }} amounts have {{ decimalsText(settings.general.currency) }}. Example: {{ business.money(1234567.891, settings.general.currency) }}.
+                {{ decimalsText(settings.general.currency) }}
               </p>
               <v-alert v-if="currencyChanged" type="warning" variant="tonal" density="compact" class="mt-4">
-                Changing the currency does not convert anything. Existing orders keep their own currency, and product prices keep their numbers
-                but are read as {{ settings.general.currency }} from now on. Check your prices after saving.
+                {{ t('settings.region.currencyWarning', { currency: settings.general.currency }) }}
               </v-alert>
             </v-card-text>
           </v-card>
 
           <v-card v-show="active === 'tax'" class="dashboard-card pa-3">
             <v-card-title>
-              <h2 class="skz-card-title">Tax</h2>
-              <p class="skz-card-subtitle">How tax is calculated on orders created in the dashboard. Check the rules that apply to your business with an accountant.</p>
+              <h2 class="skz-card-title">{{ t('settings.tax.title') }}</h2>
+              <p class="skz-card-subtitle">{{ t('settings.tax.subtitle') }}</p>
             </v-card-title>
             <v-card-text>
               <v-radio-group v-model="settings.tax.mode" class="mb-2" hide-details>
                 <v-radio value="none">
-                  <template #label><span><strong>No tax</strong>. Orders are charged the product prices only.</span></template>
+                  <template #label><span><strong>{{ t('settings.tax.none') }}</strong>. {{ t('settings.tax.noneText') }}</span></template>
                 </v-radio>
                 <v-radio value="exclusive">
-                  <template #label><span><strong>Prices exclude tax</strong>. Tax is added to the order total.</span></template>
+                  <template #label><span><strong>{{ t('settings.tax.exclusive') }}</strong>. {{ t('settings.tax.exclusiveText') }}</span></template>
                 </v-radio>
                 <v-radio value="inclusive">
-                  <template #label><span><strong>Prices include tax</strong>. The tax part is shown; the total does not change.</span></template>
+                  <template #label><span><strong>{{ t('settings.tax.inclusive') }}</strong>. {{ t('settings.tax.inclusiveText') }}</span></template>
                 </v-radio>
               </v-radio-group>
 
               <template v-if="settings.tax.mode !== 'none' || settings.tax.rates.length">
-                <v-text-field v-model="settings.tax.label" label="Tax name on orders *" placeholder="VAT, TVA, Sales tax" :rules="[required, max(30)]" class="mt-4" style="max-width: 320px" />
-                <h3 class="skz-subheading">Rates</h3>
+                <v-text-field v-model="settings.tax.label" :label="t('settings.tax.label')" :placeholder="t('settings.tax.labelPlaceholder')" :rules="[required, max(30)]" class="mt-4" style="max-width: 320px" />
+                <h3 class="skz-subheading">{{ t('settings.tax.rates') }}</h3>
                 <v-table density="comfortable" class="skz-rates mb-2">
                   <thead>
                     <tr>
-                      <th>Name</th>
-                      <th style="width: 160px">Rate (%)</th>
-                      <th style="width: 110px">Default</th>
+                      <th>{{ t('settings.tax.rateName') }}</th>
+                      <th style="width: 160px">{{ t('settings.tax.rate') }}</th>
+                      <th style="width: 110px">{{ t('settings.tax.default') }}</th>
                       <th style="width: 56px"></th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr v-for="(r, i) in settings.tax.rates" :key="i">
-                      <td><v-text-field v-model="r.name" density="compact" hide-details="auto" :rules="[required, max(50)]" aria-label="Rate name" /></td>
+                      <td><v-text-field v-model="r.name" density="compact" hide-details="auto" :rules="[required, max(50)]" :aria-label="t('settings.tax.rateNameAria')" /></td>
                       <td>
-                        <v-text-field v-model.number="r.rate" type="number" min="0" max="100" step="0.001" density="compact" hide-details="auto" :rules="[percent]" aria-label="Rate in percent" />
+                        <v-text-field v-model.number="r.rate" type="number" min="0" max="100" step="0.001" density="compact" hide-details="auto" :rules="[percent]" :aria-label="t('settings.tax.rateAria')" />
                       </td>
-                      <td><v-radio-group v-model="defaultRate" hide-details density="compact"><v-radio :value="i" aria-label="Default rate" /></v-radio-group></td>
-                      <td><v-btn icon variant="text" size="small" aria-label="Remove rate" @click="removeRate(i)"><v-icon size="18">mdi-delete-outline</v-icon></v-btn></td>
+                      <td><v-radio-group v-model="defaultRate" hide-details density="compact"><v-radio :value="i" :aria-label="t('settings.tax.defaultAria')" /></v-radio-group></td>
+                      <td><v-btn icon variant="text" size="small" :aria-label="t('settings.tax.removeAria')" @click="removeRate(i)"><v-icon size="18">mdi-delete-outline</v-icon></v-btn></td>
                     </tr>
                     <tr v-if="!settings.tax.rates.length">
-                      <td colspan="4" class="text-medium-emphasis">No rates yet.</td>
+                      <td colspan="4" class="text-medium-emphasis">{{ t('settings.tax.noRates') }}</td>
                     </tr>
                   </tbody>
                 </v-table>
-                <v-btn variant="text" prepend-icon="mdi-plus" @click="addRate">Add a rate</v-btn>
-                <p class="text-body-2 text-medium-emphasis mt-2 mb-0">New orders use the default rate. Orders already created keep the rate they were created with.</p>
+                <v-btn variant="text" prepend-icon="mdi-plus" @click="addRate">{{ t('settings.tax.addRate') }}</v-btn>
+                <p class="text-body-2 text-medium-emphasis mt-2 mb-0">{{ t('settings.tax.defaultNote') }}</p>
               </template>
               <v-alert v-if="taxExample" type="info" variant="tonal" density="compact" class="mt-4">{{ taxExample }}</v-alert>
             </v-card-text>
           </v-card>
 
           <v-card v-show="active === 'inventory'" class="dashboard-card pa-3">
-            <v-card-title><h2 class="skz-card-title">Inventory</h2></v-card-title>
+            <v-card-title><h2 class="skz-card-title">{{ t('settings.inventory.title') }}</h2></v-card-title>
             <v-card-text>
               <v-text-field
                 v-model.number="settings.inventory.defaultLowStockThreshold"
-                label="Default low-stock alert"
+                :label="t('settings.inventory.threshold')"
                 type="number"
                 min="0"
                 step="1"
-                hint="Suggested for new products; each product can override it"
+                :hint="t('settings.inventory.thresholdHint')"
                 persistent-hint
                 style="max-width: 320px"
               />
@@ -156,48 +155,48 @@
           </v-card>
 
           <v-card v-show="active === 'notifications'" class="dashboard-card pa-3">
-            <v-card-title><h2 class="skz-card-title">Notifications</h2></v-card-title>
+            <v-card-title><h2 class="skz-card-title">{{ t('settings.notifications.title') }}</h2></v-card-title>
             <v-card-text>
-              <p class="text-body-2 mb-4">In-dashboard notifications for signed-in staff. E-mail notifications are not available in this version.</p>
-              <v-switch v-model="settings.notifications.orderNotifications" color="primary" label="New and updated orders" hide-details />
-              <v-switch v-model="settings.notifications.lowStockAlerts" color="primary" label="Low-stock alerts" hide-details />
+              <p class="text-body-2 mb-4">{{ t('settings.notifications.text') }}</p>
+              <v-switch v-model="settings.notifications.orderNotifications" color="primary" :label="t('settings.notifications.orders')" hide-details />
+              <v-switch v-model="settings.notifications.lowStockAlerts" color="primary" :label="t('settings.notifications.lowStock')" hide-details />
             </v-card-text>
           </v-card>
 
           <v-card v-show="active === 'security'" class="dashboard-card pa-3">
-            <v-card-title><h2 class="skz-card-title">Security</h2></v-card-title>
+            <v-card-title><h2 class="skz-card-title">{{ t('settings.security.title') }}</h2></v-card-title>
             <v-card-text>
-              <p class="text-body-2 mb-4">These rules are enforced by the server and set in its configuration file, not here.</p>
+              <p class="text-body-2 mb-4">{{ t('settings.security.text') }}</p>
               <v-list density="compact">
-                <v-list-item prepend-icon="mdi-form-textbox-password" title="Passwords" subtitle="At least 12 characters, common passwords refused, hashed with bcrypt" />
-                <v-list-item prepend-icon="mdi-timer-sand" title="Sessions" subtitle="Expire after the period set in JWT_EXPIRES_IN; ended on sign-out and on password change" />
-                <v-list-item prepend-icon="mdi-shield-lock" title="Sign-in protection" subtitle="Repeated failed attempts are rate-limited per account and per address (LOGIN_RATE_LIMIT_MAX)" />
-                <v-list-item prepend-icon="mdi-file-document-outline" title="Audit log" subtitle="Sign-ins, user, product, order, stock and settings changes are recorded" />
+                <v-list-item prepend-icon="mdi-form-textbox-password" :title="t('settings.security.passwords')" :subtitle="t('settings.security.passwordsText')" />
+                <v-list-item prepend-icon="mdi-timer-sand" :title="t('settings.security.sessions')" :subtitle="t('settings.security.sessionsText')" />
+                <v-list-item prepend-icon="mdi-shield-lock" :title="t('settings.security.signIn')" :subtitle="t('settings.security.signInText')" />
+                <v-list-item prepend-icon="mdi-file-document-outline" :title="t('settings.security.audit')" :subtitle="t('settings.security.auditText')" />
               </v-list>
             </v-card-text>
           </v-card>
 
           <v-card v-show="active === 'system'" class="dashboard-card pa-3">
-            <v-card-title><h2 class="skz-card-title">System</h2></v-card-title>
+            <v-card-title><h2 class="skz-card-title">{{ t('settings.system.title') }}</h2></v-card-title>
             <v-card-text>
               <v-row>
                 <v-col cols="12" md="6">
                   <v-list density="compact">
-                    <v-list-item title="Application version" :subtitle="system?.version" />
+                    <v-list-item :title="t('settings.system.version')" :subtitle="system?.version" />
                     <v-list-item title="Node.js" :subtitle="system?.nodeVersion" />
-                    <v-list-item title="Uptime" :subtitle="system ? `${Math.round(system.uptimeSeconds / 3600)} h` : ''" />
-                    <v-list-item title="Database size" :subtitle="database?.database.size" />
+                    <v-list-item :title="t('settings.system.uptime')" :subtitle="system ? `${Math.round(system.uptimeSeconds / 3600)} h` : ''" />
+                    <v-list-item :title="t('settings.system.dbSize')" :subtitle="database?.database.size" />
                   </v-list>
                 </v-col>
                 <v-col cols="12" md="6">
-                  <h3 class="text-subtitle-2 font-weight-bold mb-2">Database migrations</h3>
+                  <h3 class="text-subtitle-2 font-weight-bold mb-2">{{ t('settings.system.migrations') }}</h3>
                   <div v-for="m in system?.migrations ?? []" :key="m.version" class="text-body-2">
                     {{ m.name }} <span class="text-medium-emphasis">· {{ business.date(m.applied_at) }}</span>
                   </div>
                 </v-col>
               </v-row>
               <v-alert type="info" variant="tonal" density="compact" class="mt-4">
-                Backups are made on the server with <code>scripts/backup.sh</code>, not from the dashboard.
+                <i18n-t keypath="settings.system.backups" tag="span"><template #script><code>scripts/backup.sh</code></template></i18n-t>
               </v-alert>
             </v-card-text>
           </v-card>
@@ -215,7 +214,11 @@ import { api, ApiError, errorMessage } from '@/api/client'
 import { useBusinessStore } from '@/stores/business'
 import type { StoreSettings } from '@/api/types'
 import { countryOptions, currencyDecimals, currencyOptions, timeZones } from '@/utils/regions'
-import { LOCALE } from '@/utils/format'
+import { getLocale } from '@/utils/format'
+import { useI18n } from 'vue-i18n'
+import { LANGUAGES } from '@/i18n'
+
+const { t } = useI18n()
 
 type Settings = StoreSettings
 
@@ -223,13 +226,13 @@ const toast = useToast()
 const business = useBusinessStore()
 
 const sections = [
-  { key: 'general', title: 'Store', icon: 'mdi-store' },
-  { key: 'store', title: 'Currency & region', icon: 'mdi-earth' },
-  { key: 'tax', title: 'Tax', icon: 'mdi-percent-outline' },
-  { key: 'inventory', title: 'Inventory', icon: 'mdi-warehouse' },
-  { key: 'notifications', title: 'Notifications', icon: 'mdi-bell' },
-  { key: 'security', title: 'Security', icon: 'mdi-shield-check' },
-  { key: 'system', title: 'System', icon: 'mdi-server' },
+  { key: 'general', icon: 'mdi-store' },
+  { key: 'store', icon: 'mdi-earth' },
+  { key: 'tax', icon: 'mdi-percent-outline' },
+  { key: 'inventory', icon: 'mdi-warehouse' },
+  { key: 'notifications', icon: 'mdi-bell' },
+  { key: 'security', icon: 'mdi-shield-check' },
+  { key: 'system', icon: 'mdi-server' },
 ]
 const active = ref('general')
 const settings = ref<Settings | null>(null)
@@ -240,18 +243,16 @@ const formValid = ref(true)
 const loadError = ref('')
 const fieldErrors = ref<{ field: string; message: string }[]>([])
 
-const currencies = currencyOptions(LOCALE)
-const countries = countryOptions(LOCALE)
+const currencies = computed(() => currencyOptions(getLocale()))
+const countries = computed(() => countryOptions(getLocale()))
 const timezones = timeZones()
-const languages = [
-  { title: 'English', value: 'en' },
-  { title: 'Français', value: 'fr' },
-]
+const languages = LANGUAGES.map((l) => ({ title: l.label, value: l.code }))
 const savedCurrency = ref('')
 const currencyChanged = computed(() => !!settings.value && !!savedCurrency.value && settings.value.general.currency !== savedCurrency.value)
 const decimalsText = (code: string) => {
   const d = currencyDecimals(code)
-  return d === 0 ? 'no decimals' : `${d} decimal places`
+  const example = business.money(1234567.891, code)
+  return d === 0 ? t('settings.region.exampleWhole', { currency: code, example }) : t('settings.region.exampleDecimals', { currency: code, n: d, example })
 }
 
 // The default rate is edited as one radio group across the rows.
@@ -279,21 +280,22 @@ const taxExample = computed(() => {
   const cur = s.general.currency
   const d = currencyDecimals(cur)
   const round = (n: number) => Math.round(n * 10 ** d) / 10 ** d
-  if (s.tax.mode === 'none' || !rate) return `Example: a ${business.money(price, cur)} order is charged ${business.money(price, cur)}.`
+  const p = business.money(price, cur)
+  if (s.tax.mode === 'none' || !rate) return t('settings.tax.exampleNone', { price: p })
   if (s.tax.mode === 'exclusive') {
     const tax = round((price * rate) / 100)
-    return `Example: a ${business.money(price, cur)} order gets ${business.money(tax, cur)} ${s.tax.label} added, for ${business.money(price + tax, cur)}.`
+    return t('settings.tax.exampleExclusive', { price: p, tax: business.money(tax, cur), label: s.tax.label, total: business.money(price + tax, cur) })
   }
   const tax = round(price - price / (1 + rate / 100))
-  return `Example: a ${business.money(price, cur)} order includes ${business.money(tax, cur)} ${s.tax.label}; the customer pays ${business.money(price, cur)}.`
+  return t('settings.tax.exampleInclusive', { price: p, tax: business.money(tax, cur), label: s.tax.label })
 })
 
-const required = (v: string) => !!v?.trim() || 'Required'
-const max = (n: number) => (v: string) => !v || v.length <= n || `At most ${n} characters`
-const optionalEmail = (v: string) => !v || /.+@.+\..+/.test(v) || 'Enter a valid e-mail'
-const optionalUrl = (v: string) => !v || /^https?:\/\/.+/.test(v) || 'Start with https://'
-const optionalPhone = (v: string) => !v || /^[+0-9 ()./-]{6,40}$/.test(v) || 'Digits, spaces and + ( ) . / - only'
-const percent = (v: number) => (typeof v === 'number' && v >= 0 && v <= 100) || '0 to 100'
+const required = (v: string) => !!v?.trim() || t('validation.required')
+const max = (n: number) => (v: string) => !v || v.length <= n || t('validation.max', { n })
+const optionalEmail = (v: string) => !v || /.+@.+\..+/.test(v) || t('validation.email')
+const optionalUrl = (v: string) => !v || /^https?:\/\/.+/.test(v) || t('validation.url')
+const optionalPhone = (v: string) => !v || /^[+0-9 ()./-]{6,40}$/.test(v) || t('validation.phone')
+const percent = (v: number) => (typeof v === 'number' && v >= 0 && v <= 100) || t('validation.percent')
 
 async function load() {
   try {
@@ -303,7 +305,7 @@ async function load() {
     system.value = sys
     database.value = db
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load settings')
+    loadError.value = errorMessage(e, t('settings.loadFailed'))
   }
 }
 
@@ -316,10 +318,10 @@ async function save() {
     settings.value = res.data
     savedCurrency.value = res.data.general.currency
     await business.load(true)
-    toast.success('Settings saved')
+    toast.success(t('settings.saved'))
   } catch (e) {
     if (e instanceof ApiError && Array.isArray(e.details)) fieldErrors.value = e.details as any
-    toast.error(errorMessage(e, 'Could not save settings'))
+    toast.error(errorMessage(e, t('settings.saveFailed')))
   } finally {
     isSaving.value = false
   }

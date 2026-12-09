@@ -35,6 +35,31 @@
 
 ## 1.3.0 — Stages 5 and 7: self-hosting, business configuration (unreleased)
 
+### Dashboard in English and French (Stage 7b)
+- **Every screen is translated:** sign-in, navigation, dashboard, orders, products, categories,
+  stock, customers, analytics, AI integration, users, settings, password change, notifications,
+  CSV column headers and the browser tab title. Vuetify's own texts (table paging, "no data") follow
+  the same language.
+- **Choosing the language:**
+  - a language menu in the account menu and on the sign-in page, remembered in the browser;
+  - otherwise the store's default language from Settings;
+  - before sign-in, French when the browser prefers it.
+- **Numbers, money and dates** are formatted for the language and the store's country, for example
+  "1 500 FCFA" and "9 déc. 2026" for French in Cameroon.
+- **Server messages:** the API keeps answering in English. The dashboard shows its own translation of
+  the messages a user meets in normal use: wrong password, password rules one by one, order status
+  steps, stock shortages, duplicate SKU or e-mail, category rules and similar. Any other error is
+  shown by its error code's translation. Operation summaries on the AI integration page stay in
+  English, which the page says.
+- **Type-checked translations:** the French file must have exactly the English keys, so a missing
+  translation fails the build. Tests check placeholders, that every message renders in both
+  languages, and the translation of statuses, errors and AI activity.
+
+### Changed
+- On a key rotation, the replacement-key dialog shows when the old key stops working as a local date
+  instead of a raw timestamp.
+- The password field's show/hide button on the sign-in page has its own label for screen readers.
+
 ### Business configuration (Stage 7a)
 - **Store settings:** legal name, contact phone, postal address and country (ISO 3166-1, names in
   the user's language) next to the store name, e-mail and website.

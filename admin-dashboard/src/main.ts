@@ -1,4 +1,4 @@
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createWebHistory } from 'vue-router'
 import Toast from 'vue-toastification'
@@ -6,11 +6,9 @@ import 'vue-toastification/dist/index.css'
 
 // Vuetify
 import 'vuetify/styles'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
-import { aliases, mdi } from 'vuetify/iconsets/mdi'
 import '@mdi/font/css/materialdesignicons.css'
+import { vuetify } from './plugins/vuetify'
+import { i18n, applyLocale, initialLocale } from './i18n'
 
 import App from './App.vue'
 import routes from './router'
@@ -36,62 +34,21 @@ router.beforeEach((to) => {
   return true
 })
 
-router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · ${BRAND.company} ${BRAND.product}` : `${BRAND.company} ${BRAND.product}`
-})
-
-const vuetify = createVuetify({
-  components,
-  directives,
-  icons: {
-    defaultSet: 'mdi',
-    aliases,
-    sets: {
-      mdi,
-    },
-  },
-  theme: {
-    defaultTheme: 'light',
-    themes: {
-      light: {
-        colors: {
-          // SCHEMACKOZO brand (see src/brand.ts). Primary is the action blue: the brand electric
-          // blue darkened to keep 4.5:1 contrast for white button text.
-          primary: '#0066B8',
-          secondary: BRAND.colors.deepBlue,
-          accent: BRAND.colors.electricBlue,
-          'brand-blue': BRAND.colors.electricBlue,
-          'brand-deep': BRAND.colors.deepBlue,
-          'brand-red': BRAND.colors.red,
-          error: BRAND.colors.red,
-          info: '#0077C8',
-          success: '#1C8A5A',
-          warning: '#B26A00',
-          background: '#F6F8FB',
-          surface: '#FFFFFF',
-          'surface-variant': '#EEF1F6',
-          'on-surface-variant': '#545B66',
-        },
-      },
-    },
-  },
-  defaults: {
-    VBtn: { variant: 'flat', rounded: 'lg', class: 'skz-btn' },
-    VCard: { rounded: 'lg', elevation: 0, border: true },
-    VTextField: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
-    VTextarea: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
-    VSelect: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
-    VAutocomplete: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
-    VChip: { rounded: 'md' },
-    VDialog: { maxWidth: 640 },
-  },
-})
+function setTitle(titleKey: unknown) {
+  const title = titleKey ? i18n.global.t(titleKey as string) : ''
+  document.title = title ? `${title} · ${BRAND.company} ${BRAND.product}` : `${BRAND.company} ${BRAND.product}`
+}
+router.afterEach((to) => setTitle(to.meta.titleKey))
+// The tab title follows a language change too (menu choice, or the store default once loaded).
+watch(i18n.global.locale, () => setTitle(router.currentRoute.value.meta.titleKey))
 
 const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
 app.use(vuetify)
+app.use(i18n)
+applyLocale(initialLocale())
 app.use(Toast, {
   position: 'top-right',
   timeout: 5000,

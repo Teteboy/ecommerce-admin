@@ -8,23 +8,23 @@
       </v-card-title>
       <v-card-text class="px-6">
         <v-alert type="warning" variant="tonal" density="compact" class="mb-4">
-          Copy this key now. It is shown only once: the server keeps a fingerprint of it, not the key itself.
+          {{ t('ai.secret.warning') }}
         </v-alert>
 
-        <CodeBlock :code="secret.key" label="API key" class="mb-3" />
+        <CodeBlock :code="secret.key" :label="t('ai.secret.keyLabel')" class="mb-3" />
         <p v-if="message" class="text-body-2 mb-4">{{ message }}</p>
 
-        <p class="text-body-2 mb-2">Give the agent these two values as secrets or environment variables:</p>
-        <CodeBlock :code="env" label="environment variables" class="mb-3" />
+        <p class="text-body-2 mb-2">{{ t('ai.secret.giveAgent') }}</p>
+        <CodeBlock :code="env" :label="t('ai.guide.envLabel')" class="mb-3" />
         <p class="text-caption text-medium-emphasis mb-4">
-          Never paste the key into a chat, a prompt or a shared document. Anyone who has it can act on your store within its permissions.
+          {{ t('ai.secret.never') }}
         </p>
 
-        <v-checkbox v-model="stored" color="primary" hide-details label="I have stored the key somewhere safe" />
+        <v-checkbox v-model="stored" color="primary" hide-details :label="t('ai.secret.stored')" />
       </v-card-text>
       <v-card-actions class="px-6 pb-5">
         <v-spacer />
-        <v-btn color="primary" :disabled="!stored" @click="close">Done</v-btn>
+        <v-btn color="primary" :disabled="!stored" @click="close">{{ t('common.done') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -33,6 +33,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import CodeBlock from './CodeBlock.vue'
+import { useI18n } from 'vue-i18n'
 import { API_KEY_VAR, API_URL_VAR, type ApiKeyRecord } from '@/utils/aiIntegration'
 
 const props = defineProps<{
@@ -43,13 +44,14 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ close: [] }>()
 
+const { t } = useI18n()
 const stored = ref(false)
 watch(
   () => props.secret,
   () => (stored.value = false),
 )
 
-const title = computed(() => props.title ?? 'Your new API key')
+const title = computed(() => props.title ?? t('ai.secret.newTitle'))
 // The key itself appears here so the administrator can copy both lines at once; it is never stored.
 const env = computed(() => `${API_URL_VAR}=${props.baseUrl}\n${API_KEY_VAR}=${props.secret?.key ?? ''}`)
 

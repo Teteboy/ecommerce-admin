@@ -1,15 +1,15 @@
 <template>
   <div>
-    <PageHeader title="Users" subtitle="Staff accounts and their roles">
-      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add user</v-btn>
+    <PageHeader :title="t('users.title')" :subtitle="t('users.subtitle')">
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">{{ t('users.add') }}</v-btn>
     </PageHeader>
 
     <v-row class="mb-2">
       <v-col cols="12" md="6">
-        <v-text-field v-model="search" label="Search name or e-mail" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
+        <v-text-field v-model="search" :label="t('users.search')" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
       </v-col>
-      <v-col cols="6" md="3"><v-select v-model="role" :items="roleOptions" label="Role" clearable @update:model-value="reload" /></v-col>
-      <v-col cols="6" md="3"><v-select v-model="status" :items="statusOptions" label="Status" clearable @update:model-value="reload" /></v-col>
+      <v-col cols="6" md="3"><v-select v-model="role" :items="roleOptions" :label="t('users.role')" clearable @update:model-value="reload" /></v-col>
+      <v-col cols="6" md="3"><v-select v-model="status" :items="statusOptions" :label="t('users.status')" clearable @update:model-value="reload" /></v-col>
     </v-row>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
@@ -30,7 +30,7 @@
           <template #item.name="{ item }">
             <div class="font-weight-medium">
               {{ fullName(item.first_name, item.last_name) }}
-              <v-chip v-if="item.id === authStore.user?.id" size="x-small" class="ml-1">You</v-chip>
+              <v-chip v-if="item.id === authStore.user?.id" size="x-small" class="ml-1">{{ t('users.you') }}</v-chip>
             </div>
             <div class="text-caption text-medium-emphasis">{{ item.email }}</div>
           </template>
@@ -38,21 +38,21 @@
             <v-chip :color="ROLE_COLORS[item.role]" size="small" variant="flat">{{ humanize(item.role) }}</v-chip>
           </template>
           <template #item.is_active="{ item }">
-            <v-chip :color="item.is_active ? 'success' : 'grey'" size="small" variant="flat">{{ item.is_active ? 'Active' : 'Inactive' }}</v-chip>
-            <v-chip v-if="item.must_change_password" size="small" variant="tonal" color="warning" class="ml-1">Password change pending</v-chip>
+            <v-chip :color="item.is_active ? 'success' : 'grey'" size="small" variant="flat">{{ item.is_active ? t('common.active') : t('common.inactive') }}</v-chip>
+            <v-chip v-if="item.must_change_password" size="small" variant="tonal" color="warning" class="ml-1">{{ t('users.passwordPending') }}</v-chip>
           </template>
-          <template #item.last_login="{ item }">{{ item.last_login ? business.date(item.last_login, true) : 'Never' }}</template>
+          <template #item.last_login="{ item }">{{ item.last_login ? business.date(item.last_login, true) : t('users.never') }}</template>
           <template #item.actions="{ item }">
             <v-menu v-if="canManage(item)">
               <template #activator="{ props }">
-                <v-btn icon size="small" variant="text" v-bind="props" aria-label="User actions"><v-icon>mdi-dots-vertical</v-icon></v-btn>
+                <v-btn icon size="small" variant="text" v-bind="props" :aria-label="t('users.actions')"><v-icon>mdi-dots-vertical</v-icon></v-btn>
               </template>
               <v-list density="compact">
-                <v-list-item prepend-icon="mdi-pencil" title="Edit" @click="openEdit(item)" />
-                <v-list-item prepend-icon="mdi-lock-reset" title="Reset password" @click="openReset(item)" />
-                <v-list-item :prepend-icon="item.is_active ? 'mdi-account-off' : 'mdi-account-check'" :title="item.is_active ? 'Deactivate' : 'Activate'" @click="toggleActive(item)" />
+                <v-list-item prepend-icon="mdi-pencil" :title="t('users.edit')" @click="openEdit(item)" />
+                <v-list-item prepend-icon="mdi-lock-reset" :title="t('users.resetPassword')" @click="openReset(item)" />
+                <v-list-item :prepend-icon="item.is_active ? 'mdi-account-off' : 'mdi-account-check'" :title="item.is_active ? t('users.deactivate') : t('users.activate')" @click="toggleActive(item)" />
                 <v-divider />
-                <v-list-item prepend-icon="mdi-delete" base-color="error" title="Delete" @click="askDelete(item)" />
+                <v-list-item prepend-icon="mdi-delete" base-color="error" :title="t('users.delete')" @click="askDelete(item)" />
               </v-list>
             </v-menu>
           </template>
@@ -62,23 +62,23 @@
 
     <v-dialog v-model="userDialog" max-width="600">
       <v-card>
-        <v-card-title class="text-h6">{{ editing ? 'Edit user' : 'Add user' }}</v-card-title>
+        <v-card-title class="text-h6">{{ editing ? t('users.editTitle') : t('users.add') }}</v-card-title>
         <v-card-text>
           <v-form v-model="formValid">
             <v-row>
-              <v-col cols="6"><v-text-field v-model="form.firstName" label="First name *" :rules="[required]" /></v-col>
-              <v-col cols="6"><v-text-field v-model="form.lastName" label="Last name *" :rules="[required]" /></v-col>
+              <v-col cols="6"><v-text-field v-model="form.firstName" :label="t('users.firstName')" :rules="[required]" /></v-col>
+              <v-col cols="6"><v-text-field v-model="form.lastName" :label="t('users.lastName')" :rules="[required]" /></v-col>
             </v-row>
-            <v-text-field v-model="form.email" label="E-mail *" type="email" :rules="[(v: string) => /.+@.+\..+/.test(v) || 'Enter a valid e-mail']" />
-            <v-select v-model="form.role" :items="assignableRoles" label="Role *" :disabled="editing?.id === authStore.user?.id" :hint="roleHint" persistent-hint />
+            <v-text-field v-model="form.email" :label="t('users.email')" type="email" :rules="[(v: string) => /.+@.+\..+/.test(v) || t('validation.email')]" />
+            <v-select v-model="form.role" :items="assignableRoles" :label="t('users.roleLabel')" :disabled="editing?.id === authStore.user?.id" :hint="roleHint" persistent-hint />
             <v-text-field
               v-if="!editing"
               v-model="form.password"
-              label="Initial password *"
+              :label="t('users.initialPassword')"
               type="password"
               autocomplete="new-password"
-              :rules="[(v: string) => v.length >= 12 || 'At least 12 characters']"
-              hint="Share it securely. The user can change it after signing in."
+              :rules="[(v: string) => v.length >= 12 || t('password.min')]"
+              :hint="t('users.initialPasswordHint')"
               persistent-hint
               class="mt-4"
             />
@@ -86,35 +86,35 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="userDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :disabled="!formValid" :loading="saving" @click="saveUser">Save</v-btn>
+          <v-btn variant="text" @click="userDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!formValid" :loading="saving" @click="saveUser">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="resetDialog" max-width="460">
       <v-card>
-        <v-card-title class="text-h6">Reset password · {{ target?.email }}</v-card-title>
+        <v-card-title class="text-h6">{{ t('users.resetTitle', { email: target?.email ?? '' }) }}</v-card-title>
         <v-card-text>
-          <p class="text-body-2 mb-4">The user is signed out everywhere and must choose a new password at the next sign-in.</p>
-          <v-text-field v-model="resetPassword" label="Temporary password" type="password" autocomplete="new-password" :rules="[(v: string) => v.length >= 12 || 'At least 12 characters']" />
+          <p class="text-body-2 mb-4">{{ t('users.resetText') }}</p>
+          <v-text-field v-model="resetPassword" :label="t('users.temporaryPassword')" type="password" autocomplete="new-password" :rules="[(v: string) => v.length >= 12 || t('password.min')]" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="resetDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :disabled="resetPassword.length < 12" :loading="saving" @click="confirmReset">Reset</v-btn>
+          <v-btn variant="text" @click="resetDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="resetPassword.length < 12" :loading="saving" @click="confirmReset">{{ t('users.reset') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="deleteDialog" max-width="420">
       <v-card>
-        <v-card-title class="text-h6">Delete user</v-card-title>
-        <v-card-text>Delete {{ target?.email }}? Their history (orders, stock changes) is kept without their name. Consider deactivating instead.</v-card-text>
+        <v-card-title class="text-h6">{{ t('users.deleteTitle') }}</v-card-title>
+        <v-card-text>{{ t('users.deleteText', { email: target?.email ?? '' }) }}</v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="deleteDialog = false">Cancel</v-btn>
-          <v-btn color="error" variant="text" :loading="saving" @click="confirmDelete">Delete</v-btn>
+          <v-btn variant="text" @click="deleteDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="error" variant="text" :loading="saving" @click="confirmDelete">{{ t('common.delete') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -123,6 +123,9 @@
 
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
@@ -149,25 +152,25 @@ const isLoading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
 
-const roleOptions = (['super_admin', 'admin', 'manager'] as Role[]).map((r) => ({ title: humanize(r), value: r }))
-const statusOptions = [
-  { title: 'Active', value: 'active' },
-  { title: 'Inactive', value: 'inactive' },
-]
-const headers = [
-  { title: 'User', key: 'name', sortable: false },
-  { title: 'Role', key: 'role', sortable: false },
-  { title: 'Status', key: 'is_active', sortable: false },
-  { title: 'Last sign-in', key: 'last_login', sortable: false },
+const roleOptions = computed(() => (['super_admin', 'admin', 'manager'] as Role[]).map((r) => ({ title: humanize(r), value: r })))
+const statusOptions = computed(() => [
+  { title: t('common.active'), value: 'active' },
+  { title: t('common.inactive'), value: 'inactive' },
+])
+const headers = computed(() => [
+  { title: t('table.user'), key: 'name', sortable: false },
+  { title: t('table.role'), key: 'role', sortable: false },
+  { title: t('table.status'), key: 'is_active', sortable: false },
+  { title: t('table.lastSignIn'), key: 'last_login', sortable: false },
   { title: '', key: 'actions', sortable: false, width: '56px' },
-]
+])
 
 /** Mirrors the backend rule: super admins manage everyone; others only lower roles. Never yourself here. */
 const myRole = computed(() => authStore.user?.role ?? 'manager')
 const canManage = (u: AdminUser) => u.id !== authStore.user?.id && (myRole.value === 'super_admin' || RANK[myRole.value] > RANK[u.role])
-const assignableRoles = computed(() => roleOptions.filter((r) => myRole.value === 'super_admin' || RANK[myRole.value] > RANK[r.value]))
+const assignableRoles = computed(() => roleOptions.value.filter((r) => myRole.value === 'super_admin' || RANK[myRole.value] > RANK[r.value]))
 const roleHint = computed(() =>
-  myRole.value === 'super_admin' ? 'Managers run daily operations; admins also manage users and settings.' : 'You can assign roles below your own.',
+  myRole.value === 'super_admin' ? t('users.hintSuper') : t('users.hintOther'),
 )
 
 async function load() {
@@ -184,7 +187,7 @@ async function load() {
     users.value = data.users
     total.value = data.pagination.total
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load users')
+    loadError.value = errorMessage(e, t('users.loadFailed'))
   } finally {
     isLoading.value = false
   }
@@ -199,7 +202,7 @@ function debouncedReload() {
   timer = setTimeout(reload, 300)
 }
 
-const required = (v: string) => !!v?.trim() || 'Required'
+const required = (v: string) => !!v?.trim() || t('validation.required')
 const userDialog = ref(false)
 const formValid = ref(false)
 const editing = ref<AdminUser | null>(null)
@@ -230,7 +233,7 @@ async function saveUser() {
       await api.post('/users', { first_name: form.firstName.trim(), last_name: form.lastName.trim(), email: form.email.trim(), role: form.role, password: form.password })
     }
     form.password = ''
-    toast.success('User saved')
+    toast.success(t('users.saved'))
     userDialog.value = false
     await load()
   } catch (e) {
@@ -243,7 +246,7 @@ async function saveUser() {
 async function toggleActive(u: AdminUser) {
   try {
     await api.put(`/users/${u.id}`, { isActive: !u.is_active })
-    toast.success(u.is_active ? 'User deactivated and signed out' : 'User activated')
+    toast.success(u.is_active ? t('users.deactivated') : t('users.activated'))
     await load()
   } catch (e) {
     toast.error(errorMessage(e))
@@ -264,7 +267,7 @@ async function confirmReset() {
   try {
     await api.post(`/users/${target.value.id}/reset-password`, { newPassword: resetPassword.value })
     resetPassword.value = ''
-    toast.success('Password reset')
+    toast.success(t('users.passwordReset'))
     resetDialog.value = false
     await load()
   } catch (e) {
@@ -284,7 +287,7 @@ async function confirmDelete() {
   saving.value = true
   try {
     await api.delete(`/users/${target.value.id}`)
-    toast.success('User deleted')
+    toast.success(t('users.deleted'))
     deleteDialog.value = false
     await load()
   } catch (e) {

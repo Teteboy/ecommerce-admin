@@ -444,4 +444,46 @@ Verification:
 - migration 0004 run on a development database that already had a 19.25 % rate: it became the
   default rate with prices excluding tax, as designed.
 
-Next: Stage 7b — dashboard translation (vue-i18n, English and French).
+Was next: Stage 7b — dashboard translation (vue-i18n, English and French).
+
+### Stage 7b — dashboard translation, completed on branch `stage-7b/i18n` (2026-12-10)
+
+Implemented from §7: `vue-i18n` with English and French complete (the plan asked for French keys
+scaffolded only), translated server errors on the client, and locale-aware formatting.
+
+Decisions:
+
+- **vue-i18n 11.** Version 10 is affected by advisories GHSA-83rm-6c8r-g728, GHSA-786j-gfwp-vhm5 and
+  GHSA-9qc3-h48f-7h96, which the CI dependency audit refuses. The dashboard never renders translated
+  HTML (`v-html`), so it was not exposed, but it uses the fixed release.
+- **French is complete, not scaffolded.** The main market is francophone Central and West Africa, so
+  a half-translated dashboard would not be sellable there.
+- **Translations live in typed TypeScript files** (`src/i18n/locales/en.ts`, `fr.ts`). `fr` is typed
+  as the shape of `en`, so a missing or extra key fails `vue-tsc`, and therefore the build and CI.
+- **The API stays English.** Agents and logs need one stable language, and the error codes were
+  already stable. The dashboard translates in two steps: first known messages, matched by pattern
+  with their values (`src/i18n/serverMessages.ts`), then the error code. If the server's wording
+  changes, the pattern stops matching and the code's translation is shown, so nothing breaks.
+- **Which language wins:** the user's own choice, saved in the browser, then the store default, then
+  the browser's language before sign-in. A per-user language saved on the server would need a schema
+  change. It is left for a later version.
+- **The AI integration helpers stay framework-free.** They take a translator function, so their unit
+  tests still run without Vue.
+- **Not translated:** API operation summaries and field descriptions on the AI integration page,
+  which come from the API registry and are English for agents. The page says so in French.
+
+Verification:
+
+- dashboard: 43 Vitest tests (11 new in `src/i18n/i18n.spec.ts`), `vue-tsc`, ESLint and the build;
+- 2 deliberate regressions caught: a French placeholder renamed, and the AI translator unregistered;
+- a browser test in French covering:
+  - the sign-in error and the show-password label;
+  - all 13 routes scanned for English leftovers, none found;
+  - tab titles;
+  - tax and currency texts in settings;
+  - the AI key dialog, guide and operations;
+  - Vuetify's table footer;
+  - switching back to English, remembered after reload;
+  - no console errors besides the deliberate failed sign-in.
+
+Next: Stage 8 — commercial packaging.

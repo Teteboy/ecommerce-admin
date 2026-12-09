@@ -1,18 +1,18 @@
 <template>
   <div>
-    <PageHeader title="Customers" subtitle="Customer records and purchase history">
-      <v-btn color="primary" prepend-icon="mdi-plus" @click="openEdit(null)">Add customer</v-btn>
+    <PageHeader :title="t('customers.title')" :subtitle="t('customers.subtitle')">
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openEdit(null)">{{ t('customers.add') }}</v-btn>
     </PageHeader>
 
     <v-row class="mb-2">
-      <v-col cols="12" sm="4"><StatTile label="Customers" :value="formatNumber(stats.total)" /></v-col>
-      <v-col cols="12" sm="4"><StatTile label="New in the last 30 days" :value="formatNumber(stats.new_last_30_days)" :tone="stats.new_last_30_days ? 'ok' : 'neutral'" /></v-col>
-      <v-col cols="12" sm="4"><StatTile label="Accept marketing" :value="formatNumber(stats.accepts_marketing)" /></v-col>
+      <v-col cols="12" sm="4"><StatTile :label="t('customers.total')" :value="formatNumber(stats.total)" /></v-col>
+      <v-col cols="12" sm="4"><StatTile :label="t('customers.new30')" :value="formatNumber(stats.new_last_30_days)" :tone="stats.new_last_30_days ? 'ok' : 'neutral'" /></v-col>
+      <v-col cols="12" sm="4"><StatTile :label="t('customers.marketing')" :value="formatNumber(stats.accepts_marketing)" /></v-col>
     </v-row>
 
     <v-row class="mb-2">
       <v-col cols="12" md="6">
-        <v-text-field v-model="search" label="Search name, e-mail or company" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
+        <v-text-field v-model="search" :label="t('customers.search')" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
       </v-col>
     </v-row>
 
@@ -38,18 +38,18 @@
           <template #item.total_spent="{ item }">
             <span class="font-weight-medium">{{ business.money(item.total_spent, currency) }}</span>
           </template>
-          <template #item.last_order_date="{ item }">{{ item.last_order_date ? business.date(item.last_order_date) : 'Never' }}</template>
+          <template #item.last_order_date="{ item }">{{ item.last_order_date ? business.date(item.last_order_date) : t('customers.never') }}</template>
           <template #item.created_at="{ item }">{{ business.date(item.created_at) }}</template>
           <template #item.actions="{ item }">
             <v-menu>
               <template #activator="{ props }">
-                <v-btn icon size="small" variant="text" v-bind="props" aria-label="Customer actions"><v-icon>mdi-dots-vertical</v-icon></v-btn>
+                <v-btn icon size="small" variant="text" v-bind="props" :aria-label="t('customers.actions')"><v-icon>mdi-dots-vertical</v-icon></v-btn>
               </template>
               <v-list density="compact">
-                <v-list-item prepend-icon="mdi-history" title="Purchase history" @click="openHistory(item)" />
-                <v-list-item prepend-icon="mdi-pencil" title="Edit" @click="openEdit(item)" />
+                <v-list-item prepend-icon="mdi-history" :title="t('customers.history')" @click="openHistory(item)" />
+                <v-list-item prepend-icon="mdi-pencil" :title="t('customers.edit')" @click="openEdit(item)" />
                 <v-divider />
-                <v-list-item prepend-icon="mdi-delete" base-color="error" title="Delete" @click="askDelete(item)" />
+                <v-list-item prepend-icon="mdi-delete" base-color="error" :title="t('customers.delete')" @click="askDelete(item)" />
               </v-list>
             </v-menu>
           </template>
@@ -59,30 +59,30 @@
 
     <v-dialog v-model="editDialog" max-width="560">
       <v-card>
-        <v-card-title class="text-h6">{{ editing ? 'Edit customer' : 'Add customer' }}</v-card-title>
+        <v-card-title class="text-h6">{{ editing ? t('customers.editTitle') : t('customers.add') }}</v-card-title>
         <v-card-text>
           <v-form v-model="editValid">
-            <v-text-field v-model="editForm.email" label="E-mail *" type="email" :rules="[(v: string) => /.+@.+\..+/.test(v) || 'Enter a valid e-mail']" />
+            <v-text-field v-model="editForm.email" :label="t('customers.email')" type="email" :rules="[(v: string) => /.+@.+\..+/.test(v) || t('validation.email')]" />
             <v-row>
-              <v-col cols="6"><v-text-field v-model="editForm.firstName" label="First name" /></v-col>
-              <v-col cols="6"><v-text-field v-model="editForm.lastName" label="Last name" /></v-col>
+              <v-col cols="6"><v-text-field v-model="editForm.firstName" :label="t('customers.firstName')" /></v-col>
+              <v-col cols="6"><v-text-field v-model="editForm.lastName" :label="t('customers.lastName')" /></v-col>
             </v-row>
-            <v-text-field v-model="editForm.phone" label="Phone" />
-            <v-text-field v-model="editForm.company" label="Company" />
-            <v-switch v-model="editForm.acceptsMarketing" color="primary" label="Accepts marketing" hide-details />
+            <v-text-field v-model="editForm.phone" :label="t('customers.phone')" />
+            <v-text-field v-model="editForm.company" :label="t('customers.company')" />
+            <v-switch v-model="editForm.acceptsMarketing" color="primary" :label="t('customers.acceptsMarketing')" hide-details />
           </v-form>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="editDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :disabled="!editValid" :loading="saving" @click="saveCustomer">Save</v-btn>
+          <v-btn variant="text" @click="editDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!editValid" :loading="saving" @click="saveCustomer">{{ t('common.save') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="historyDialog" max-width="760">
       <v-card>
-        <v-card-title class="text-h6">Orders of {{ historyFor ? fullName(historyFor.first_name, historyFor.last_name, historyFor.email) : '' }}</v-card-title>
+        <v-card-title class="text-h6">{{ t('customers.ordersOf', { name: historyFor ? fullName(historyFor.first_name, historyFor.last_name, historyFor.email) : '' }) }}</v-card-title>
         <v-card-text>
           <v-data-table :headers="historyHeaders" :items="history" :loading="historyLoading" density="compact" :items-per-page="10">
             <template #item.order_number="{ item }"><router-link :to="`/orders/${item.id}`">{{ item.order_number }}</router-link></template>
@@ -91,20 +91,20 @@
             <template #item.created_at="{ item }">{{ business.date(item.created_at) }}</template>
           </v-data-table>
         </v-card-text>
-        <v-card-actions><v-spacer /><v-btn variant="text" @click="historyDialog = false">Close</v-btn></v-card-actions>
+        <v-card-actions><v-spacer /><v-btn variant="text" @click="historyDialog = false">{{ t('common.close') }}</v-btn></v-card-actions>
       </v-card>
     </v-dialog>
 
     <v-dialog v-model="deleteDialog" max-width="460">
       <v-card>
-        <v-card-title class="text-h6">Delete customer</v-card-title>
+        <v-card-title class="text-h6">{{ t('customers.deleteTitle') }}</v-card-title>
         <v-card-text>
-          Delete {{ selected?.email }}? A customer who has orders is anonymised instead: their personal data is removed, the orders are kept for your records. This cannot be undone.
+          {{ t('customers.deleteText', { email: selected?.email ?? '' }) }}
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="deleteDialog = false">Cancel</v-btn>
-          <v-btn color="error" variant="text" :loading="saving" @click="confirmDelete">Delete</v-btn>
+          <v-btn variant="text" @click="deleteDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="error" variant="text" :loading="saving" @click="confirmDelete">{{ t('common.delete') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -114,7 +114,10 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue'
 import StatTile from '@/components/StatTile.vue'
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
 import type { Customer, OrderSummary, Pagination } from '@/api/types'
@@ -135,15 +138,15 @@ const isLoading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
 
-const headers = [
-  { title: 'Customer', key: 'name', sortable: false },
-  { title: 'Company', key: 'company', sortable: false },
-  { title: 'Orders', key: 'total_orders', sortable: false },
-  { title: 'Spent (paid)', key: 'total_spent', sortable: false },
-  { title: 'Last order', key: 'last_order_date', sortable: false },
-  { title: 'Since', key: 'created_at', sortable: false },
+const headers = computed(() => [
+  { title: t('table.customer'), key: 'name', sortable: false },
+  { title: t('table.company'), key: 'company', sortable: false },
+  { title: t('table.orders'), key: 'total_orders', sortable: false },
+  { title: t('table.spentPaid'), key: 'total_spent', sortable: false },
+  { title: t('table.lastOrder'), key: 'last_order_date', sortable: false },
+  { title: t('table.since'), key: 'created_at', sortable: false },
   { title: '', key: 'actions', sortable: false, width: '56px' },
-]
+])
 
 async function load() {
   isLoading.value = true
@@ -159,7 +162,7 @@ async function load() {
     currency.value = data.currency
     Object.assign(stats, data.stats)
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load customers')
+    loadError.value = errorMessage(e, t('customers.loadFailed'))
   } finally {
     isLoading.value = false
   }
@@ -206,7 +209,7 @@ async function saveCustomer() {
   try {
     if (editing.value) await api.patch(`/customers/${editing.value.id}`, body)
     else await api.post('/customers', body)
-    toast.success('Customer saved')
+    toast.success(t('customers.saved'))
     editDialog.value = false
     await load()
   } catch (e) {
@@ -221,12 +224,12 @@ const historyDialog = ref(false)
 const historyFor = ref<Customer | null>(null)
 const history = ref<OrderSummary[]>([])
 const historyLoading = ref(false)
-const historyHeaders = [
-  { title: 'Order', key: 'order_number' },
-  { title: 'Status', key: 'status' },
-  { title: 'Total', key: 'total' },
-  { title: 'Date', key: 'created_at' },
-]
+const historyHeaders = computed(() => [
+  { title: t('table.order'), key: 'order_number' },
+  { title: t('table.status'), key: 'status' },
+  { title: t('table.total'), key: 'total' },
+  { title: t('table.date'), key: 'created_at' },
+])
 async function openHistory(c: Customer) {
   historyFor.value = c
   history.value = []
@@ -252,8 +255,8 @@ async function confirmDelete() {
   if (!selected.value) return
   saving.value = true
   try {
-    const res = await api.delete(`/customers/${selected.value.id}`)
-    toast.success(res.message || 'Customer deleted')
+    const res = await api.delete<{ anonymised: boolean }>(`/customers/${selected.value.id}`)
+    toast.success(res.data?.anonymised ? t('customers.anonymised') : t('customers.deleted'))
     deleteDialog.value = false
     await load()
   } catch (e) {

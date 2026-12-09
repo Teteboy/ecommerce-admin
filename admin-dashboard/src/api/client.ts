@@ -87,5 +87,18 @@ function clean(params?: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
 }
 
-export const errorMessage = (e: unknown, fallback = 'Something went wrong') =>
-  e instanceof ApiError ? e.message : e instanceof Error ? e.message || fallback : fallback
+/**
+ * Text to show for an error. The i18n module registers a translator: in English the server's own
+ * message is shown; in other languages well-known server messages and error codes are translated.
+ */
+let errorTranslator: ((e: ApiError) => string | null) | null = null
+export function setErrorTranslator(fn: (e: ApiError) => string | null): void {
+  errorTranslator = fn
+}
+
+export const errorMessage = (e: unknown, fallback?: string) =>
+  e instanceof ApiError
+    ? (errorTranslator?.(e) ?? e.message)
+    : e instanceof Error
+      ? e.message || fallback || 'Something went wrong'
+      : fallback || 'Something went wrong'

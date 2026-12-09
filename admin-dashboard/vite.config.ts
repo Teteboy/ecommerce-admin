@@ -25,9 +25,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          vuetify: ['vuetify'],
+          vuetify: ['vuetify', 'vuetify/components', 'vuetify/directives', 'vuetify/locale'],
           charts: ['chart.js', 'vue-chartjs'],
-          vendor: ['vue', 'vue-router', 'pinia', 'axios', 'socket.io-client'],
+          vendor: ['vue', 'vue-router', 'pinia', 'vue-i18n', 'axios', 'socket.io-client'],
         },
       },
     },
@@ -35,5 +35,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.spec.ts'],
+    // Vuetify ships CSS imports inside its components; inlining lets Vite handle them in tests.
+    server: { deps: { inline: ['vuetify'] } },
   },
 })

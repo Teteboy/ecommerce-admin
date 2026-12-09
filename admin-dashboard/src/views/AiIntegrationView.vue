@@ -1,51 +1,53 @@
 <template>
   <div>
     <PageHeader
-      title="AI integration"
-      subtitle="Let AI agents work on this store through a secure API. Each agent gets its own key with only the permissions it needs, and every change it makes is recorded."
+      :title="t('ai.title')"
+      :subtitle="t('ai.subtitle')"
     >
-      <v-btn variant="outlined" prepend-icon="mdi-download" :disabled="!meta" :loading="downloading" @click="downloadOpenApi">OpenAPI file</v-btn>
-      <v-btn color="primary" prepend-icon="mdi-key-plus" :disabled="!meta" @click="createOpen = true">Create API key</v-btn>
+      <v-btn variant="outlined" prepend-icon="mdi-download" :disabled="!meta" :loading="downloading" @click="downloadOpenApi">{{ t('ai.openApi') }}</v-btn>
+      <v-btn color="primary" prepend-icon="mdi-key-plus" :disabled="!meta" @click="createOpen = true">{{ t('ai.createKey') }}</v-btn>
     </PageHeader>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">
       {{ loadError }}
-      <template #append><v-btn variant="text" @click="load">Try again</v-btn></template>
+      <template #append><v-btn variant="text" @click="load">{{ t('common.retry') }}</v-btn></template>
     </v-alert>
 
     <v-row class="mb-2">
       <v-col cols="12" md="6">
         <section class="skz-endpoint" aria-labelledby="endpoint-title">
           <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-2">
-            <h2 id="endpoint-title" class="skz-card-title">API address</h2>
-            <span class="skz-endpoint__version">Version {{ meta?.apiVersion ?? '…' }}</span>
+            <h2 id="endpoint-title" class="skz-card-title">{{ t('ai.address') }}</h2>
+            <span class="skz-endpoint__version">{{ t('ai.version', { v: meta?.apiVersion ?? '…' }) }}</span>
           </div>
-          <CodeBlock :code="meta?.baseUrl ?? 'Loading…'" label="API address" />
+          <CodeBlock :code="meta?.baseUrl ?? t('common.loading')" :label="t('ai.address')" />
           <p v-if="meta && !meta.baseUrlIsConfigured" class="skz-endpoint__warn">
-            This address was guessed from your browser. Set <span class="skz-code">PUBLIC_API_URL</span> in the server's
-            <span class="skz-code">.env</span> to the public HTTPS address so agents and this page use the right one.
+            <i18n-t keypath="ai.addressGuessed" tag="span">
+              <template #var><span class="skz-code">PUBLIC_API_URL</span></template>
+              <template #file><span class="skz-code">.env</span></template>
+            </i18n-t>
           </p>
-          <p v-else class="skz-endpoint__note">Agents send each request here with their key in the Authorization header.</p>
+          <p v-else class="skz-endpoint__note">{{ t('ai.addressNote') }}</p>
         </section>
       </v-col>
       <v-col cols="6" md="3">
-        <StatTile label="Active keys" :value="meta ? formatNumber(meta.activeKeys) : '…'" :tone="meta?.activeKeys ? 'live' : 'neutral'">
-          {{ meta?.activeKeys ? `${formatNumber(keys.length)} issued in total` : 'No agent can connect yet' }}
+        <StatTile :label="t('ai.activeKeys')" :value="meta ? formatNumber(meta.activeKeys) : '…'" :tone="meta?.activeKeys ? 'live' : 'neutral'">
+          {{ meta?.activeKeys ? t('ai.issuedTotal', { n: formatNumber(keys.length) }) : t('ai.noAgentYet') }}
         </StatTile>
       </v-col>
       <v-col cols="6" md="3">
-        <StatTile label="Last agent request" :value="meta ? relativeTime(meta.lastActivity) : '…'" :tone="recentlyActive ? 'ok' : 'neutral'">
-          {{ meta?.lastActivity ? business.date(meta.lastActivity, true) : 'No key has been used yet' }}
+        <StatTile :label="t('ai.lastRequest')" :value="meta ? relativeTime(meta.lastActivity) : '…'" :tone="recentlyActive ? 'ok' : 'neutral'">
+          {{ meta?.lastActivity ? business.date(meta.lastActivity, true) : t('ai.noKeyUsed') }}
         </StatTile>
       </v-col>
     </v-row>
 
     <v-card class="dashboard-card">
       <v-tabs v-model="tab" color="primary" class="skz-tabs" show-arrows>
-        <v-tab value="keys">Keys</v-tab>
-        <v-tab value="connect">Connect an agent</v-tab>
-        <v-tab value="operations">Operations</v-tab>
-        <v-tab value="activity">Activity</v-tab>
+        <v-tab value="keys">{{ t('ai.tab.keys') }}</v-tab>
+        <v-tab value="connect">{{ t('ai.tab.connect') }}</v-tab>
+        <v-tab value="operations">{{ t('ai.tab.operations') }}</v-tab>
+        <v-tab value="activity">{{ t('ai.tab.activity') }}</v-tab>
       </v-tabs>
       <v-divider />
 
@@ -54,7 +56,7 @@
         <v-window-item value="keys">
           <div class="pa-4 pa-sm-6">
             <div class="d-flex align-center flex-wrap ga-4 mb-2">
-              <v-switch v-model="showInactive" color="primary" hide-details density="compact" label="Show revoked and expired keys" />
+              <v-switch v-model="showInactive" color="primary" hide-details density="compact" :label="t('ai.showInactive')" />
             </div>
             <v-data-table
               :headers="keyHeaders"
@@ -81,40 +83,40 @@
               <template #item.status="{ item }">
                 <v-chip size="small" variant="flat" :color="STATUS_COLOR[item.status]">{{ humanize(item.status) }}</v-chip>
                 <div v-if="item.status === 'active' && item.expiresAt" class="text-caption text-medium-emphasis mt-1">
-                  Expires {{ relativeTime(item.expiresAt) }}
+                  {{ t('ai.expires', { when: relativeTime(item.expiresAt) }) }}
                 </div>
-                <div v-else-if="item.status === 'active'" class="text-caption text-medium-emphasis mt-1">No expiry</div>
+                <div v-else-if="item.status === 'active'" class="text-caption text-medium-emphasis mt-1">{{ t('ai.noExpiry') }}</div>
               </template>
               <template #item.lastUsedAt="{ item }">
                 <div>{{ relativeTime(item.lastUsedAt) }}</div>
-                <div v-if="item.lastUsedIp" class="text-caption text-medium-emphasis">from {{ item.lastUsedIp }}</div>
+                <div v-if="item.lastUsedIp" class="text-caption text-medium-emphasis">{{ t('ai.from', { ip: item.lastUsedIp }) }}</div>
               </template>
               <template #item.allowedIps="{ item }">
                 <span v-if="item.allowedIps?.length" class="skz-code">{{ item.allowedIps.join(', ') }}</span>
-                <span v-else class="text-medium-emphasis">Any address</span>
+                <span v-else class="text-medium-emphasis">{{ t('ai.anyAddress') }}</span>
               </template>
               <template #item.createdAt="{ item }">
                 <div>{{ business.date(item.createdAt) }}</div>
-                <div class="text-caption text-medium-emphasis">{{ item.createdBy?.email ?? 'Removed user' }}</div>
+                <div class="text-caption text-medium-emphasis">{{ item.createdBy?.email ?? t('ai.removedUser') }}</div>
               </template>
               <template #item.actions="{ item }">
                 <v-menu v-if="item.status === 'active'">
                   <template #activator="{ props }">
-                    <v-btn icon variant="text" size="small" v-bind="props" :aria-label="`Actions for ${item.name}`">
+                    <v-btn icon variant="text" size="small" v-bind="props" :aria-label="t('ai.actionsFor', { name: item.name })">
                       <v-icon>mdi-dots-vertical</v-icon>
                     </v-btn>
                   </template>
                   <v-list density="compact">
-                    <v-list-item prepend-icon="mdi-autorenew" title="Rotate" @click="openRotate(item)" />
-                    <v-list-item prepend-icon="mdi-key-remove" title="Revoke" base-color="error" @click="openRevoke(item)" />
+                    <v-list-item prepend-icon="mdi-autorenew" :title="t('ai.rotate')" @click="openRotate(item)" />
+                    <v-list-item prepend-icon="mdi-key-remove" :title="t('ai.revoke')" base-color="error" @click="openRevoke(item)" />
                   </v-list>
                 </v-menu>
               </template>
               <template #no-data>
                 <div class="skz-empty">
-                  <p class="skz-empty__title">{{ keys.length ? 'No active keys' : 'No API keys yet' }}</p>
-                  <p class="skz-empty__text">Create a key for each AI agent that should work on this store.</p>
-                  <v-btn color="primary" :disabled="!meta" @click="createOpen = true">Create API key</v-btn>
+                  <p class="skz-empty__title">{{ keys.length ? t('ai.noActiveKeys') : t('ai.noKeys') }}</p>
+                  <p class="skz-empty__text">{{ t('ai.noKeysText') }}</p>
+                  <v-btn color="primary" :disabled="!meta" @click="createOpen = true">{{ t('ai.createKey') }}</v-btn>
                 </div>
               </template>
             </v-data-table>
@@ -126,40 +128,41 @@
           <div class="pa-4 pa-sm-6 skz-guide">
             <ol class="skz-steps">
               <li>
-                <h3>Create a key for the agent</h3>
-                <p>
-                  Use <strong>Create API key</strong>, name it after the agent, and choose the smallest set of permissions it needs. Set an
-                  expiry date, and an IP allow-list if the agent runs from fixed addresses.
-                </p>
+                <h3>{{ t('ai.guide.step1') }}</h3>
+                <i18n-t keypath="ai.guide.step1Text" tag="p">
+                  <template #button><strong>{{ t('ai.createKey') }}</strong></template>
+                </i18n-t>
               </li>
               <li>
-                <h3>Give the agent two values</h3>
-                <p>Store them as secrets or environment variables in the agent's configuration — never in a prompt or a shared document.</p>
-                <CodeBlock :code="envExample" label="environment variables" />
+                <h3>{{ t('ai.guide.step2') }}</h3>
+                <p>{{ t('ai.guide.step2Text') }}</p>
+                <CodeBlock :code="envExample" :label="t('ai.guide.envLabel')" />
               </li>
               <li>
-                <h3>Test the connection</h3>
-                <p>From the machine where the agent runs. A working key answers with your store's name, currency and the key's permissions.</p>
-                <CodeBlock :code="statusCurl" label="connection test" />
+                <h3>{{ t('ai.guide.step3') }}</h3>
+                <p>{{ t('ai.guide.step3Text') }}</p>
+                <CodeBlock :code="statusCurl" :label="t('ai.guide.testLabel')" />
               </li>
               <li>
-                <h3>Let the agent discover what it may do</h3>
-                <p>
-                  The agent should call <span class="skz-code">GET /capabilities</span> first. It lists every operation and whether this key may
-                  call it. The SCHEMACKOZO E-Commerce Manager AI skill does this automatically and reads the two variables above.
-                </p>
+                <h3>{{ t('ai.guide.step4') }}</h3>
+                <i18n-t keypath="ai.guide.step4Text" tag="p">
+                  <template #endpoint><span class="skz-code">GET /capabilities</span></template>
+                </i18n-t>
               </li>
             </ol>
 
-            <h3 class="skz-guide__subtitle">Rules the API enforces for every agent</h3>
+            <h3 class="skz-guide__subtitle">{{ t('ai.rules.title') }}</h3>
             <ul class="skz-rules">
-              <li>Payment status can never be changed through the API.</li>
-              <li>Orders only move along allowed status steps; cancelling an unshipped order returns its stock.</li>
-              <li>Stock cannot go below zero, and each stock change needs a reason.</li>
-              <li>Creating products and adjusting stock need an Idempotency-Key header, so a retried request never applies twice.</li>
-              <li>Products that appear in orders are archived instead of deleted, and deleting needs explicit confirmation.</li>
-              <li>Cost prices need <span class="skz-code">products:read_cost</span>; phone numbers and addresses need <span class="skz-code">customers:read</span>.</li>
-              <li>Each key is limited to {{ rateLimitText }}; every change and every refused attempt appears under Activity.</li>
+              <li>{{ t('ai.rules.payment') }}</li>
+              <li>{{ t('ai.rules.status') }}</li>
+              <li>{{ t('ai.rules.stock') }}</li>
+              <li>{{ t('ai.rules.idempotency') }}</li>
+              <li>{{ t('ai.rules.archive') }}</li>
+              <i18n-t keypath="ai.rules.sensitive" tag="li">
+                <template #cost><span class="skz-code">products:read_cost</span></template>
+                <template #customers><span class="skz-code">customers:read</span></template>
+              </i18n-t>
+              <li>{{ t('ai.rules.rate', { limit: rateLimitText }) }}</li>
             </ul>
           </div>
         </v-window-item>
@@ -168,13 +171,14 @@
         <v-window-item value="operations">
           <div class="pa-4 pa-sm-6">
             <div class="d-flex flex-wrap align-center ga-4 mb-4">
-              <v-chip-group v-model="opFilter" mandatory selected-class="skz-chip--on" aria-label="Filter operations">
-                <v-chip value="all" variant="outlined">All</v-chip>
+              <v-chip-group v-model="opFilter" mandatory selected-class="skz-chip--on" :aria-label="t('ai.ops.filter')">
+                <v-chip value="all" variant="outlined">{{ t('ai.ops.all') }}</v-chip>
                 <v-chip v-for="r in opResources" :key="r" :value="r" variant="outlined">{{ resourceLabel(r) }}</v-chip>
               </v-chip-group>
               <v-spacer />
-              <span class="text-body-2 text-medium-emphasis">{{ filteredOps.length }} operations</span>
+              <span class="text-body-2 text-medium-emphasis">{{ t('ai.ops.count', { n: filteredOps.length }) }}</span>
             </div>
+            <p v-if="locale !== 'en'" class="text-body-2 text-medium-emphasis mb-4">{{ t('ai.ops.note') }}</p>
             <v-expansion-panels variant="accordion" class="skz-ops">
               <v-expansion-panel v-for="op in filteredOps" :key="op.id" elevation="0">
                 <v-expansion-panel-title>
@@ -185,41 +189,43 @@
                 <v-expansion-panel-text>
                   <p class="mb-3">{{ op.description }}</p>
                   <dl class="skz-facts">
-                    <dt>Permission</dt>
-                    <dd><span class="skz-code">{{ op.scope ?? 'any valid key' }}</span></dd>
+                    <dt>{{ t('ai.ops.permission') }}</dt>
+                    <dd><span class="skz-code">{{ op.scope ?? t('ai.ops.anyKey') }}</span></dd>
                     <dt>Idempotency-Key</dt>
-                    <dd>{{ IDEMPOTENCY_TEXT[op.idempotency] }}</dd>
+                    <dd>{{ t(`ai.idem.${op.idempotency}`) }}</dd>
                     <template v-if="op.confirmation">
-                      <dt>Before calling</dt>
+                      <dt>{{ t('ai.ops.before') }}</dt>
                       <dd>{{ op.confirmation }}</dd>
                     </template>
                   </dl>
                   <v-table v-if="op.fields.length" density="compact" class="skz-fields mb-4">
                     <thead>
                       <tr>
-                        <th>Parameter</th>
-                        <th>In</th>
-                        <th>Type</th>
-                        <th>Description</th>
+                        <th>{{ t('ai.ops.parameter') }}</th>
+                        <th>{{ t('ai.ops.in') }}</th>
+                        <th>{{ t('ai.ops.type') }}</th>
+                        <th>{{ t('ai.ops.description') }}</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr v-for="f in op.fields" :key="`${f.in}-${f.name}`">
-                        <td class="skz-code text-no-wrap">{{ f.name }}<span v-if="f.required" class="text-error" title="Required"> *</span></td>
+                        <td class="skz-code text-no-wrap">{{ f.name }}<span v-if="f.required" class="text-error" :title="t('ai.ops.required')"> *</span></td>
                         <td>{{ f.in }}</td>
                         <td>{{ f.type }}</td>
                         <td>
                           {{ f.description }}
-                          <div v-if="f.enum" class="text-caption text-medium-emphasis">One of: {{ f.enum.join(', ') }}</div>
+                          <div v-if="f.enum" class="text-caption text-medium-emphasis">{{ t('ai.ops.oneOf', { values: f.enum.join(', ') }) }}</div>
                         </td>
                       </tr>
                     </tbody>
                   </v-table>
-                  <p class="text-body-2 font-weight-medium mb-2">Example request</p>
-                  <CodeBlock :code="buildCurl(op)" :label="`${op.summary} example`" />
+                  <p class="text-body-2 font-weight-medium mb-2">{{ t('ai.ops.example') }}</p>
+                  <CodeBlock :code="buildCurl(op)" :label="t('ai.ops.exampleLabel', { summary: op.summary })" />
                   <p class="text-caption text-medium-emphasis mt-2 mb-0">
-                    Answers use the envelope <span class="skz-code">{ "success": true, "data": …, "meta": { "requestId": … } }</span>. Errors carry
-                    <span class="skz-code">error.code</span> and a message to show the user.
+                    <i18n-t keypath="ai.ops.envelope" tag="span">
+                      <template #envelope><span class="skz-code">{{ ENVELOPE }}</span></template>
+                      <template #code><span class="skz-code">error.code</span></template>
+                    </i18n-t>
                   </p>
                 </v-expansion-panel-text>
               </v-expansion-panel>
@@ -231,9 +237,9 @@
         <v-window-item value="activity">
           <div class="pa-4 pa-sm-6">
             <div class="d-flex align-center mb-2">
-              <p class="text-body-2 text-medium-emphasis mb-0">Changes made by agents, refused attempts and key management, newest first.</p>
+              <p class="text-body-2 text-medium-emphasis mb-0">{{ t('ai.activity.intro') }}</p>
               <v-spacer />
-              <v-btn variant="text" prepend-icon="mdi-refresh" :loading="activityLoading" @click="loadActivity">Refresh</v-btn>
+              <v-btn variant="text" prepend-icon="mdi-refresh" :loading="activityLoading" @click="loadActivity">{{ t('common.refresh') }}</v-btn>
             </div>
             <v-data-table :headers="activityHeaders" :items="activity" :loading="activityLoading" :items-per-page="25" class="transparent-table">
               <template #item.occurred_at="{ item }">
@@ -244,23 +250,23 @@
                   <div>{{ item.key_name }}</div>
                   <div class="skz-code text-caption text-medium-emphasis">skz_{{ item.prefix }}_…</div>
                 </div>
-                <span v-else class="text-medium-emphasis">Unknown key</span>
+                <span v-else class="text-medium-emphasis">{{ t('ai.activity.unknownKey') }}</span>
               </template>
               <template #item.event="{ item }">{{ describeAction(item) }}</template>
               <template #item.outcome="{ item }">
                 <v-chip size="small" variant="tonal" :color="item.outcome === 'success' ? 'success' : 'error'">{{ humanize(item.outcome) }}</v-chip>
               </template>
               <template #item.target="{ item }">
-                <router-link v-if="item.target_type === 'order' && item.target_id" :to="`/orders/${item.target_id}`" class="brand-link">Open order</router-link>
+                <router-link v-if="item.target_type === 'order' && item.target_id" :to="`/orders/${item.target_id}`" class="brand-link">{{ t('ai.activity.openOrder') }}</router-link>
                 <router-link v-else-if="item.target_type === 'product' && item.target_id" :to="`/products/${item.target_id}/edit`" class="brand-link">
-                  Open product
+                  {{ t('ai.activity.openProduct') }}
                 </router-link>
                 <span v-else-if="item.details?.sku" class="skz-code">{{ item.details.sku }}</span>
               </template>
               <template #no-data>
                 <div class="skz-empty">
-                  <p class="skz-empty__title">No activity yet</p>
-                  <p class="skz-empty__text">Changes made by agents and key events appear here.</p>
+                  <p class="skz-empty__title">{{ t('ai.activity.empty') }}</p>
+                  <p class="skz-empty__text">{{ t('ai.activity.emptyText') }}</p>
                 </div>
               </template>
             </v-data-table>
@@ -276,19 +282,17 @@
     <v-dialog v-model="rotateOpen" max-width="520" :persistent="busy">
       <v-card v-if="target">
         <v-card-title class="pt-5 px-6">
-          <h2 class="skz-card-title">Rotate “{{ target.name }}”</h2>
-          <p class="skz-card-subtitle">A new key with the same permissions and restrictions replaces this one.</p>
+          <h2 class="skz-card-title">{{ t('ai.rotateDlg.title', { name: target.name }) }}</h2>
+          <p class="skz-card-subtitle">{{ t('ai.rotateDlg.subtitle') }}</p>
         </v-card-title>
         <v-card-text class="px-6">
-          <v-select v-model="graceHours" :items="graceOptions" label="Old key keeps working for" hide-details class="mb-3" />
-          <p class="text-body-2 mb-0">
-            Put the new key in the agent's configuration, test it, then revoke the old one — or let it stop by itself at the end of this period.
-          </p>
+          <v-select v-model="graceHours" :items="graceOptions" :label="t('ai.rotateDlg.grace')" hide-details class="mb-3" />
+          <p class="text-body-2 mb-0">{{ t('ai.rotateDlg.text') }}</p>
         </v-card-text>
         <v-card-actions class="px-6 pb-5">
           <v-spacer />
-          <v-btn variant="text" :disabled="busy" @click="rotateOpen = false">Cancel</v-btn>
-          <v-btn color="primary" :loading="busy" @click="rotate">Rotate key</v-btn>
+          <v-btn variant="text" :disabled="busy" @click="rotateOpen = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" :loading="busy" @click="rotate">{{ t('ai.rotateDlg.submit') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -297,16 +301,16 @@
     <v-dialog v-model="revokeOpen" max-width="520" :persistent="busy">
       <v-card v-if="target">
         <v-card-title class="pt-5 px-6">
-          <h2 class="skz-card-title">Revoke “{{ target.name }}”?</h2>
-          <p class="skz-card-subtitle">Agents using this key are refused immediately. This cannot be undone.</p>
+          <h2 class="skz-card-title">{{ t('ai.revokeDlg.title', { name: target.name }) }}</h2>
+          <p class="skz-card-subtitle">{{ t('ai.revokeDlg.subtitle') }}</p>
         </v-card-title>
         <v-card-text class="px-6">
-          <v-text-field v-model="revokeReason" label="Reason (optional)" counter="200" maxlength="200" hint="Shown in the activity log." persistent-hint />
+          <v-text-field v-model="revokeReason" :label="t('ai.revokeDlg.reason')" counter="200" maxlength="200" :hint="t('ai.revokeDlg.reasonHint')" persistent-hint />
         </v-card-text>
         <v-card-actions class="px-6 pb-5">
           <v-spacer />
-          <v-btn variant="text" :disabled="busy" @click="revokeOpen = false">Cancel</v-btn>
-          <v-btn color="error" :loading="busy" @click="revoke">Revoke key</v-btn>
+          <v-btn variant="text" :disabled="busy" @click="revokeOpen = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="error" :loading="busy" @click="revoke">{{ t('ai.revokeDlg.submit') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -316,6 +320,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
+import { useI18n } from 'vue-i18n'
 import PageHeader from '@/components/PageHeader.vue'
 import StatTile from '@/components/StatTile.vue'
 import CodeBlock from '@/components/ai/CodeBlock.vue'
@@ -339,6 +344,8 @@ import {
 
 const business = useBusinessStore()
 const toast = useToast()
+const { t, locale } = useI18n()
+const ENVELOPE = '{ "success": true, "data": …, "meta": { "requestId": … } }'
 
 const meta = ref<AiMeta | null>(null)
 const keys = ref<ApiKeyRecord[]>([])
@@ -365,31 +372,30 @@ const revokeReason = ref('')
 const busy = ref(false)
 
 const STATUS_COLOR: Record<ApiKeyRecord['status'], string> = { active: 'success', expired: 'grey', revoked: 'error' }
-const IDEMPOTENCY_TEXT = { required: 'Required', optional: 'Recommended', none: 'Not used' } as const
-const graceOptions = [
-  { title: 'No time — stop it now', value: 0 },
-  { title: '1 hour', value: 1 },
-  { title: '24 hours', value: 24 },
-  { title: '3 days', value: 72 },
-  { title: '7 days (longest)', value: 168 },
-]
+const graceOptions = computed(() => [
+  { title: t('ai.grace.now'), value: 0 },
+  { title: t('ai.grace.1h'), value: 1 },
+  { title: t('ai.grace.24h'), value: 24 },
+  { title: t('ai.grace.3d'), value: 72 },
+  { title: t('ai.grace.7d'), value: 168 },
+])
 
-const keyHeaders = [
-  { title: 'Name', key: 'name' },
-  { title: 'Permissions', key: 'scopes', sortable: false },
-  { title: 'Status', key: 'status' },
-  { title: 'Last used', key: 'lastUsedAt' },
-  { title: 'Allowed from', key: 'allowedIps', sortable: false },
-  { title: 'Created', key: 'createdAt' },
+const keyHeaders = computed(() => [
+  { title: t('ai.head.name'), key: 'name' },
+  { title: t('ai.head.permissions'), key: 'scopes', sortable: false },
+  { title: t('ai.head.status'), key: 'status' },
+  { title: t('ai.head.lastUsed'), key: 'lastUsedAt' },
+  { title: t('ai.head.allowedFrom'), key: 'allowedIps', sortable: false },
+  { title: t('ai.head.created'), key: 'createdAt' },
   { title: '', key: 'actions', sortable: false, align: 'end' as const },
-]
-const activityHeaders = [
-  { title: 'When', key: 'occurred_at', sortable: false },
-  { title: 'Key', key: 'key', sortable: false },
-  { title: 'Event', key: 'event', sortable: false },
-  { title: 'Result', key: 'outcome', sortable: false },
+])
+const activityHeaders = computed(() => [
+  { title: t('ai.head.when'), key: 'occurred_at', sortable: false },
+  { title: t('ai.head.key'), key: 'key', sortable: false },
+  { title: t('ai.head.event'), key: 'event', sortable: false },
+  { title: t('ai.head.result'), key: 'outcome', sortable: false },
   { title: '', key: 'target', sortable: false },
-]
+])
 
 const visibleKeys = computed(() => (showInactive.value ? keys.value : keys.value.filter((k) => k.status === 'active')))
 const recentlyActive = computed(() => !!meta.value?.lastActivity && Date.now() - new Date(meta.value.lastActivity).getTime() < 864e5)
@@ -406,7 +412,7 @@ const statusCurl = computed(() => {
   return status ? buildCurl(status) : 'curl "$SCHEMACKOZO_API_URL/status" \\\n  -H "Authorization: Bearer $SCHEMACKOZO_API_KEY"'
 })
 const rateLimitText = computed(() =>
-  meta.value ? `${formatNumber(meta.value.rateLimitPerMinute)} requests per minute` : 'a set number of requests per minute',
+  meta.value ? t('ai.rateLimit', { n: formatNumber(meta.value.rateLimitPerMinute) }) : t('ai.rateLimitUnknown'),
 )
 
 async function load() {
@@ -417,7 +423,7 @@ async function load() {
     meta.value = m
     keys.value = k
   } catch (e) {
-    loadError.value = errorMessage(e, 'The AI integration settings could not be loaded')
+    loadError.value = errorMessage(e, t('ai.toast.loadFailed'))
   } finally {
     loading.value = false
   }
@@ -428,18 +434,18 @@ async function loadActivity() {
   try {
     activity.value = await api.get<ActivityRow[]>('/ai-keys/activity', { limit: 100 })
   } catch (e) {
-    toast.error(errorMessage(e, 'Activity could not be loaded'))
+    toast.error(errorMessage(e, t('ai.toast.activityFailed')))
   } finally {
     activityLoading.value = false
   }
 }
 
-watch(tab, (t) => {
-  if (t === 'activity') loadActivity()
+watch(tab, (value) => {
+  if (value === 'activity') loadActivity()
 })
 
 function onCreated(result: { key: string; apiKey: ApiKeyRecord }) {
-  secretTitle.value = 'Your new API key'
+  secretTitle.value = t('ai.secret.newTitle')
   secretMessage.value = undefined
   secret.value = result
   load()
@@ -460,14 +466,17 @@ async function rotate() {
   if (!target.value) return
   busy.value = true
   try {
-    const res = await api.post<{ key: string; apiKey: ApiKeyRecord }>(`/ai-keys/${target.value.id}/rotate`, { graceHours: graceHours.value })
+    const res = await api.post<{ key: string; apiKey: ApiKeyRecord; previous: ApiKeyRecord }>(`/ai-keys/${target.value.id}/rotate`, {
+      graceHours: graceHours.value,
+    })
     rotateOpen.value = false
-    secretTitle.value = 'Your replacement key'
-    secretMessage.value = res.message
+    secretTitle.value = t('ai.secret.replacementTitle')
+    const until = res.data.previous?.expiresAt
+    secretMessage.value = graceHours.value === 0 || !until ? t('ai.secret.oldRevoked') : t('ai.secret.oldUntil', { date: business.date(until, true) })
     secret.value = res.data
     await load()
   } catch (e) {
-    toast.error(errorMessage(e, 'The key could not be rotated'))
+    toast.error(errorMessage(e, t('ai.toast.rotateFailed')))
   } finally {
     busy.value = false
   }
@@ -478,11 +487,11 @@ async function revoke() {
   busy.value = true
   try {
     await api.post(`/ai-keys/${target.value.id}/revoke`, revokeReason.value.trim() ? { reason: revokeReason.value.trim() } : {})
-    toast.success(`Revoked “${target.value.name}”. Agents using it are refused from now on.`)
+    toast.success(t('ai.toast.revoked', { name: target.value.name }))
     revokeOpen.value = false
     await load()
   } catch (e) {
-    toast.error(errorMessage(e, 'The key could not be revoked'))
+    toast.error(errorMessage(e, t('ai.toast.revokeFailed')))
   } finally {
     busy.value = false
   }
@@ -499,7 +508,7 @@ async function downloadOpenApi() {
     a.click()
     URL.revokeObjectURL(url)
   } catch (e) {
-    toast.error(errorMessage(e, 'The OpenAPI file could not be downloaded'))
+    toast.error(errorMessage(e, t('ai.toast.downloadFailed')))
   } finally {
     downloading.value = false
   }

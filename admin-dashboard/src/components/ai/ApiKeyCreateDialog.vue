@@ -2,8 +2,8 @@
   <v-dialog :model-value="modelValue" max-width="760" scrollable :persistent="saving" @update:model-value="emit('update:modelValue', $event)">
     <v-card>
       <v-card-title class="pt-5 px-6">
-        <h2 class="skz-card-title">Create an API key</h2>
-        <p class="skz-card-subtitle">Give each agent its own key, with only the permissions it needs.</p>
+        <h2 class="skz-card-title">{{ t('ai.create.title') }}</h2>
+        <p class="skz-card-subtitle">{{ t('ai.create.subtitle') }}</p>
       </v-card-title>
 
       <v-card-text class="px-6">
@@ -12,17 +12,17 @@
         <v-form ref="formRef" v-model="valid" @submit.prevent="submit">
           <v-text-field
             v-model="name"
-            label="Name"
-            hint="Say which agent or person uses it, for example “Sales assistant – Claude”."
+            :label="t('ai.create.name')"
+            :hint="t('ai.create.nameHint')"
             persistent-hint
-            :rules="[(v: string) => !!v.trim() || 'Enter a name', (v: string) => v.trim().length <= 100 || 'At most 100 characters']"
+            :rules="[(v: string) => !!v.trim() || t('ai.create.nameRequired'), (v: string) => v.trim().length <= 100 || t('validation.max', { n: 100 })]"
             class="mb-5"
             autofocus
           />
 
-          <h3 class="skz-section-title">Permissions</h3>
-          <p class="skz-section-hint">Start from a common set, then adjust.</p>
-          <div class="skz-presets mb-4" role="group" aria-label="Permission presets">
+          <h3 class="skz-section-title">{{ t('ai.create.permissions') }}</h3>
+          <p class="skz-section-hint">{{ t('ai.create.presetsHint') }}</p>
+          <div class="skz-presets mb-4" role="group" :aria-label="t('ai.create.presetsLabel')">
             <button
               v-for="p in SCOPE_PRESETS"
               :key="p.id"
@@ -32,8 +32,8 @@
               :aria-pressed="matchesPreset(p.scopes)"
               @click="applyPreset(p.scopes)"
             >
-              <span class="skz-preset__label">{{ p.label }}</span>
-              <span class="skz-preset__text">{{ p.description }}</span>
+              <span class="skz-preset__label">{{ presetText(p).label }}</span>
+              <span class="skz-preset__text">{{ presetText(p).description }}</span>
             </button>
           </div>
 
@@ -52,38 +52,38 @@
                 <template #label>
                   <span class="skz-scope">
                     <span class="skz-scope__name skz-code">{{ s.scope }}</span>
-                    <span class="skz-scope__desc">{{ s.description }}</span>
-                    <span v-if="isSensitiveScope(s)" class="skz-scope__flag">{{ s.readOnly ? 'Sensitive data' : 'Can change data' }}</span>
+                    <span class="skz-scope__desc">{{ scopeDescription(s) }}</span>
+                    <span v-if="isSensitiveScope(s)" class="skz-scope__flag">{{ s.readOnly ? t('ai.create.sensitive') : t('ai.create.canChange') }}</span>
                   </span>
                 </template>
               </v-checkbox>
             </fieldset>
           </div>
-          <p v-if="!selected.length" class="text-error text-body-2 mt-2">Choose at least one permission.</p>
+          <p v-if="!selected.length" class="text-error text-body-2 mt-2">{{ t('ai.create.chooseOne') }}</p>
 
-          <h3 class="skz-section-title mt-6">Restrictions</h3>
+          <h3 class="skz-section-title mt-6">{{ t('ai.create.restrictions') }}</h3>
           <v-row>
             <v-col cols="12" sm="6">
-              <v-select v-model="expiryDays" :items="expiryOptions" label="Expires" hide-details="auto" />
+              <v-select v-model="expiryDays" :items="expiryOptions" :label="t('ai.create.expires')" hide-details="auto" />
             </v-col>
             <v-col v-if="expiryDays === -1" cols="12" sm="6">
               <v-text-field
                 v-model="customDate"
                 type="date"
-                label="Expiry date"
+                :label="t('ai.create.expiryDate')"
                 :min="tomorrow"
-                :rules="[(v: string) => !!v || 'Choose a date', (v: string) => v >= tomorrow || 'Choose a future date']"
+                :rules="[(v: string) => !!v || t('ai.create.chooseDate'), (v: string) => v >= tomorrow || t('ai.create.futureDate')]"
               />
             </v-col>
           </v-row>
           <v-textarea
             v-model="ipText"
-            label="Allowed IP addresses (optional)"
+            :label="t('ai.create.ips')"
             rows="2"
             auto-grow
             class="mt-4"
-            :error-messages="ipCheck.invalid.length ? `Not a valid address or range: ${ipCheck.invalid.join(', ')}` : []"
-            hint="Addresses or CIDR ranges, separated by commas or new lines, e.g. 203.0.113.10, 10.0.0.0/8. Leave empty to allow any address."
+            :error-messages="ipCheck.invalid.length ? t('ai.create.ipsInvalid', { list: ipCheck.invalid.join(', ') }) : []"
+            :hint="t('ai.create.ipsHint')"
             persistent-hint
           />
         </v-form>
@@ -91,8 +91,8 @@
 
       <v-card-actions class="px-6 pb-5">
         <v-spacer />
-        <v-btn variant="text" :disabled="saving" @click="emit('update:modelValue', false)">Cancel</v-btn>
-        <v-btn color="primary" :loading="saving" :disabled="!canSubmit" @click="submit">Create key</v-btn>
+        <v-btn variant="text" :disabled="saving" @click="emit('update:modelValue', false)">{{ t('common.cancel') }}</v-btn>
+        <v-btn color="primary" :loading="saving" :disabled="!canSubmit" @click="submit">{{ t('ai.create.submit') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -101,12 +101,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { api, errorMessage } from '@/api/client'
+import { useI18n } from 'vue-i18n'
 import {
   expiryFromDays,
   groupScopes,
   isSensitiveScope,
   parseIpList,
+  presetText,
   SCOPE_PRESETS,
+  scopeDescription,
   type ApiKeyRecord,
   type ScopeInfo,
 } from '@/utils/aiIntegration'
@@ -114,6 +117,7 @@ import {
 const props = defineProps<{ modelValue: boolean; scopes: ScopeInfo[] }>()
 const emit = defineEmits<{ 'update:modelValue': [boolean]; created: [{ key: string; apiKey: ApiKeyRecord }] }>()
 
+const { t } = useI18n()
 const formRef = ref()
 const valid = ref(false)
 const saving = ref(false)
@@ -124,14 +128,14 @@ const expiryDays = ref<number | null>(90)
 const customDate = ref('')
 const ipText = ref('')
 
-const expiryOptions = [
-  { title: 'In 30 days', value: 30 },
-  { title: 'In 90 days', value: 90 },
-  { title: 'In 6 months', value: 182 },
-  { title: 'In 1 year', value: 365 },
-  { title: 'On a date I choose', value: -1 },
-  { title: 'Never (not recommended)', value: null },
-]
+const expiryOptions = computed(() => [
+  { title: t('ai.expiry.30'), value: 30 },
+  { title: t('ai.expiry.90'), value: 90 },
+  { title: t('ai.expiry.182'), value: 182 },
+  { title: t('ai.expiry.365'), value: 365 },
+  { title: t('ai.expiry.custom'), value: -1 },
+  { title: t('ai.expiry.never'), value: null },
+])
 
 const tomorrow = (() => {
   const d = new Date()
@@ -183,7 +187,7 @@ async function submit() {
     emit('created', res.data)
     emit('update:modelValue', false)
   } catch (e) {
-    errorText.value = errorMessage(e, 'The key could not be created')
+    errorText.value = errorMessage(e, t('ai.create.failed'))
   } finally {
     saving.value = false
   }
