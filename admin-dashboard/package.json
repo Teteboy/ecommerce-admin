@@ -1,6 +1,6 @@
 {
   "name": "schemackozo-ecommerce-manager-dashboard",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "SCHEMACKOZO E-Commerce Manager \u2014 administration dashboard",
   "type": "module",
   "scripts": {
