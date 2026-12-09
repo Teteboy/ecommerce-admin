@@ -22,6 +22,8 @@ import orderRoutes from './routes/orders';
 import customerRoutes from './routes/customers';
 import inventoryRoutes from './routes/inventory';
 import settingsRoutes from './routes/settings';
+import aiKeyRoutes from './routes/aiKeys';
+import aiRoutes from './routes/v1/ai';
 
 import { authenticateToken } from './middleware/auth';
 import { requestContext } from './middleware/requestContext';
@@ -31,6 +33,9 @@ import { uploadRoot } from './lib/uploads';
 
 /** The only routes reachable without a dashboard session. */
 export const PUBLIC_ROUTES = ['GET /api/health', 'POST /api/auth/login'] as const;
+
+/** Routes under this prefix authenticate with API keys instead of dashboard sessions. */
+export const API_KEY_PREFIX = '/api/v1/ai';
 
 export function createApp() {
   const app = express();
@@ -85,6 +90,9 @@ export function createApp() {
   });
   app.use('/api/auth', authRoutes); // login is public; every other /auth route authenticates itself
 
+  // AI integration API: API keys only, with its own per-key rate limit (dashboard JWTs are not accepted).
+  app.use(API_KEY_PREFIX, aiRoutes);
+
   // Everything below requires a valid dashboard session (default deny).
   app.use('/api', authenticateToken);
   app.use('/api/users', userRoutes);
@@ -95,6 +103,7 @@ export function createApp() {
   app.use('/api/customers', customerRoutes);
   app.use('/api/inventory', inventoryRoutes);
   app.use('/api/settings', settingsRoutes);
+  app.use('/api/ai-keys', aiKeyRoutes);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

@@ -155,7 +155,7 @@ function newOrderNumber(): string {
   return `ORD-${ymd}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 }
 
-export async function createOrder(input: CreateOrderInput, userId: string): Promise<CreateOrderResult> {
+export async function createOrder(input: CreateOrderInput, userId: string | null): Promise<CreateOrderResult> {
   // Merge duplicate lines so stock is checked against the real total quantity.
   const lines = new Map<string, number>();
   for (const it of input.items) lines.set(it.productId, (lines.get(it.productId) ?? 0) + it.quantity);
@@ -255,7 +255,7 @@ export interface StatusChangeResult {
   restocked: StockChangeResult[];
 }
 
-export async function changeOrderStatus(id: string, input: StatusChangeInput, userId: string): Promise<StatusChangeResult> {
+export async function changeOrderStatus(id: string, input: StatusChangeInput, userId: string | null): Promise<StatusChangeResult> {
   return withTransaction(async (db) => {
     const res = await db.query('SELECT id, order_number, status, payment_status, customer_id, total FROM orders WHERE id = $1 FOR UPDATE', [id]);
     if (!res.rowCount) throw new AppError('NOT_FOUND', 'Order not found');

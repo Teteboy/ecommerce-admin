@@ -17,7 +17,7 @@ export const PASSWORD = newPassword();
 
 /** Empties every business table. The audit log is append-only and cleared by TRUNCATE (allowed). */
 export async function resetDb() {
-  await query(`TRUNCATE users, customers, customer_addresses, products, categories, product_categories, product_images,
+  await query(`TRUNCATE api_keys, idempotency_keys, users, customers, customer_addresses, products, categories, product_categories, product_images,
     product_variants, orders, order_items, order_status_history, inventory_transactions, analytics_events, audit_log,
     app_settings RESTART IDENTITY CASCADE`);
 }

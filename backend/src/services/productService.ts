@@ -158,7 +158,7 @@ async function assertSkuFree(db: PoolClient, sku: string, excludeId?: string) {
   if (r.rowCount) throw new AppError('CONFLICT', 'SKU already exists');
 }
 
-export async function createProduct(input: ProductInput, userId: string) {
+export async function createProduct(input: ProductInput, userId: string | null) {
   if (!input.name || !input.sku || input.price === undefined) throw new AppError('VALIDATION_FAILED', 'name, sku and price are required');
   return withTransaction(async (db) => {
     await assertSkuFree(db, input.sku!);
@@ -185,7 +185,7 @@ export async function createProduct(input: ProductInput, userId: string) {
   });
 }
 
-export async function updateProduct(id: string, input: ProductInput, userId: string) {
+export async function updateProduct(id: string, input: ProductInput, userId: string | null) {
   return withTransaction(async (db) => {
     const existing = await db.query('SELECT id, name FROM products WHERE id = $1 FOR UPDATE', [id]);
     if (!existing.rowCount) throw new AppError('NOT_FOUND', 'Product not found');

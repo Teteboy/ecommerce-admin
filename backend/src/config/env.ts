@@ -68,6 +68,8 @@ const schema = z
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(15 * 60 * 1000),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(1000),
     LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+    AI_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).max(100000).default(120),
+    PUBLIC_API_URL: z.union([z.literal(''), z.string().url()]).optional(),
 
     // Uploads
     UPLOAD_PATH: z.string().default('./uploads'),
@@ -126,6 +128,8 @@ export interface AppConfig {
     rateLimitWindowMs: number;
     rateLimitMax: number;
     loginRateLimitMax: number;
+    aiRateLimitPerMinute: number;
+    publicApiUrl: string | null;
   };
   uploads: { path: string; maxFileSize: number };
 }
@@ -180,6 +184,8 @@ export function buildConfig(source: NodeJS.ProcessEnv): AppConfig {
       rateLimitWindowMs: e.RATE_LIMIT_WINDOW_MS,
       rateLimitMax: e.RATE_LIMIT_MAX,
       loginRateLimitMax: e.LOGIN_RATE_LIMIT_MAX,
+      aiRateLimitPerMinute: e.AI_RATE_LIMIT_PER_MINUTE,
+      publicApiUrl: e.PUBLIC_API_URL ? e.PUBLIC_API_URL.replace(/\/$/, '') : null,
     },
     uploads: { path: e.UPLOAD_PATH, maxFileSize: e.MAX_FILE_SIZE },
   });
