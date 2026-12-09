@@ -86,14 +86,28 @@ See [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) and [docs/API_REFERENCE.md]
 - **Testing**: Jest
 - **Database Migration**: Custom scripts
 
-## 📋 Prerequisites
+## 🐳 Install on your server (Docker)
+
+The recommended installation for production. It needs a Linux server with Docker Engine 24 or later
+and the Compose plugin:
+
+```bash
+git clone https://github.com/Teteboy/ecommerce-admin.git /opt/schemackozo && cd /opt/schemackozo
+./scripts/install.sh --domain shop.example.com     # HTTPS with automatic certificates
+./scripts/setup-admin.sh                           # first administrator
+```
+
+Backups (`./scripts/backup.sh`), restore, updates, monitoring, your own reverse proxy and an external
+database are covered in **[docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)**.
+
+## 📋 Prerequisites (development)
 
 - Node.js 22 LTS or newer
-- PostgreSQL (v12 or higher)
-- npm or yarn
+- PostgreSQL 14 or newer
+- npm
 - Git
 
-## 🚀 Installation & Setup
+## 🚀 Development setup
 
 ### 1. Clone the Repository
 ```bash
@@ -137,7 +151,7 @@ The frontend uses proxy configuration in `vite.config.ts` for API calls.
 npm run dev
 ```
 
-The frontend will be available at `http://localhost:5173`
+The frontend will be available at `http://localhost:3002`. It forwards `/api`, `/uploads` and `/socket.io` to the API on port 5000 (set `VITE_DEV_API_TARGET` to change it).
 
 ### 4. Production Build
 
@@ -241,21 +255,11 @@ npm test && npm run lint && npm run build
 
 ## 🚀 Deployment
 
-### Environment Variables for Production
-Ensure all environment variables are properly set for production:
-- Set `NODE_ENV=production`
-- Use strong `JWT_SECRET`
-- Configure production database URL
-- Set up proper CORS origins
-
-### Build Commands
-```bash
-# Backend
-cd backend && npm run build
-
-# Frontend
-cd admin-dashboard && npm run build
-```
+Use the Docker installation above; [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) explains HTTPS,
+backups and updates. To run without Docker, build both parts (`npm run build` in `backend/` and
+`admin-dashboard/`), run `npm run migrate:prod` and `npm start` in `backend/`, and serve
+`admin-dashboard/dist` with a web server that forwards `/api`, `/uploads` and `/socket.io` to the
+API. `deploy/nginx/` holds a tested Nginx configuration with the security headers to start from.
 
 ## 🤝 Contributing
 

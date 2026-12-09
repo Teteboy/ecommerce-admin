@@ -70,3 +70,36 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    # Builds the images and installs the stack exactly as a customer would (scripts/install.sh),
+    # then checks security headers, the proxy, sign-in, live updates in a real browser,
+    # backup and restore, and update. See .github/docker-smoke/smoke.sh.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Browser for the dashboard check
+        run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - name: Shell scripts pass shellcheck
+        run: shellcheck -x scripts/*.sh backend/docker-entrypoint.sh deploy/postgres/*.sh .github/docker-smoke/smoke.sh
+      - name: Compose files are valid
+        run: |
+          cp .env.example /tmp/ci.env
+          sed -i 's/REPLACE_WITH_GENERATED_SECRET/ci-validation-only-0123456789abcdef0123/' /tmp/ci.env
+          docker compose --env-file /tmp/ci.env config -q
+          docker compose --env-file /tmp/ci.env --profile https config -q
+          DB_HOST=db.example docker compose --env-file /tmp/ci.env -f docker-compose.yml -f docker-compose.external-db.yml config -q
+      - name: Install, use, back up, restore and update
+        run: .github/docker-smoke/smoke.sh
+      - name: Nginx configuration test
+        run: docker compose exec -T web nginx -t
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Clean up
+        if: always()
+        run: docker compose down -v --remove-orphans || true

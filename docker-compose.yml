@@ -1,0 +1,136 @@
+# SCHEMACKOZO E-Commerce Manager AI — self-hosted stack.
+#
+#   ./scripts/install.sh            first installation (creates .env with generated secrets)
+#   docker compose up -d            start          docker compose down     stop (data is kept)
+#   docker compose --profile https up -d           also start Caddy for automatic HTTPS
+#
+# Services: db (PostgreSQL 16), api (Node.js API, runs migrations on start), web (dashboard + Nginx
+# reverse proxy), caddy (optional HTTPS). Only "web" (or "caddy") is reachable from outside.
+# Every value comes from .env; see .env.example and docs/SELF_HOSTING.md.
+
+name: ${COMPOSE_PROJECT_NAME:-schemackozo}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # Secrets are listed by name only: Compose takes their values from .env, so this file
+    # never contains a password. The application role is created from DB_NAME, DB_USER and
+    # DB_PASSWORD on first start (deploy/postgres/10-create-app-role.sh).
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_DB=postgres
+      - POSTGRES_PASSWORD
+      - DB_NAME
+      - DB_USER
+      - DB_PASSWORD
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./deploy/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d $${DB_NAME} -h 127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [internal]
+    logging: *logging
+
+  api:
+    build:
+      context: ./backend
+    image: ${API_IMAGE:-schemackozo/ecommerce-manager-api:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Values come from .env. Entries without "=" are passed by name, so no secret is written here.
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME
+      - DB_USER
+      - DB_PASSWORD
+      - DB_SSL=${DB_SSL:-false}
+      - DB_SSL_REJECT_UNAUTHORIZED=${DB_SSL_REJECT_UNAUTHORIZED:-true}
+      - JWT_SECRET
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-8h}
+      - CORS_ORIGINS=${PUBLIC_URL:?Set PUBLIC_URL in .env}
+      - PUBLIC_API_URL=${PUBLIC_URL}
+      # Exactly one trusted hop: the web container's Nginx, which passes the real client address.
+      - TRUST_PROXY=1
+      - AI_RATE_LIMIT_PER_MINUTE=${AI_RATE_LIMIT_PER_MINUTE:-120}
+      - LOGIN_RATE_LIMIT_MAX=${LOGIN_RATE_LIMIT_MAX:-10}
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-5242880}
+      - UPLOAD_PATH=/app/uploads
+    volumes:
+      - uploads:/app/uploads
+    networks: [internal]
+    logging: *logging
+
+  web:
+    build:
+      context: .
+      dockerfile: admin-dashboard/Dockerfile
+    image: ${WEB_IMAGE:-schemackozo/ecommerce-manager-web:latest}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: api:5000
+      # Address whose X-Forwarded-For header is believed: the Caddy container by default.
+      # Set to 172.28.0.1 (the network gateway) when your own proxy on the host forwards to HTTP_PORT.
+      NGINX_REAL_IP_FROM: ${NGINX_REAL_IP_FROM:-172.28.0.10}
+      CLIENT_MAX_BODY_SIZE: 6m
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-8080}:8080"
+    networks: [internal]
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      internal:
+        ipv4_address: 172.28.0.10
+    logging: *logging
+
+networks:
+  internal:
+    ipam:
+      config:
+        # Fixed range so Nginx can trust exactly the Caddy container (172.28.0.10). Dynamic addresses
+        # are taken from the upper half, so no other container can be given .10.
+        - subnet: 172.28.0.0/24
+          ip_range: 172.28.0.128/25
+          gateway: 172.28.0.1
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:

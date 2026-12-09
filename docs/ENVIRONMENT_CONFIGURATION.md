@@ -4,6 +4,11 @@ The API reads its configuration from environment variables, usually through `bac
 (copy `backend/.env.example`). Values are validated at start-up; the process stops with a list of
 problems when something required is missing or unsafe. Never commit `.env`.
 
+> **Docker installations** use the single `.env` file at the repository root instead, created by
+> `scripts/install.sh`; `docker-compose.yml` passes the values below to the API and sets the ones that
+> are fixed in a container (`NODE_ENV`, `PORT`, `TRUST_PROXY=1`, `UPLOAD_PATH`, `CORS_ORIGINS` and
+> `PUBLIC_API_URL` from `PUBLIC_URL`). See [SELF_HOSTING.md](SELF_HOSTING.md#6-configuration-reference).
+
 ## Required
 
 | Variable | Example | Notes |
