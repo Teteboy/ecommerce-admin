@@ -292,8 +292,8 @@ body::before {
   font-weight: 600;
 }
 
-/* Modal styles */
-.v-overlay {
+/* Modal styles — blur only the dialog backdrop, never tooltip/menu overlays */
+.v-dialog > .v-overlay__scrim {
   backdrop-filter: blur(4px);
 }
 
@@ -469,7 +469,7 @@ body::before {
 }
 
 /* Enhanced modal styles */
-.v-overlay {
+.v-dialog > .v-overlay__scrim {
   backdrop-filter: blur(8px) !important;
 }
 

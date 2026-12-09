@@ -34,6 +34,7 @@ router.get(
     const page = (req.query.page as unknown as number) || 1;
     const limit = (req.query.limit as unknown as number) || 20;
     const { currency } = await getBusinessSettings();
+    // $1 is always the currency (used by the STATS sub-queries); filters start at $2.
     const params: unknown[] = [currency];
     const where = ['c.anonymized_at IS NULL'];
     if (req.query.search) {
@@ -41,7 +42,9 @@ router.get(
       where.push(`(c.email ILIKE $${i} OR c.first_name ILIKE $${i} OR c.last_name ILIKE $${i} OR c.company ILIKE $${i})`);
     }
     const whereSql = `WHERE ${where.join(' AND ')}`;
-    const total = (await query(`SELECT COUNT(*)::int AS n FROM customers c ${whereSql}`, params)).rows[0].n;
+    // The count does not need the currency: renumber the filter parameters from $1.
+    const countSql = whereSql.replace(/\$(\d+)/g, (_m, n) => `$${Number(n) - 1}`);
+    const total = (await query(`SELECT COUNT(*)::int AS n FROM customers c ${countSql}`, params.slice(1))).rows[0].n;
     const rows = (
       await query(
         `SELECT c.id, c.email, c.first_name, c.last_name, c.phone, c.company, c.accepts_marketing, c.created_at, c.updated_at, ${STATS('$1')}

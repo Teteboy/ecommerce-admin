@@ -40,6 +40,16 @@ describe('settings persistence (BUG-14)', () => {
 });
 
 describe('customers (BUG-11, DB-03)', () => {
+  it('lists customers with and without a search term', async () => {
+    await query(`INSERT INTO customers (email, first_name) VALUES ('a@example.test', 'Alice'), ('b@example.test', 'Bob')`);
+    const all = await api().get('/api/customers').set(auth(manager));
+    expect(all.status).toBe(200);
+    expect(all.body.data.pagination.total).toBe(2);
+    const one = await api().get('/api/customers?search=alice').set(auth(manager));
+    expect(one.body.data.customers.map((c: any) => c.email)).toEqual(['a@example.test']);
+    expect(one.body.data.pagination.total).toBe(1);
+  });
+
   it('anonymises a customer with orders instead of failing', async () => {
     const c = (await query(`INSERT INTO customers (email, first_name, phone) VALUES ('jane@example.test', 'Jane', '+237600000000') RETURNING id`)).rows[0].id;
     const a = (await query(`INSERT INTO customer_addresses (customer_id, first_name, last_name, address_line_1, city, postal_code) VALUES ($1, 'Jane', 'D', '1 Rue', 'Yaoundé', '000') RETURNING id`, [c])).rows[0].id;

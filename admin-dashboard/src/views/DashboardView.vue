@@ -125,6 +125,7 @@
           </v-card-title>
           <v-card-text>
             <v-data-table :headers="orderHeaders" :items="recentOrders" :items-per-page="5" density="compact" class="transparent-table">
+              <template #item.order_number="{ item }"><span class="text-no-wrap">{{ item.order_number }}</span></template>
               <template #item.customer="{ item }">{{ fullName(item.first_name, item.last_name, item.customer_email || '—') }}</template>
               <template #item.status="{ item }">
                 <v-chip :color="STATUS_COLORS[item.status] || 'grey'" size="small" variant="flat">{{ humanize(item.status) }}</v-chip>
