@@ -33,6 +33,7 @@ router.get(
         apiVersion: API_VERSION,
         baseUrl: `${base}/api/v1/ai`,
         baseUrlIsConfigured: !!config.http.publicApiUrl,
+        rateLimitPerMinute: config.http.aiRateLimitPerMinute,
         activeKeys: usage.rows[0].active,
         lastActivity: usage.rows[0].last_activity,
         scopes: ALL_SCOPES.map((s) => ({ scope: s, description: SCOPES[s], readOnly: READ_ONLY_SCOPES.includes(s) })),
@@ -45,6 +46,14 @@ router.get(
           scope: o.scope,
           idempotency: o.idempotency,
           confirmation: o.confirmation ?? null,
+          fields: o.fields.map((f) => ({
+            name: f.name,
+            in: f.in,
+            type: f.type,
+            required: !!f.required,
+            description: f.description,
+            ...(f.enum ? { enum: f.enum } : {}),
+          })),
         })),
       },
     });

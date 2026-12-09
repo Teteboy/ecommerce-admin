@@ -19,7 +19,7 @@ Each item has a proposed safe default. Work proceeds on the default unless the o
 | D4 | **Stock deduction on order creation** | Today manual orders do not touch stock | Deduct stock at order creation inside the transaction; return stock on cancel/refund; reject orders exceeding available stock unless `allowBackorder` is set on the product (default false) |
 | D5 | **Revenue definition** for analytics | Today three different definitions coexist | Revenue = orders with `payment_status IN ('paid','partially_refunded')` and `status NOT IN ('cancelled','refunded')`, grouped per currency, tax shown separately |
 | D6 | **Deletion policy** for customers, users and products | Current hard deletes fail or destroy history | Users: deactivate only. Customers: anonymise (keep orders). Products: archive (`is_active=false`, `archived_at`); hard delete only when no order references the product |
-| D7 | **Dashboard session storage** | `localStorage` JWT vs `HttpOnly` cookie | Keep bearer token in Stage 2 but short-lived (8 h) with revocation; revisit cookies in Stage 4 |
+| D7 | **Dashboard session storage** | `localStorage` JWT vs `HttpOnly` cookie | Keep bearer token in Stage 2 but short-lived (8 h) with revocation; revisit cookies in Stage 4 — *revisited in Stage 4, see §11* |
 | D8 | **Variants scope** | Schema exists, no feature | Out of scope for the first commercial release; documented as "not supported"; AI API does not expose variants |
 | D9 | **Branch / PR workflow** | Large change set | One branch and pull request per stage against `master`; owner reviews and merges |
 
@@ -298,5 +298,44 @@ Decisions taken:
 Verification: 235 backend tests (89 new); five deliberate regressions (scope check, revocation,
 contact-data gating, idempotent replay, clear-text key storage) each caught by the suite.
 
-Next: Stage 4 — AI Integration section in the dashboard (uses `/api/ai-keys/meta`, `/api/ai-keys`,
-`/api/ai-keys/activity`, `/api/ai-keys/openapi.json`).
+### Design system — merged (PR #5, 2026-12-09)
+
+The template look (glass cards, gradients, animations) was replaced by a SCHEMACKOZO design: deep-blue
+sidebar with the logo's node network, navigation drawn as a trace with a lit node for the current page,
+white hairline panels, IBM Plex Sans bundled locally. Shared `PageHeader`, `StatTile` and
+`NetworkPattern` components; about 900 lines of per-view CSS removed.
+
+### Stage 4 — completed on branch `stage-4/ai-integration-page` (2026-12-09)
+
+`/ai-integration` (administrators): API address with a warning when `PUBLIC_API_URL` is not set,
+active keys and last agent request; tabs **Keys** (create with presets, grouped permissions, expiry,
+validated IP allow-list; one-time reveal with copy and "I have stored the key" confirmation; rotate
+with grace period; revoke with reason), **Connect an agent** (numbered setup with the two environment
+variables and a connection test), **Operations** (all 23 operations with permission, idempotency,
+parameters and a `curl` example) and **Activity**. OpenAPI download.
+
+Decisions and deviations:
+
+- **No server-side status self-check.** The plan suggested calling `/api/v1/ai/status` from the
+  server. That would need a stored key, which the design forbids. The page instead shows whether the
+  API answers (the page data comes from the same server), the configured address, and the time of the
+  last real agent request.
+- **Documentation from the registry, not by parsing OpenAPI in the browser.** `GET /api/ai-keys/meta`
+  now also returns each operation's parameters and the per-key rate limit; it is built from the same
+  registry as the OpenAPI document, so they cannot drift.
+- **D7 revisited — bearer token kept.** Moving the session to an `HttpOnly` cookie needs CSRF
+  protection and changes to the Socket.IO handshake. The main risk it addresses is script injection
+  stealing the token; the dashboard now loads no third-party code (fonts bundled), and Stage 5 adds a
+  strict Content-Security-Policy at the Nginx layer, which is the stronger control. Re-evaluate after
+  Stage 5.
+- **Examples never contain a key.** Every example uses `$SCHEMACKOZO_API_URL` and
+  `$SCHEMACKOZO_API_KEY`; the only place a key appears is the one-time reveal dialog.
+
+Verification: backend tests for the new metadata and activity responses (237 total); 14 new Vitest
+tests for scope grouping, request examples, IP validation and activity labels; a browser test that
+creates a key, copies it, checks the dialog cannot be dismissed before confirmation, calls the API
+with it, rotates without grace (old key refused, new key accepted), triggers a permission refusal,
+revokes with a reason, checks the activity entries, opens an operation and downloads the OpenAPI
+file, and checks that no key remains in the page.
+
+Next: Stage 5 — Docker and self-hosted deployment.
