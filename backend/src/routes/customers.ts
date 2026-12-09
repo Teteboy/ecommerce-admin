@@ -1,392 +1,209 @@
-import express, { Request, Response } from 'express';
-import { body, param, query, validationResult } from 'express-validator';
-import { query as dbQuery } from '../config/database';
-import { authenticateToken, requireManager, AuthRequest } from '../middleware/auth';
+/**
+ * Customer routes (manager+).
+ * - Order count / total spent / last order are computed from orders (DB-03), with money
+ *   figures limited to the store currency and to revenue orders (see analyticsService).
+ * - Deleting a customer with orders anonymises the record instead (decision D6, BUG-11).
+ */
+import express, { Response } from 'express';
+import { body, param, query as q } from 'express-validator';
+import { query, withTransaction } from '../config/database';
+import { AuthRequest, requireManager } from '../middleware/auth';
+import { AppError, asyncHandler, sendError, validate } from '../lib/http';
+import { userActor, writeAudit } from '../lib/audit';
+import { REVENUE_ORDER } from '../services/analyticsService';
+import { getBusinessSettings } from '../services/settingsService';
+import { listOrders } from '../services/orderService';
 
 const router = express.Router();
+router.use(requireManager);
 
-// Get all customers with pagination and filters
-router.get('/', [
-  authenticateToken,
-  requireManager,
-  query('page').optional().isInt({ min: 1 }),
-  query('limit').optional().isInt({ min: 1, max: 100 }),
-  query('search').optional().isLength({ min: 1, max: 100 })
-], async (req: Request, res: Response) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation failed',
-        errors: errors.array()
-      });
+const STATS = (currencyParam: string) => `
+  (SELECT COUNT(*)::int FROM orders o WHERE o.customer_id = c.id AND o.status <> 'cancelled') AS total_orders,
+  (SELECT COALESCE(SUM(o.total), 0) FROM orders o WHERE o.customer_id = c.id AND o.currency = ${currencyParam} AND ${REVENUE_ORDER}) AS total_spent,
+  (SELECT MAX(o.created_at) FROM orders o WHERE o.customer_id = c.id) AS last_order_date`;
+
+const normaliseEmail = (v: string) => v.trim().toLowerCase();
+
+router.get(
+  '/',
+  q('page').optional().isInt({ min: 1, max: 100000 }).toInt(),
+  q('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  q('search').optional().isString().isLength({ min: 1, max: 100 }),
+  validate,
+  asyncHandler(async (req, res) => {
+    const page = (req.query.page as unknown as number) || 1;
+    const limit = (req.query.limit as unknown as number) || 20;
+    const { currency } = await getBusinessSettings();
+    const params: unknown[] = [currency];
+    const where = ['c.anonymized_at IS NULL'];
+    if (req.query.search) {
+      const i = params.push(`%${req.query.search}%`);
+      where.push(`(c.email ILIKE $${i} OR c.first_name ILIKE $${i} OR c.last_name ILIKE $${i} OR c.company ILIKE $${i})`);
     }
+    const whereSql = `WHERE ${where.join(' AND ')}`;
+    const total = (await query(`SELECT COUNT(*)::int AS n FROM customers c ${whereSql}`, params)).rows[0].n;
+    const rows = (
+      await query(
+        `SELECT c.id, c.email, c.first_name, c.last_name, c.phone, c.company, c.accepts_marketing, c.created_at, c.updated_at, ${STATS('$1')}
+         FROM customers c ${whereSql} ORDER BY c.created_at DESC
+         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, (page - 1) * limit],
+      )
+    ).rows;
+    const stats = (
+      await query(
+        `SELECT COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE created_at >= CURRENT_TIMESTAMP - INTERVAL '30 days')::int AS new_last_30_days,
+                COUNT(*) FILTER (WHERE accepts_marketing)::int AS accepts_marketing
+         FROM customers WHERE anonymized_at IS NULL`,
+      )
+    ).rows[0];
+    res.json({ success: true, data: { customers: rows, currency, stats, pagination: { page, limit, total, pages: Math.ceil(total / limit) } } });
+  }),
+);
 
-    const {
-      page = 1,
-      limit = 20,
-      search
-    } = req.query;
-
-    const offset = (parseInt(page as string) - 1) * parseInt(limit as string);
-
-    // Build WHERE clause
-    let whereConditions = [];
-    let params: any[] = [];
-    let paramCount = 1;
-
-    if (search) {
-      whereConditions.push(`(email ILIKE $${paramCount} OR first_name ILIKE $${paramCount} OR last_name ILIKE $${paramCount} OR company ILIKE $${paramCount})`);
-      params.push(`%${search}%`);
-      paramCount++;
-    }
-
-    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(' AND ')}` : '';
-
-    // Get total count
-    const countQuery = `SELECT COUNT(*) FROM customers ${whereClause}`;
-    const countResult = await dbQuery(countQuery, params);
-    const totalCount = parseInt(countResult.rows[0].count);
-
-    // Get customers with pagination
-    const customersQuery = `
-      SELECT
-        id,
-        email,
-        first_name,
-        last_name,
-        phone,
-        company,
-        accepts_marketing,
-        total_orders,
-        total_spent,
-        last_order_date,
-        created_at,
-        updated_at
-      FROM customers
-      ${whereClause}
-      ORDER BY created_at DESC
-      LIMIT $${paramCount} OFFSET $${paramCount + 1}
-    `;
-
-    params.push(parseInt(limit as string), offset);
-
-    const customersResult = await dbQuery(customersQuery, params);
-
-    res.json({
-      success: true,
-      data: {
-        customers: customersResult.rows,
-        pagination: {
-          page: parseInt(page as string),
-          limit: parseInt(limit as string),
-          total: totalCount,
-          pages: Math.ceil(totalCount / parseInt(limit as string))
-        }
-      }
-    });
-  } catch (error) {
-    console.error('Get customers error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to get customers'
-    });
-  }
-});
-
-// Get single customer by ID
-router.get('/:id', [
-  authenticateToken,
-  requireManager,
-  param('id').isUUID()
-], async (req: Request, res: Response) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
-
-    const { id } = req.params;
-
-    const result = await dbQuery(`
-      SELECT
-        c.*,
-        json_agg(
-          json_build_object(
-            'id', ca.id,
-            'type', ca.type,
-            'first_name', ca.first_name,
-            'last_name', ca.last_name,
-            'company', ca.company,
-            'address_line_1', ca.address_line_1,
-            'address_line_2', ca.address_line_2,
-            'city', ca.city,
-            'state', ca.state,
-            'postal_code', ca.postal_code,
-            'country', ca.country,
-            'phone', ca.phone,
-            'is_default', ca.is_default
-          )
-        ) FILTER (WHERE ca.id IS NOT NULL) as addresses
-      FROM customers c
-      LEFT JOIN customer_addresses ca ON c.id = ca.customer_id
-      WHERE c.id = $1
-      GROUP BY c.id
-    `, [id]);
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Customer not found'
-      });
-    }
-
-    res.json({
-      success: true,
-      data: result.rows[0]
-    });
-  } catch (error) {
-    console.error('Get customer error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to get customer'
-    });
-  }
-});
-
-// Create new customer
-router.post('/', [
-  authenticateToken,
-  requireManager,
-  body('email').isEmail().normalizeEmail(),
-  body('firstName').optional().isLength({ min: 1, max: 100 }),
-  body('lastName').optional().isLength({ min: 1, max: 100 }),
-  body('phone').optional().isLength({ min: 1, max: 50 }),
-  body('company').optional().isLength({ min: 1, max: 255 })
-], async (req: AuthRequest, res: Response) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
-
-    const { email, firstName, lastName, phone, company } = req.body;
-
-    // Check if email already exists
-    const emailCheck = await dbQuery('SELECT id FROM customers WHERE email = $1', [email]);
-    if (emailCheck.rows.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email already exists'
-      });
-    }
-
-    // Create customer
-    const result = await dbQuery(`
-      INSERT INTO customers (email, first_name, last_name, phone, company)
-      VALUES ($1, $2, $3, $4, $5)
-      RETURNING id, email, first_name, last_name, phone, company, created_at
-    `, [email, firstName, lastName, phone, company]);
-
-    // Log analytics event
-    await dbQuery(`
-      INSERT INTO analytics_events (event_type, event_data, user_id)
-      VALUES ($1, $2, $3)
-    `, ['customer_created', { customerId: result.rows[0].id, email }, req.user!.id]);
-
-    res.status(201).json({
-      success: true,
-      message: 'Customer created successfully',
-      data: result.rows[0]
-    });
-  } catch (error) {
-    console.error('Create customer error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to create customer'
-    });
-  }
-});
-
-// Update customer
-router.put('/:id', [
-  authenticateToken,
-  requireManager,
+router.get(
+  '/:id',
   param('id').isUUID(),
-  body('email').optional().isEmail().normalizeEmail(),
-  body('firstName').optional().isLength({ min: 1, max: 100 }),
-  body('lastName').optional().isLength({ min: 1, max: 100 }),
-  body('phone').optional().isLength({ min: 1, max: 50 }),
-  body('company').optional().isLength({ min: 1, max: 255 }),
-  body('acceptsMarketing').optional().isBoolean()
-], async (req: AuthRequest, res: Response) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
-
-    const { id } = req.params;
-    const { email, firstName, lastName, phone, company, acceptsMarketing } = req.body;
-
-    // Check if customer exists
-    const customerCheck = await dbQuery('SELECT id FROM customers WHERE id = $1', [id]);
-    if (customerCheck.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Customer not found'
-      });
-    }
-
-    // Check email uniqueness if updating email
-    if (email) {
-      const emailCheck = await dbQuery('SELECT id FROM customers WHERE email = $1 AND id != $2', [email, id]);
-      if (emailCheck.rows.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: 'Email is already in use'
-        });
-      }
-    }
-
-    // Build update query
-    const updates: any = {};
-    const values: any[] = [];
-    let paramCount = 1;
-
-    if (email !== undefined) {
-      updates.email = `$${paramCount}`;
-      values.push(email);
-      paramCount++;
-    }
-
-    if (firstName !== undefined) {
-      updates.first_name = `$${paramCount}`;
-      values.push(firstName);
-      paramCount++;
-    }
-
-    if (lastName !== undefined) {
-      updates.last_name = `$${paramCount}`;
-      values.push(lastName);
-      paramCount++;
-    }
-
-    if (phone !== undefined) {
-      updates.phone = `$${paramCount}`;
-      values.push(phone);
-      paramCount++;
-    }
-
-    if (company !== undefined) {
-      updates.company = `$${paramCount}`;
-      values.push(company);
-      paramCount++;
-    }
-
-    if (acceptsMarketing !== undefined) {
-      updates.accepts_marketing = `$${paramCount}`;
-      values.push(acceptsMarketing);
-      paramCount++;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: 'No valid fields to update'
-      });
-    }
-
-    // Update customer
-    const setClause = Object.keys(updates).map(key => `${key} = ${updates[key]}`).join(', ');
-    values.push(id);
-
-    await dbQuery(
-      `UPDATE customers SET ${setClause}, updated_at = CURRENT_TIMESTAMP WHERE id = $${paramCount}`,
-      values
+  validate,
+  asyncHandler(async (req, res) => {
+    const { currency } = await getBusinessSettings();
+    const r = await query(
+      `SELECT c.id, c.email, c.first_name, c.last_name, c.phone, c.company, c.accepts_marketing, c.tax_exempt,
+              c.created_at, c.updated_at, ${STATS('$2')},
+              COALESCE((SELECT json_agg(json_build_object('id', ca.id, 'type', ca.type, 'firstName', ca.first_name, 'lastName', ca.last_name,
+                 'company', ca.company, 'addressLine1', ca.address_line_1, 'addressLine2', ca.address_line_2, 'city', ca.city,
+                 'state', ca.state, 'postalCode', ca.postal_code, 'country', ca.country, 'phone', ca.phone, 'isDefault', ca.is_default))
+                FROM customer_addresses ca WHERE ca.customer_id = c.id), '[]'::json) AS addresses
+       FROM customers c WHERE c.id = $1 AND c.anonymized_at IS NULL`,
+      [req.params.id, currency],
     );
+    if (!r.rowCount) return sendError(res, 'NOT_FOUND', 'Customer not found');
+    res.json({ success: true, data: { ...r.rows[0], currency } });
+  }),
+);
 
-    // Log analytics event
-    await dbQuery(`
-      INSERT INTO analytics_events (event_type, event_data, user_id)
-      VALUES ($1, $2, $3)
-    `, ['customer_updated', { customerId: id }, req.user!.id]);
+/** Purchase history. */
+router.get(
+  '/:id/orders',
+  param('id').isUUID(),
+  q('page').optional().isInt({ min: 1 }).toInt(),
+  q('limit').optional().isInt({ min: 1, max: 100 }).toInt(),
+  validate,
+  asyncHandler(async (req, res) => {
+    const exists = await query('SELECT 1 FROM customers WHERE id = $1', [req.params.id]);
+    if (!exists.rowCount) return sendError(res, 'NOT_FOUND', 'Customer not found');
+    const qy = req.query as any;
+    res.json({ success: true, data: await listOrders({ customerId: req.params.id, page: qy.page || 1, limit: qy.limit || 20 }) });
+  }),
+);
 
-    res.json({
-      success: true,
-      message: 'Customer updated successfully'
+const customerBody = (optional: boolean) => [
+  optional ? body('email').optional().isEmail().isLength({ max: 255 }) : body('email').isEmail().isLength({ max: 255 }),
+  body('firstName').optional({ values: 'null' }).isString().trim().isLength({ max: 100 }),
+  body('lastName').optional({ values: 'null' }).isString().trim().isLength({ max: 100 }),
+  body('phone').optional({ values: 'null' }).isString().trim().isLength({ max: 50 }),
+  body('company').optional({ values: 'null' }).isString().trim().isLength({ max: 255 }),
+  body('acceptsMarketing').optional().isBoolean().toBoolean(),
+];
+
+router.post(
+  '/',
+  ...customerBody(false),
+  validate,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const email = normaliseEmail(req.body.email);
+    const { firstName, lastName, phone, company, acceptsMarketing } = req.body;
+    const created = await withTransaction(async (db) => {
+      const exists = await db.query('SELECT 1 FROM customers WHERE email = $1', [email]);
+      if (exists.rowCount) throw new AppError('CONFLICT', 'Email already exists');
+      const r = await db.query(
+        `INSERT INTO customers (email, first_name, last_name, phone, company, accepts_marketing) VALUES ($1, $2, $3, $4, $5, COALESCE($6, false))
+         RETURNING id, email, first_name, last_name, phone, company, accepts_marketing, created_at`,
+        [email, firstName ?? null, lastName ?? null, phone ?? null, company ?? null, acceptsMarketing ?? null],
+      );
+      await writeAudit({ actor: userActor(req), action: 'customer.created', targetType: 'customer', targetId: r.rows[0].id, req }, db);
+      return r.rows[0];
     });
-  } catch (error) {
-    console.error('Update customer error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to update customer'
-    });
-  }
+    res.status(201).json({ success: true, message: 'Customer created successfully', data: created });
+  }),
+);
+
+const updateCustomer = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const id = req.params.id;
+  const email = req.body.email !== undefined ? normaliseEmail(req.body.email) : undefined;
+  const fields: Record<string, unknown> = {
+    email,
+    first_name: req.body.firstName,
+    last_name: req.body.lastName,
+    phone: req.body.phone,
+    company: req.body.company,
+    accepts_marketing: req.body.acceptsMarketing,
+  };
+  const entries = Object.entries(fields).filter(([, v]) => v !== undefined);
+  if (!entries.length) return sendError(res, 'VALIDATION_FAILED', 'No valid fields to update');
+
+  await withTransaction(async (db) => {
+    const exists = await db.query('SELECT 1 FROM customers WHERE id = $1 AND anonymized_at IS NULL FOR UPDATE', [id]);
+    if (!exists.rowCount) throw new AppError('NOT_FOUND', 'Customer not found');
+    if (email) {
+      const taken = await db.query('SELECT 1 FROM customers WHERE email = $1 AND id <> $2', [email, id]);
+      if (taken.rowCount) throw new AppError('CONFLICT', 'Email is already in use');
+    }
+    const params: unknown[] = [];
+    // Column names come from the fixed `fields` map above, never from the request.
+    const sets = entries.map(([col, v]) => `${col} = $${params.push(v)}`);
+    await db.query(`UPDATE customers SET ${sets.join(', ')} WHERE id = $${params.push(id)}`, params);
+    await writeAudit(
+      { actor: userActor(req), action: 'customer.updated', targetType: 'customer', targetId: id, details: { fields: entries.map(([c]) => c) }, req },
+      db,
+    );
+  });
+  res.json({ success: true, message: 'Customer updated successfully' });
 });
 
-// Delete customer
-router.delete('/:id', [
-  authenticateToken,
-  requireManager,
-  param('id').isUUID()
-], async (req: AuthRequest, res: Response) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
+router.put('/:id', param('id').isUUID(), ...customerBody(true), validate, updateCustomer);
+router.patch('/:id', param('id').isUUID(), ...customerBody(true), validate, updateCustomer);
 
-    const { id } = req.params;
-
-    // Check if customer exists
-    const customerCheck = await dbQuery('SELECT id, email FROM customers WHERE id = $1', [id]);
-    if (customerCheck.rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'Customer not found'
-      });
-    }
-
-    const customer = customerCheck.rows[0];
-
-    // Delete customer (this will cascade to addresses and orders)
-    await dbQuery('DELETE FROM customers WHERE id = $1', [id]);
-
-    // Log analytics event
-    await dbQuery(`
-      INSERT INTO analytics_events (event_type, event_data, user_id)
-      VALUES ($1, $2, $3)
-    `, ['customer_deleted', { customerId: id, email: customer.email }, req.user!.id]);
-
+router.delete(
+  '/:id',
+  param('id').isUUID(),
+  validate,
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    const id = req.params.id;
+    const anonymised = await withTransaction(async (db) => {
+      const c = await db.query('SELECT id FROM customers WHERE id = $1 AND anonymized_at IS NULL FOR UPDATE', [id]);
+      if (!c.rowCount) throw new AppError('NOT_FOUND', 'Customer not found');
+      const hasOrders = (await db.query('SELECT 1 FROM orders WHERE customer_id = $1 LIMIT 1', [id])).rowCount;
+      if (hasOrders) {
+        // Keep orders (accounting) but remove personal data from the customer and their addresses.
+        await db.query(
+          `UPDATE customers SET email = 'anonymised+' || id || '@invalid', first_name = NULL, last_name = NULL, phone = NULL,
+             company = NULL, accepts_marketing = false, anonymized_at = CURRENT_TIMESTAMP WHERE id = $1`,
+          [id],
+        );
+        await db.query(
+          `UPDATE customer_addresses SET first_name = '-', last_name = '-', company = NULL, address_line_1 = '-', address_line_2 = NULL,
+             phone = NULL WHERE customer_id = $1`,
+          [id],
+        );
+      } else {
+        await db.query('DELETE FROM customers WHERE id = $1', [id]);
+      }
+      await writeAudit(
+        { actor: userActor(req), action: hasOrders ? 'customer.anonymised' : 'customer.deleted', targetType: 'customer', targetId: id, req },
+        db,
+      );
+      return !!hasOrders;
+    });
     res.json({
       success: true,
-      message: 'Customer deleted successfully'
+      message: anonymised
+        ? 'The customer has orders, so their personal data was anonymised and the orders were kept.'
+        : 'Customer deleted successfully',
+      data: { anonymised },
     });
-  } catch (error) {
-    console.error('Delete customer error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to delete customer'
-    });
-  }
-});
+  }),
+);
 
 export default router;

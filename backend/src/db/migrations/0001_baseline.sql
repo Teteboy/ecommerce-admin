@@ -1,5 +1,8 @@
--- Hongfa Admin Database Schema
--- E-commerce Admin Dashboard for Hongfa Factory Germany GmbH
+-- 0001_baseline
+-- Original schema of the application (formerly src/scripts/createTables.sql),
+-- made idempotent so it can be applied to new databases and recorded as applied
+-- on existing ones. The default administrator seed was REMOVED (SEC-03):
+-- create the first administrator with `npm run setup:admin`.
 
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -216,29 +219,23 @@ $BODY$
 LANGUAGE plpgsql;
 
 -- Add updated_at triggers
+DROP TRIGGER IF EXISTS update_users_updated_at ON users;
 CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_categories_updated_at ON categories;
 CREATE TRIGGER update_categories_updated_at BEFORE UPDATE ON categories FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_products_updated_at ON products;
 CREATE TRIGGER update_products_updated_at BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_product_variants_updated_at ON product_variants;
 CREATE TRIGGER update_product_variants_updated_at BEFORE UPDATE ON product_variants FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_customers_updated_at ON customers;
 CREATE TRIGGER update_customers_updated_at BEFORE UPDATE ON customers FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_customer_addresses_updated_at ON customer_addresses;
 CREATE TRIGGER update_customer_addresses_updated_at BEFORE UPDATE ON customer_addresses FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DROP TRIGGER IF EXISTS update_orders_updated_at ON orders;
 CREATE TRIGGER update_orders_updated_at BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- Insert default admin user (password: admin123 - change this in production!)
-INSERT INTO users (email, password_hash, first_name, last_name, role)
-VALUES (
-    'admin@hongfagmbh.de',
-    '$2a$10$cNEw0/kxqcbusRqYtDz.kueuCLM5NpR..pnV3E0Hs69GCFRA49G4C', -- bcrypt hash for 'admin123'
-    'Admin',
-    'User',
-    'super_admin'
-) ON CONFLICT (email) DO UPDATE SET
-    password_hash = EXCLUDED.password_hash,
-    first_name = EXCLUDED.first_name,
-    last_name = EXCLUDED.last_name,
-    role = EXCLUDED.role;
-
--- Insert sample categories
+-- Sample categories (kept for compatibility; to be removed when category
+-- management ships in Stage 7)
 INSERT INTO categories (name, slug, description, sort_order) VALUES
 ('Engine Components', 'engine-components', 'High-performance engine parts and components', 1),
 ('Transmission Parts', 'transmission-parts', 'Gearboxes, clutches, and transmission components', 2),

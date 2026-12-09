@@ -1,226 +1,96 @@
-import express, { Request, Response } from 'express';
-import { query } from '../config/database';
-import { authenticateToken, requireAdmin, AuthRequest } from '../middleware/auth';
+/**
+ * Settings routes (admin+). Settings are persisted and validated (BUG-14).
+ * The former `/backup` and `/cache/clear` endpoints reported success without doing anything;
+ * they now answer 501 with an explanation. Backups are made with scripts/backup.sh (Stage 5).
+ */
+import express, { Response } from 'express';
+import { ZodError } from 'zod';
+import { query, withTransaction } from '../config/database';
+import { AuthRequest, requireAdmin } from '../middleware/auth';
+import { asyncHandler, sendError } from '../lib/http';
+import { userActor, writeAudit } from '../lib/audit';
+import { getSettings, updateSettings } from '../services/settingsService';
 
 const router = express.Router();
+router.use(requireAdmin);
 
-// Get application settings
-router.get('/', [
-  authenticateToken,
-  requireAdmin
-], async (req: Request, res: Response) => {
-  try {
-    // For now, return default settings. In a real app, you'd store these in the database
-    const settings = {
-      general: {
-        siteName: 'Hongfa Admin',
-        siteDescription: 'E-commerce Admin Dashboard',
-        contactEmail: 'admin@hongfagmbh.de',
-        timezone: 'Europe/Berlin',
-        language: 'en'
-      },
-      security: {
-        sessionTimeout: 24, // hours
-        passwordMinLength: 8,
-        requireSpecialChars: true,
-        requireNumbers: true,
-        maxLoginAttempts: 5,
-        lockoutDuration: 30 // minutes
-      },
-      notifications: {
-        emailNotifications: true,
-        lowStockAlerts: true,
-        orderNotifications: true,
-        errorAlerts: true
-      },
-      inventory: {
-        defaultLowStockThreshold: 10,
-        autoReorderEnabled: false,
-        reorderPoint: 5
-      },
-      orders: {
-        defaultStatus: 'pending',
-        autoFulfillDigital: true,
-        requireShippingAddress: true
+router.get(
+  '/',
+  asyncHandler(async (_req, res) => {
+    res.json({ success: true, data: await getSettings() });
+  }),
+);
+
+router.put(
+  '/',
+  asyncHandler(async (req: AuthRequest, res: Response) => {
+    try {
+      const saved = await withTransaction(async (db) => {
+        const s = await updateSettings(db, req.body, req.user!.id);
+        await writeAudit(
+          { actor: userActor(req), action: 'settings.updated', targetType: 'settings', details: { sections: Object.keys(req.body ?? {}) }, req },
+          db,
+        );
+        return s;
+      });
+      res.json({ success: true, message: 'Settings saved', data: saved });
+    } catch (err) {
+      if (err instanceof ZodError) {
+        return sendError(
+          res,
+          'VALIDATION_FAILED',
+          'Some settings are invalid',
+          err.issues.map((i) => ({ field: i.path.join('.'), message: i.message })),
+        );
       }
-    };
+      throw err;
+    }
+  }),
+);
 
+router.get(
+  '/system',
+  asyncHandler(async (_req, res) => {
+    const migrations = await query('SELECT version, name, applied_at FROM schema_migrations ORDER BY version').catch(() => ({ rows: [] }));
     res.json({
       success: true,
-      data: settings
-    });
-  } catch (error) {
-    console.error('Get settings error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to get settings'
-    });
-  }
-});
-
-// Update application settings
-router.put('/', [
-  authenticateToken,
-  requireAdmin
-], async (req: AuthRequest, res: Response) => {
-  try {
-    const { general, security, notifications, inventory, orders } = req.body;
-
-    // In a real application, you'd validate and save these to the database
-    // For now, we'll just acknowledge the update
-
-    // Log the settings update
-    await query(`
-      INSERT INTO analytics_events (event_type, event_data, user_id)
-      VALUES ($1, $2, $3)
-    `, ['settings_updated', { updatedBy: req.user!.id }, req.user!.id]);
-
-    res.json({
-      success: true,
-      message: 'Settings updated successfully',
       data: {
-        general,
-        security,
-        notifications,
-        inventory,
-        orders
-      }
-    });
-  } catch (error) {
-    console.error('Update settings error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to update settings'
-    });
-  }
-});
-
-// Get system information
-router.get('/system', [
-  authenticateToken,
-  requireAdmin
-], async (req: Request, res: Response) => {
-  try {
-    const systemInfo = {
-      version: process.env.npm_package_version || '1.0.0',
-      nodeVersion: process.version,
-      platform: process.platform,
-      architecture: process.arch,
-      uptime: process.uptime(),
-      memory: process.memoryUsage(),
-      environment: process.env.NODE_ENV || 'development'
-    };
-
-    res.json({
-      success: true,
-      data: systemInfo
-    });
-  } catch (error) {
-    console.error('Get system info error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to get system information'
-    });
-  }
-});
-
-// Get database statistics
-router.get('/database', [
-  authenticateToken,
-  requireAdmin
-], async (req: Request, res: Response) => {
-  try {
-    // Get table statistics
-    const userCount = await query('SELECT COUNT(*) as count FROM users');
-    const productCount = await query('SELECT COUNT(*) as count FROM products');
-    const orderCount = await query('SELECT COUNT(*) as count FROM orders');
-    const customerCount = await query('SELECT COUNT(*) as count FROM customers');
-
-    // Get database size (approximate)
-    const dbSize = await query(`
-      SELECT
-        pg_size_pretty(pg_database_size(current_database())) as size,
-        pg_database_size(current_database()) as size_bytes
-    `);
-
-    const stats = {
-      tables: {
-        users: parseInt(userCount.rows[0].count),
-        products: parseInt(productCount.rows[0].count),
-        orders: parseInt(orderCount.rows[0].count),
-        customers: parseInt(customerCount.rows[0].count)
+        version: process.env.npm_package_version || '1.1.0',
+        nodeVersion: process.version,
+        uptimeSeconds: Math.round(process.uptime()),
+        migrations: migrations.rows,
       },
-      database: {
-        size: dbSize.rows[0].size,
-        sizeBytes: parseInt(dbSize.rows[0].size_bytes)
-      }
-    };
+    });
+  }),
+);
 
+router.get(
+  '/database',
+  asyncHandler(async (_req, res) => {
+    const r = await query(`
+      SELECT (SELECT COUNT(*) FROM users)::int AS users,
+             (SELECT COUNT(*) FROM products WHERE archived_at IS NULL)::int AS products,
+             (SELECT COUNT(*) FROM orders)::int AS orders,
+             (SELECT COUNT(*) FROM customers WHERE anonymized_at IS NULL)::int AS customers,
+             pg_size_pretty(pg_database_size(current_database())) AS size,
+             pg_database_size(current_database())::bigint AS size_bytes`);
+    const x = r.rows[0];
     res.json({
       success: true,
-      data: stats
+      data: {
+        tables: { users: x.users, products: x.products, orders: x.orders, customers: x.customers },
+        database: { size: x.size, sizeBytes: Number(x.size_bytes) },
+      },
     });
-  } catch (error) {
-    console.error('Get database stats error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to get database statistics'
-    });
-  }
+  }),
+);
+
+router.post('/cache/clear', (_req, res) => {
+  sendError(res, 'NOT_IMPLEMENTED', 'There is no server cache to clear in this version.');
 });
 
-// Clear system cache (if implemented)
-router.post('/cache/clear', [
-  authenticateToken,
-  requireAdmin
-], async (req: AuthRequest, res: Response) => {
-  try {
-    // In a real app, you'd clear Redis cache, file cache, etc.
-    // For now, just log the action
-
-    await query(`
-      INSERT INTO analytics_events (event_type, event_data, user_id)
-      VALUES ($1, $2, $3)
-    `, ['cache_cleared', { clearedBy: req.user!.id }, req.user!.id]);
-
-    res.json({
-      success: true,
-      message: 'Cache cleared successfully'
-    });
-  } catch (error) {
-    console.error('Clear cache error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to clear cache'
-    });
-  }
-});
-
-// Backup database (placeholder)
-router.post('/backup', [
-  authenticateToken,
-  requireAdmin
-], async (req: AuthRequest, res: Response) => {
-  try {
-    // In a real app, you'd implement actual database backup
-    // For now, just log the action
-
-    await query(`
-      INSERT INTO analytics_events (event_type, event_data, user_id)
-      VALUES ($1, $2, $3)
-    `, ['backup_created', { createdBy: req.user!.id }, req.user!.id]);
-
-    res.json({
-      success: true,
-      message: 'Database backup initiated successfully'
-    });
-  } catch (error) {
-    console.error('Backup error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to create backup'
-    });
-  }
+router.post('/backup', (_req, res) => {
+  sendError(res, 'NOT_IMPLEMENTED', 'Backups are created on the server with scripts/backup.sh. See docs/BACKUP_AND_RESTORATION.md.');
 });
 
 export default router;
