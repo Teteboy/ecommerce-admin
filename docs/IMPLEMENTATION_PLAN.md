@@ -338,4 +338,32 @@ with it, rotates without grace (old key refused, new key accepted), triggers a p
 revokes with a reason, checks the activity entries, opens an operation and downloads the OpenAPI
 file, and checks that no key remains in the page.
 
-Next: Stage 5 — Docker and self-hosted deployment.
+### Stage 5 — completed on branch `stage-5/docker-self-hosting` (2026-12-09)
+
+Implemented as planned in §5: API and dashboard images, compose stack with health checks and
+migrations on start, external-database override, Caddy HTTPS profile, and the five planned scripts
+plus `update.sh`. Guide: `docs/SELF_HOSTING.md`.
+
+Decisions and deviations:
+
+- **Verification on CI instead of a hand-built VM.** The new `docker` CI job runs on a clean Ubuntu
+  runner and uses only the documented commands (`install.sh`, `setup-admin.sh`, `backup.sh`,
+  `restore.sh`, `health-check.sh`, `update.sh`), so the installation path is re-tested on every
+  change instead of once.
+- **No Redis profile.** Nothing in the application uses Redis (rate limits and Socket.IO run in one
+  API process). A Redis service would be dead weight; it returns if multi-instance API scaling is
+  added.
+- **Database role.** The bundled PostgreSQL creates a non-superuser role that owns only the
+  application database; `uuid-ossp` and `pg_trgm` are trusted extensions, so migrations work without
+  superuser rights. The superuser password is used for maintenance (backup, restore) only.
+- **Client addresses.** Nginx accepts `X-Forwarded-For` only from Caddy's fixed address (or a host
+  proxy the administrator names) and overwrites it towards the API, which trusts one hop. CI checks
+  that a forged header does not pass an IP allow-list and that the real address does.
+- **CSP.** `style-src 'unsafe-inline'` is needed because Vuetify sets inline styles; scripts are
+  limited to this origin. The dashboard was checked in a browser under this exact policy with no
+  violations.
+- **Secrets in environment variables** rather than Docker secret files: the API reads its settings
+  from the environment and `.env` is mode 600. Docker secrets would require changes to the
+  configuration loader; reconsidered in Stage 8 packaging.
+
+Next: Stage 6 — Agensi skill package.

@@ -1,0 +1,18 @@
+# Use your own PostgreSQL server instead of the bundled "db" container:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.external-db.yml up -d
+#
+# In .env set DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD (and DB_SSL=true for managed
+# services). Create the role and database first; see docs/SELF_HOSTING.md, "External database".
+# Set COMPOSE_FILE=docker-compose.yml:docker-compose.external-db.yml in .env so that plain
+# "docker compose" commands and the scripts use this file too.
+
+services:
+  db:
+    # Keeps the bundled database switched off.
+    profiles: [bundled-db-disabled]
+
+  api:
+    depends_on: !reset {}
+    environment:
+      - DB_HOST=${DB_HOST:?Set DB_HOST in .env to your PostgreSQL server}

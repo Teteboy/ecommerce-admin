@@ -1,5 +1,6 @@
-# GitGuardian configuration: same exclusion as .gitleaks.toml (test fixtures only).
+# GitGuardian configuration.
 version: 2
 secret:
+  # Test fixtures generate their passwords at runtime (same exclusion as .gitleaks.toml).
   ignored_paths:
     - "backend/tests/**"

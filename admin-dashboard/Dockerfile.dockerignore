@@ -1,0 +1,8 @@
+# Build context is the repository root; only the dashboard sources and the Nginx config are needed.
+*
+!admin-dashboard/
+!deploy/nginx/
+admin-dashboard/node_modules
+admin-dashboard/dist
+admin-dashboard/.env
+admin-dashboard/.env.*

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, formatPercent, humanize, lastNDays, toNumber } from './format'
+import { formatMoney, formatPercent, humanize, lastNDays, safeLocale, toNumber } from './format'
 
 describe('formatMoney', () => {
   it('uses the given currency instead of a hard-coded symbol', () => {
@@ -28,5 +28,17 @@ describe('helpers', () => {
   it('computes inclusive day ranges', () => {
     const r = lastNDays(1)
     expect(r.startDate).toBe(r.endDate)
+  })
+})
+
+describe('safeLocale', () => {
+  it('skips values Intl rejects and falls back to English', () => {
+    expect(safeLocale(['C', 'en_US.UTF-8', undefined, ''])).toBe('en')
+    expect(safeLocale(['not a locale', 'fr-CM'])).toBe('fr-CM')
+    expect(safeLocale(['en-us'])).toBe('en-US')
+  })
+  it('gives a locale every formatter accepts', () => {
+    const l = safeLocale(['C'])
+    expect(() => new Intl.NumberFormat(l, { style: 'currency', currency: 'XAF' }).format(1500)).not.toThrow()
   })
 })

@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.3.0 — Stage 5: Docker and self-hosted deployment (unreleased)
+
+### Added
+- Docker images for the API (Node.js 22, production dependencies only, non-root, migrations on
+  start, health check) and the dashboard (unprivileged Nginx serving the build and proxying the API,
+  live updates and images).
+- `docker-compose.yml`: PostgreSQL 16 with a non-superuser application role, API, dashboard, and an
+  optional `https` profile with Caddy for automatic Let's Encrypt certificates. Only the dashboard
+  port (or 80/443) is published; logs are rotated.
+- `docker-compose.external-db.yml` to use an existing PostgreSQL server.
+- Scripts: `install.sh` (checks Docker, generates secrets into a private `.env`, builds, starts,
+  waits for health), `setup-admin.sh`, `backup.sh` (database dump, images, manifest, checksums,
+  retention), `restore.sh` (verifies checksums, asks for confirmation, safety backup first),
+  `health-check.sh` (cron-friendly), `update.sh` (backup, rebuild on fresh base images, restart).
+- Security headers on the dashboard, including a strict Content-Security-Policy (no inline or
+  third-party scripts), `X-Frame-Options: DENY`, referrer and permissions policies; HSTS with HTTPS.
+- Client addresses cannot be faked through `X-Forwarded-For`: Nginx believes the header only from the
+  trusted front proxy and the API trusts exactly one hop. Rate limits and AI key IP allow-lists rely
+  on this.
+- `docs/SELF_HOSTING.md`: installation, HTTPS, settings, backups, restore, updates and rollback,
+  monitoring, external database, security, troubleshooting.
+- CI job that installs the stack with the scripts on a clean runner and checks headers, proxying,
+  sign-in, live updates in a browser, address handling, backup, restore and update.
+
+### Changed
+- `.env.example` at the repository root for Docker installations; `backend/.env.example` remains for
+  running without Docker.
+- README: Docker installation first; development server port corrected (3002).
+
+### Fixed
+- The dashboard crashed with "Incorrect locale information provided" when the browser reported a
+  language Intl does not accept (seen with system locales such as `C`). Number, money and date
+  formatting now use the first valid browser language, or English. Found by the new Docker CI
+  browser check.
+
+
 ## 1.2.0 — Stages 3 and 4: AI integration API and dashboard page (unreleased)
 
 ### AI integration page (Stage 4)
