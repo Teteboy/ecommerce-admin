@@ -11,7 +11,7 @@
       <NetworkPattern />
 
       <div class="skz-sidebar__inner">
-        <router-link to="/" class="skz-brand" aria-label="SCHEMACKOZO E-Commerce Manager, home">
+        <router-link to="/" class="skz-brand" :aria-label="t('layout.homeLabel')">
           <span class="skz-brand__tile">
             <img :src="BRAND.logoSmall" alt="" width="44" height="44" />
           </span>
@@ -21,7 +21,7 @@
           </span>
         </router-link>
 
-        <nav class="skz-nav" aria-label="Main">
+        <nav class="skz-nav" :aria-label="t('layout.mainNav')">
           <router-link
             v-for="item in visibleNav"
             :key="item.path"
@@ -33,7 +33,7 @@
           >
             <span class="skz-nav__node" aria-hidden="true"></span>
             <v-icon :icon="item.icon" size="18" class="skz-nav__icon" />
-            <span>{{ item.title }}</span>
+            <span>{{ t(item.titleKey) }}</span>
           </router-link>
         </nav>
 
@@ -44,7 +44,7 @@
               <span class="skz-user__name">{{ displayName }}</span>
               <span class="skz-user__role">{{ roleLabel }}</span>
             </span>
-            <v-btn icon variant="text" size="small" class="skz-user__out" aria-label="Sign out" @click="logout">
+            <v-btn icon variant="text" size="small" class="skz-user__out" :aria-label="t('layout.signOut')" @click="logout">
               <v-icon size="18">mdi-logout</v-icon>
             </v-btn>
           </div>
@@ -54,22 +54,22 @@
     </v-navigation-drawer>
 
     <v-app-bar flat height="60" class="skz-topbar">
-      <v-app-bar-nav-icon v-if="$vuetify.display.smAndDown" aria-label="Open navigation" @click="drawer = !drawer" />
+      <v-app-bar-nav-icon v-if="$vuetify.display.smAndDown" :aria-label="t('layout.openNav')" @click="drawer = !drawer" />
       <div class="skz-topbar__store">{{ storeLabel }}</div>
       <v-spacer />
 
       <span
         class="skz-live"
         :class="{ 'skz-live--on': notifications.isConnected }"
-        :title="notifications.isConnected ? 'Live updates connected' : 'Live updates offline'"
+        :title="notifications.isConnected ? t('layout.liveOn') : t('layout.liveOff')"
       >
         <span class="skz-live__dot" aria-hidden="true"></span>
-        <span class="d-none d-sm-inline">{{ notifications.isConnected ? 'Live' : 'Offline' }}</span>
+        <span class="d-none d-sm-inline">{{ notifications.isConnected ? t('layout.live') : t('layout.offline') }}</span>
       </span>
 
       <v-menu :close-on-content-click="false" max-width="380">
         <template #activator="{ props }">
-          <v-btn icon variant="text" v-bind="props" aria-label="Notifications">
+          <v-btn icon variant="text" v-bind="props" :aria-label="t('layout.notifications')">
             <v-badge :content="notifications.unreadCount" :model-value="notifications.unreadCount > 0" color="brand-red">
               <v-icon>mdi-bell-outline</v-icon>
             </v-badge>
@@ -77,10 +77,10 @@
         </template>
         <v-card min-width="320">
           <v-card-title class="d-flex align-center text-subtitle-1 font-weight-bold">
-            Notifications
+            {{ t('layout.notifications') }}
             <v-spacer />
             <v-btn size="small" variant="text" :disabled="!notifications.notifications.length" @click="notifications.markAllAsRead()">
-              Mark all as read
+              {{ t('layout.markAllRead') }}
             </v-btn>
           </v-card-title>
           <v-divider />
@@ -100,22 +100,35 @@
               </template>
             </v-list-item>
           </v-list>
-          <v-card-text v-else class="text-medium-emphasis">New orders, status changes and low-stock alerts appear here.</v-card-text>
+          <v-card-text v-else class="text-medium-emphasis">{{ t('layout.notificationsEmpty') }}</v-card-text>
         </v-card>
       </v-menu>
 
       <v-menu>
         <template #activator="{ props }">
-          <v-btn icon variant="text" v-bind="props" aria-label="Account">
+          <v-btn icon variant="text" v-bind="props" :aria-label="t('layout.account')">
             <span class="skz-user__avatar skz-user__avatar--light" aria-hidden="true">{{ initials }}</span>
           </v-btn>
         </template>
         <v-list density="compact" min-width="220">
           <v-list-item :title="displayName" :subtitle="authStore.user?.email" />
           <v-divider />
-          <v-list-item prepend-icon="mdi-key-outline" title="Change password" to="/change-password" />
-          <v-list-item v-if="authStore.isAdmin" prepend-icon="mdi-cog-outline" title="Settings" to="/settings" />
-          <v-list-item prepend-icon="mdi-logout" title="Sign out" @click="logout" />
+          <v-list-item prepend-icon="mdi-key-outline" :title="t('layout.changePassword')" to="/change-password" />
+          <v-list-item v-if="authStore.isAdmin" prepend-icon="mdi-cog-outline" :title="t('layout.settings')" to="/settings" />
+          <v-divider />
+          <v-list-subheader>{{ t('layout.language') }}</v-list-subheader>
+          <v-list-item
+            v-for="l in LANGUAGES"
+            :key="l.code"
+            :title="l.label"
+            :lang="l.code"
+            :active="locale === l.code"
+            color="primary"
+            :append-icon="locale === l.code ? 'mdi-check' : undefined"
+            @click="chooseLocale(l.code)"
+          />
+          <v-divider />
+          <v-list-item prepend-icon="mdi-logout" :title="t('layout.signOut')" @click="logout" />
         </v-list>
       </v-menu>
     </v-app-bar>
@@ -139,6 +152,10 @@ import type { Role } from '@/api/types'
 import { humanize } from '@/utils/format'
 import { BRAND } from '@/brand'
 import NetworkPattern from '@/components/NetworkPattern.vue'
+import { useI18n } from 'vue-i18n'
+import { LANGUAGES, chooseLocale } from '@/i18n'
+
+const { t, locale } = useI18n()
 
 const router = useRouter()
 const route = useRoute()
@@ -149,17 +166,17 @@ const notifications = useNotificationStore()
 
 const drawer = ref(true)
 
-const navItems: { path: string; title: string; icon: string; role: Role }[] = [
-  { path: '/', title: 'Dashboard', icon: 'mdi-view-grid-outline', role: 'manager' },
-  { path: '/orders', title: 'Orders', icon: 'mdi-receipt-text-outline', role: 'manager' },
-  { path: '/products', title: 'Products', icon: 'mdi-package-variant-closed', role: 'manager' },
-  { path: '/categories', title: 'Categories', icon: 'mdi-shape-outline', role: 'manager' },
-  { path: '/inventory', title: 'Inventory', icon: 'mdi-warehouse', role: 'manager' },
-  { path: '/customers', title: 'Customers', icon: 'mdi-account-group-outline', role: 'manager' },
-  { path: '/analytics', title: 'Analytics', icon: 'mdi-chart-timeline-variant', role: 'manager' },
-  { path: '/ai-integration', title: 'AI integration', icon: 'mdi-robot-outline', role: 'admin' },
-  { path: '/users', title: 'Users', icon: 'mdi-account-key-outline', role: 'admin' },
-  { path: '/settings', title: 'Settings', icon: 'mdi-cog-outline', role: 'admin' },
+const navItems: { path: string; titleKey: string; icon: string; role: Role }[] = [
+  { path: '/', titleKey: 'nav.dashboard', icon: 'mdi-view-grid-outline', role: 'manager' },
+  { path: '/orders', titleKey: 'nav.orders', icon: 'mdi-receipt-text-outline', role: 'manager' },
+  { path: '/products', titleKey: 'nav.products', icon: 'mdi-package-variant-closed', role: 'manager' },
+  { path: '/categories', titleKey: 'nav.categories', icon: 'mdi-shape-outline', role: 'manager' },
+  { path: '/inventory', titleKey: 'nav.inventory', icon: 'mdi-warehouse', role: 'manager' },
+  { path: '/customers', titleKey: 'nav.customers', icon: 'mdi-account-group-outline', role: 'manager' },
+  { path: '/analytics', titleKey: 'nav.analytics', icon: 'mdi-chart-timeline-variant', role: 'manager' },
+  { path: '/ai-integration', titleKey: 'nav.aiIntegration', icon: 'mdi-robot-outline', role: 'admin' },
+  { path: '/users', titleKey: 'nav.users', icon: 'mdi-account-key-outline', role: 'admin' },
+  { path: '/settings', titleKey: 'nav.settings', icon: 'mdi-cog-outline', role: 'admin' },
 ]
 
 const visibleNav = computed(() => navItems.filter((i) => authStore.hasPermission(i.role)))

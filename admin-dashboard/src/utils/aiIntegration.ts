@@ -5,7 +5,20 @@
  * Examples only ever contain the placeholders $SCHEMACKOZO_API_URL and $SCHEMACKOZO_API_KEY,
  * never a real key.
  */
-import { LOCALE } from './format'
+import { getLocale } from './format'
+
+/**
+ * Optional translator, registered by the i18n setup. Without one (unit tests, or a missing
+ * message) the English text written here is used, so these helpers stay free of Vue.
+ */
+export type AiTranslator = (key: string, params: Record<string, unknown>) => string | null
+let translator: AiTranslator = () => null
+export function setAiTranslator(fn: AiTranslator) {
+  translator = fn
+}
+function L(key: string, english: string, params: Record<string, unknown> = {}): string {
+  return translator(key, params) ?? english.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? ''))
+}
 
 export interface ScopeInfo {
   scope: string
@@ -87,7 +100,16 @@ const RESOURCE_LABELS: Record<string, string> = {
 
 export const resourceOf = (scope: string) => scope.split(':')[0]
 export const resourceLabel = (resource: string) =>
-  RESOURCE_LABELS[resource] ?? resource.charAt(0).toUpperCase() + resource.slice(1)
+  RESOURCE_LABELS[resource] ? L(`ai.resource.${resource}`, RESOURCE_LABELS[resource]) : resource.charAt(0).toUpperCase() + resource.slice(1)
+
+/** The server's scope description, translated when the dashboard has a translation for that scope. */
+export const scopeDescription = (s: ScopeInfo) => L(`ai.scopeText.${s.scope.replace(/:/g, '_')}`, s.description)
+
+/** Label and description of a preset, in the dashboard language. */
+export const presetText = (p: { id: string; label: string; description: string }) => ({
+  label: L(`ai.preset.${p.id}.label`, p.label),
+  description: L(`ai.preset.${p.id}.description`, p.description),
+})
 
 /** Scopes grouped by resource, in the order the server lists them. */
 export function groupScopes(scopes: ScopeInfo[]): { resource: string; label: string; scopes: ScopeInfo[] }[] {
@@ -168,7 +190,7 @@ export function buildCurl(op: OperationInfo): string {
 
 /** The two values an agent needs, with the key left as a placeholder. */
 export function envBlock(baseUrl: string): string {
-  return `${API_URL_VAR}=${baseUrl}\n${API_KEY_VAR}=<paste the key here>`
+  return `${API_URL_VAR}=${baseUrl}\n${API_KEY_VAR}=<${L('ai.envPlaceholder', 'paste the key here')}>`
 }
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
@@ -203,8 +225,8 @@ export function expiryFromDays(days: number | null, now = new Date()): string | 
 }
 
 /** "3 minutes ago", "in 5 days"; falls back to "never" for null. */
-export function relativeTime(value: string | null | undefined, now = Date.now(), locale: string = LOCALE): string {
-  if (!value) return 'never'
+export function relativeTime(value: string | null | undefined, now = Date.now(), locale: string = getLocale()): string {
+  if (!value) return L('ai.time.never', 'never')
   const diff = new Date(value).getTime() - now
   if (Number.isNaN(diff)) return '—'
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
@@ -217,7 +239,7 @@ export function relativeTime(value: string | null | undefined, now = Date.now(),
     ['minute', 6e4],
   ]
   for (const [unit, ms] of units) if (abs >= ms) return rtf.format(Math.round(diff / ms), unit)
-  return diff < 0 ? 'just now' : 'in under a minute'
+  return diff < 0 ? L('ai.time.justNow', 'just now') : L('ai.time.underMinute', 'in under a minute')
 }
 
 /** Plain-language label for an audit action shown in the activity list. */
@@ -225,27 +247,29 @@ export function describeAction(row: Pick<ActivityRow, 'action' | 'details'>): st
   const d = row.details ?? {}
   switch (row.action) {
     case 'ai_key.created':
-      return 'Key created'
+      return L('ai.event.keyCreated', 'Key created')
     case 'ai_key.revoked':
-      return d.reason ? `Key revoked: ${String(d.reason)}` : 'Key revoked'
+      return d.reason ? L('ai.event.keyRevokedReason', 'Key revoked: {reason}', { reason: String(d.reason) }) : L('ai.event.keyRevoked', 'Key revoked')
     case 'ai_key.rotated':
-      return `Key rotated, old key valid for ${Number(d.graceHours ?? 0)} h`
+      return L('ai.event.keyRotated', 'Key rotated, old key valid for {hours} h', { hours: Number(d.graceHours ?? 0) })
     case 'product.created':
-      return 'Product created'
+      return L('ai.event.productCreated', 'Product created')
     case 'product.updated':
-      return 'Product updated'
+      return L('ai.event.productUpdated', 'Product updated')
     case 'product.deleted':
-      return 'Product deleted'
+      return L('ai.event.productDeleted', 'Product deleted')
     case 'product.archived':
-      return 'Product archived'
+      return L('ai.event.productArchived', 'Product archived')
     case 'order.status.changed':
-      return 'Order status changed'
+      return L('ai.event.orderStatus', 'Order status changed')
     case 'inventory.adjusted':
-      return 'Stock adjusted'
+      return L('ai.event.stockAdjusted', 'Stock adjusted')
     case 'ai.auth':
-      return `Refused: ${String(d.reason ?? 'invalid key').replace(/_/g, ' ')}`
+      return L('ai.event.refused', 'Refused: {reason}', {
+        reason: d.reason ? L(`ai.authReason.${String(d.reason)}`, String(d.reason).replace(/_/g, ' ')) : L('ai.event.invalidKey', 'invalid key'),
+      })
     case 'ai.scope':
-      return `Refused: needs the ${String(d.required ?? 'missing')} permission`
+      return L('ai.event.needsScope', 'Refused: needs the {scope} permission', { scope: String(d.required ?? 'missing') })
     default: {
       const s = row.action.replace(/[._]/g, ' ')
       return s.charAt(0).toUpperCase() + s.slice(1)

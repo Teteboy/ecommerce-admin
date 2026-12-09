@@ -2,12 +2,12 @@
   <div class="skz-404">
     <div class="skz-404__inner">
       <img :src="BRAND.logoSmall" alt="" width="64" height="64" class="skz-404__logo" />
-      <p class="skz-404__code">Error 404</p>
-      <h1 class="skz-404__title">This page does not exist</h1>
-      <p class="skz-404__text">The address may be mistyped, or the page was moved. Check the link or go back to the dashboard.</p>
+      <p class="skz-404__code">{{ t('notFound.code') }}</p>
+      <h1 class="skz-404__title">{{ t('notFound.title') }}</h1>
+      <p class="skz-404__text">{{ t('notFound.text') }}</p>
       <div class="d-flex flex-wrap ga-2 justify-center">
-        <v-btn color="primary" to="/">Go to the dashboard</v-btn>
-        <v-btn variant="outlined" @click="$router.back()">Go back</v-btn>
+        <v-btn color="primary" to="/">{{ t('notFound.home') }}</v-btn>
+        <v-btn variant="outlined" @click="$router.back()">{{ t('notFound.back') }}</v-btn>
       </div>
     </div>
   </div>
@@ -15,6 +15,9 @@
 
 <script setup lang="ts">
 import { BRAND } from '@/brand'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 </script>
 
 <style scoped>

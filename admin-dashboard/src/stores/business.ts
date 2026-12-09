@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { api } from '@/api/client'
 import type { BusinessSettings } from '@/api/types'
 import { formatDate, formatMoney } from '@/utils/format'
+import { applyStoreDefaults } from '@/i18n'
 
 export const useBusinessStore = defineStore('business', () => {
   const settings = ref<BusinessSettings | null>(null)
@@ -11,6 +12,7 @@ export const useBusinessStore = defineStore('business', () => {
   async function load(force = false) {
     if (settings.value && !force) return settings.value
     settings.value = await api.get<BusinessSettings>('/settings/business')
+    applyStoreDefaults(settings.value.language, settings.value.country)
     return settings.value
   }
 

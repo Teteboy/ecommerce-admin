@@ -129,6 +129,11 @@ unset ADMIN_PASSWORD
 Sign in at the address in `PUBLIC_URL`. Then open **Settings** to set the store name, currency and tax
 rate.
 
+The dashboard is available in English and French. Set the store's default language under
+**Settings → Currency & region**. Each user can still pick their own language from the account
+menu or the sign-in page, and that choice is remembered in their browser. The AI API always answers
+in English.
+
 ## 5. HTTPS
 
 ### 5.1 Built-in: Caddy with automatic certificates

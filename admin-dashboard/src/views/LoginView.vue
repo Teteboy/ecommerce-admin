@@ -1,15 +1,15 @@
 <template>
   <div class="skz-login">
-    <section class="skz-login__brand" aria-label="SCHEMACKOZO">
+    <section class="skz-login__brand" :aria-label="BRAND.company">
       <NetworkPattern :width="640" :height="900" :count="70" :seed="11" line-color="rgba(255,255,255,0.12)" node-color="rgba(255,255,255,0.28)" />
       <div class="skz-login__brand-inner">
         <span class="skz-login__logo">
-          <img :src="BRAND.logo" :alt="`${BRAND.company} logo`" width="112" height="112" />
+          <img :src="BRAND.logo" :alt="t('login.logoAlt', { company: BRAND.company })" width="112" height="112" />
         </span>
         <div>
           <h1 class="skz-login__product">{{ BRAND.product }}</h1>
           <p class="skz-login__lede">
-            Orders, catalogue, stock and customers for your store — with a secure API your AI agents can work through.
+            {{ t('login.lede') }}
           </p>
         </div>
         <a :href="BRAND.website" target="_blank" rel="noopener" class="skz-login__site">{{ BRAND.websiteLabel }}</a>
@@ -19,11 +19,11 @@
     <section class="skz-login__panel">
       <div class="skz-login__form">
         <img :src="BRAND.logoSmall" alt="" width="56" height="56" class="skz-login__mobile-logo" />
-        <h2 class="skz-login__title">Sign in</h2>
-        <p class="skz-login__hint">Use the account your store administrator created for you.</p>
+        <h2 class="skz-login__title">{{ t('login.title') }}</h2>
+        <p class="skz-login__hint">{{ t('login.hint') }}</p>
 
         <v-alert v-if="expired" type="info" variant="tonal" density="compact" class="mb-4">
-          Your session has ended. Sign in again to continue.
+          {{ t('login.expired') }}
         </v-alert>
         <v-alert v-if="errorText" type="error" variant="tonal" density="compact" class="mb-4">
           {{ errorText }}
@@ -32,7 +32,7 @@
         <v-form v-model="valid" @submit.prevent="submit">
           <v-text-field
             v-model="form.email"
-            label="Email"
+            :label="t('login.email')"
             type="email"
             autocomplete="username"
             :rules="emailRules"
@@ -42,16 +42,28 @@
           />
           <v-text-field
             v-model="form.password"
-            label="Password"
+            :label="t('login.password')"
             :type="showPassword ? 'text' : 'password'"
             autocomplete="current-password"
-            :append-inner-icon="showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline'"
             :rules="passwordRules"
             required
             class="mb-4"
             :disabled="authStore.isLoading"
-            @click:append-inner="showPassword = !showPassword"
-          />
+          >
+            <template #append-inner>
+              <v-btn
+                icon
+                variant="text"
+                size="small"
+                density="comfortable"
+                :aria-label="showPassword ? t('login.hidePassword') : t('login.showPassword')"
+                :aria-pressed="showPassword"
+                @click="showPassword = !showPassword"
+              >
+                <v-icon>{{ showPassword ? 'mdi-eye-off-outline' : 'mdi-eye-outline' }}</v-icon>
+              </v-btn>
+            </template>
+          </v-text-field>
           <v-btn
             type="submit"
             color="primary"
@@ -60,12 +72,28 @@
             :loading="authStore.isLoading"
             :disabled="!valid || authStore.isLoading"
           >
-            Sign in
+            {{ t('login.submit') }}
           </v-btn>
         </v-form>
 
-        <p class="skz-login__help">Forgot your password? An administrator of this store can reset it.</p>
-        <p class="skz-login__legal">© {{ year }} {{ BRAND.company }}</p>
+        <p class="skz-login__help">{{ t('login.help') }}</p>
+        <div class="skz-login__footer">
+          <p class="skz-login__legal">© {{ year }} {{ BRAND.company }}</p>
+          <div class="skz-login__langs" role="group" :aria-label="t('layout.language')">
+            <button
+              v-for="l in LANGUAGES"
+              :key="l.code"
+              type="button"
+              :lang="l.code"
+              class="skz-login__lang"
+              :class="{ 'skz-login__lang--on': locale === l.code }"
+              :aria-pressed="locale === l.code"
+              @click="chooseLocale(l.code)"
+            >
+              {{ l.label }}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -78,6 +106,10 @@ import { useAuthStore } from '@/stores/auth'
 import { errorMessage } from '@/api/client'
 import { BRAND } from '@/brand'
 import NetworkPattern from '@/components/NetworkPattern.vue'
+import { useI18n } from 'vue-i18n'
+import { LANGUAGES, chooseLocale } from '@/i18n'
+
+const { t, locale } = useI18n()
 
 const router = useRouter()
 const route = useRoute()
@@ -90,8 +122,8 @@ const errorText = ref('')
 const expired = ref(route.query.expired === '1')
 const year = new Date().getFullYear()
 
-const emailRules = [(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Enter a valid email']
-const passwordRules = [(v: string) => !!v || 'Password is required']
+const emailRules = [(v: string) => !!v || t('login.emailRequired'), (v: string) => /.+@.+\..+/.test(v) || t('validation.email')]
+const passwordRules = [(v: string) => !!v || t('login.passwordRequired')]
 
 async function submit() {
   errorText.value = ''
@@ -103,7 +135,7 @@ async function submit() {
     const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//') ? route.query.redirect : '/'
     router.replace(redirect)
   } catch (e) {
-    errorText.value = errorMessage(e, 'Sign-in failed')
+    errorText.value = errorMessage(e, t('login.failed'))
   }
 }
 </script>
@@ -198,8 +230,37 @@ async function submit() {
   font-size: 0.875rem;
   color: var(--skz-ink-2);
 }
+.skz-login__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 40px;
+}
+.skz-login__langs {
+  display: flex;
+  gap: 4px;
+}
+.skz-login__lang {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--skz-ink-2);
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.skz-login__lang:hover {
+  color: var(--skz-action);
+}
+.skz-login__lang--on {
+  color: var(--skz-action);
+  border-color: var(--skz-hairline-strong);
+  font-weight: 600;
+}
 .skz-login__legal {
-  margin: 40px 0 0;
+  margin: 0;
   font-size: 0.75rem;
   color: var(--skz-ink-3);
 }

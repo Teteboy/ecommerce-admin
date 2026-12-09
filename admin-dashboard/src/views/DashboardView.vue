@@ -1,40 +1,39 @@
 <template>
   <div>
-    <PageHeader title="Dashboard">
-      <template #subtitle>Welcome back, {{ authStore.user?.firstName }}. Figures cover the last 30 days ({{ period }}).</template>
-      <v-btn variant="outlined" prepend-icon="mdi-refresh" :loading="isLoading" @click="load">Refresh</v-btn>
+    <PageHeader :title="t('dashboard.title')">
+      <template #subtitle>{{ t('dashboard.welcome', { name: authStore.user?.firstName ?? '', period }) }}</template>
+      <v-btn variant="outlined" prepend-icon="mdi-refresh" :loading="isLoading" @click="load">{{ t('common.refresh') }}</v-btn>
     </PageHeader>
 
     <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
     <v-alert v-if="excluded.length" type="info" variant="tonal" density="compact" class="mb-6">
-      Revenue is shown in {{ currency }}. Orders in other currencies are not added in:
-      {{ excluded.map((e) => `${e.orders} in ${e.currency}`).join(', ') }}.
+      {{ t('dashboard.excluded', { currency, list: excluded.map((e) => t('dashboard.excludedItem', { n: e.orders, currency: e.currency })).join(', ') }) }}
     </v-alert>
 
     <v-row class="mb-2">
       <v-col cols="12" sm="6" md="3">
-        <StatTile label="Orders" :value="formatNumber(stats.orders.total)" :tone="stats.orders.pending ? 'live' : 'neutral'" to="/orders">
-          {{ formatNumber(stats.orders.pending) }} waiting for action
+        <StatTile :label="t('dashboard.orders')" :value="formatNumber(stats.orders.total)" :tone="stats.orders.pending ? 'live' : 'neutral'" to="/orders">
+          {{ t('dashboard.waiting', { n: formatNumber(stats.orders.pending) }) }}
         </StatTile>
       </v-col>
       <v-col cols="12" sm="6" md="3">
-        <StatTile label="Revenue from paid orders" :value="business.money(stats.orders.revenue30Days, currency)" tone="ok" to="/analytics">
-          Average order {{ business.money(stats.orders.averageOrderValue, currency) }}
+        <StatTile :label="t('dashboard.revenue')" :value="business.money(stats.orders.revenue30Days, currency)" tone="ok" to="/analytics">
+          {{ t('dashboard.averageOrder', { amount: business.money(stats.orders.averageOrderValue, currency) }) }}
         </StatTile>
       </v-col>
       <v-col cols="12" sm="6" md="3">
         <StatTile
-          label="Products"
+          :label="t('dashboard.products')"
           :value="formatNumber(stats.products.total)"
           :tone="stats.products.outOfStock ? 'danger' : stats.products.lowStock ? 'warn' : 'neutral'"
           :to="stats.products.lowStock + stats.products.outOfStock ? '/inventory' : '/products'"
         >
-          {{ formatNumber(stats.products.active) }} active<template v-if="stats.products.lowStock + stats.products.outOfStock">, {{ formatNumber(stats.products.lowStock + stats.products.outOfStock) }} need stock</template>
+          {{ t('dashboard.productsActive', { n: formatNumber(stats.products.active) }) }}<template v-if="stats.products.lowStock + stats.products.outOfStock">, {{ t('dashboard.needStock', { n: formatNumber(stats.products.lowStock + stats.products.outOfStock) }) }}</template>
         </StatTile>
       </v-col>
       <v-col cols="12" sm="6" md="3">
-        <StatTile label="Customers" :value="formatNumber(stats.customers.total)" to="/customers">
-          {{ formatNumber(stats.customers.new30Days) }} new in this period
+        <StatTile :label="t('dashboard.customers')" :value="formatNumber(stats.customers.total)" to="/customers">
+          {{ t('dashboard.newCustomers', { n: formatNumber(stats.customers.new30Days) }) }}
         </StatTile>
       </v-col>
     </v-row>
@@ -44,19 +43,19 @@
         <v-card class="dashboard-card pa-3 mb-6">
           <v-card-title class="d-flex align-center justify-space-between flex-wrap">
             <div>
-              <h2 class="skz-card-title">Sales overview</h2>
-              <p class="skz-card-subtitle">Daily revenue from paid orders</p>
+              <h2 class="skz-card-title">{{ t('dashboard.salesOverview') }}</h2>
+              <p class="skz-card-subtitle">{{ t('dashboard.salesOverviewHint') }}</p>
             </div>
             <v-btn-toggle v-model="chartDays" density="compact" mandatory variant="outlined" @update:model-value="loadChart">
-              <v-btn :value="7">7d</v-btn>
-              <v-btn :value="30">30d</v-btn>
-              <v-btn :value="90">90d</v-btn>
+              <v-btn :value="7">{{ t('dashboard.days', { n: 7 }) }}</v-btn>
+              <v-btn :value="30">{{ t('dashboard.days', { n: 30 }) }}</v-btn>
+              <v-btn :value="90">{{ t('dashboard.days', { n: 90 }) }}</v-btn>
             </v-btn-toggle>
           </v-card-title>
           <v-card-text>
             <div class="chart-container">
               <Line v-if="chartData.labels.length" :data="chartData" :options="chartOptions" />
-              <div v-else class="text-medium-emphasis text-center pa-12">No paid orders in this period.</div>
+              <div v-else class="text-medium-emphasis text-center pa-12">{{ t('dashboard.noPaidOrders') }}</div>
             </div>
           </v-card-text>
         </v-card>
@@ -64,10 +63,10 @@
         <v-card class="dashboard-card pa-3">
           <v-card-title class="d-flex align-center justify-space-between">
             <div>
-              <h2 class="skz-card-title">Recent orders</h2>
-              <p class="skz-card-subtitle">Latest orders, all statuses</p>
+              <h2 class="skz-card-title">{{ t('dashboard.recentOrders') }}</h2>
+              <p class="skz-card-subtitle">{{ t('dashboard.recentOrdersHint') }}</p>
             </div>
-            <v-btn variant="text" color="primary" to="/orders">View all</v-btn>
+            <v-btn variant="text" color="primary" to="/orders">{{ t('common.viewAll') }}</v-btn>
           </v-card-title>
           <v-card-text>
             <v-data-table :headers="orderHeaders" :items="recentOrders" :items-per-page="5" density="compact" class="transparent-table" hide-default-footer>
@@ -79,7 +78,7 @@
               <template #item.total="{ item }">{{ business.money(item.total, item.currency) }}</template>
               <template #item.created_at="{ item }">{{ business.date(item.created_at) }}</template>
               <template #item.actions="{ item }">
-                <v-btn icon size="small" variant="text" :to="`/orders/${item.id}`" aria-label="Open order"><v-icon>mdi-eye</v-icon></v-btn>
+                <v-btn icon size="small" variant="text" :to="`/orders/${item.id}`" :aria-label="t('dashboard.openOrder')"><v-icon>mdi-eye</v-icon></v-btn>
               </template>
             </v-data-table>
           </v-card-text>
@@ -89,16 +88,16 @@
       <v-col cols="12" lg="4">
         <v-card class="dashboard-card pa-3 mb-6">
           <v-card-title>
-            <h2 class="skz-card-title">Top products</h2>
-            <p class="skz-card-subtitle">By revenue, last 30 days</p>
+            <h2 class="skz-card-title">{{ t('dashboard.topProducts') }}</h2>
+            <p class="skz-card-subtitle">{{ t('dashboard.topProductsHint') }}</p>
           </v-card-title>
           <v-card-text>
-            <div v-if="!topProducts.length" class="text-medium-emphasis">No sales yet in this period.</div>
+            <div v-if="!topProducts.length" class="text-medium-emphasis">{{ t('dashboard.noSales') }}</div>
             <div v-for="product in topProducts" :key="product.id || product.sku" class="mb-4">
               <div class="d-flex align-center justify-space-between">
                 <div class="flex-grow-1">
                   <div class="text-body-2 font-weight-medium">{{ product.name }}</div>
-                  <div class="text-caption text-medium-emphasis">{{ product.quantity_sold }} sold</div>
+                  <div class="text-caption text-medium-emphasis">{{ t('dashboard.sold', { n: formatNumber(product.quantity_sold) }) }}</div>
                 </div>
                 <div class="text-body-2 font-weight-bold">{{ business.money(product.revenue, currency) }}</div>
               </div>
@@ -108,11 +107,11 @@
         </v-card>
 
         <v-card class="dashboard-card pa-3">
-          <v-card-title><h2 class="skz-card-title">Quick actions</h2></v-card-title>
+          <v-card-title><h2 class="skz-card-title">{{ t('dashboard.quickActions') }}</h2></v-card-title>
           <v-card-text class="d-flex flex-column ga-2">
-            <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" to="/products/create">Add product</v-btn>
-            <v-btn variant="tonal" color="primary" prepend-icon="mdi-warehouse" to="/inventory">Review stock</v-btn>
-            <v-btn variant="tonal" color="primary" prepend-icon="mdi-chart-line" to="/analytics">Open analytics</v-btn>
+            <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" to="/products/create">{{ t('dashboard.addProduct') }}</v-btn>
+            <v-btn variant="tonal" color="primary" prepend-icon="mdi-warehouse" to="/inventory">{{ t('dashboard.reviewStock') }}</v-btn>
+            <v-btn variant="tonal" color="primary" prepend-icon="mdi-chart-line" to="/analytics">{{ t('dashboard.openAnalytics') }}</v-btn>
           </v-card-text>
         </v-card>
       </v-col>
@@ -123,6 +122,9 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue'
 import StatTile from '@/components/StatTile.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Line } from 'vue-chartjs'
 import { CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Title, Tooltip } from 'chart.js'
@@ -157,7 +159,7 @@ const series = ref<{ period: string; revenue: number }[]>([])
 const chartData = computed(() => ({
   labels: series.value.map((s) => business.date(s.period)),
   datasets: [
-    { label: 'Revenue', data: series.value.map((s) => s.revenue), borderColor: '#0066B8', backgroundColor: 'rgba(0, 102, 184, 0.08)', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.25, fill: true },
+    { label: t('dashboard.revenueSeries'), data: series.value.map((s) => s.revenue), borderColor: '#0066B8', backgroundColor: 'rgba(0, 102, 184, 0.08)', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.25, fill: true },
   ],
 }))
 
@@ -168,14 +170,14 @@ const chartOptions = computed(() => ({
   scales: { y: { beginAtZero: true, ticks: { callback: (v: any) => business.money(v, currency.value) } } },
 }))
 
-const orderHeaders = [
-  { title: 'Order #', key: 'order_number' },
-  { title: 'Customer', key: 'customer', sortable: false },
-  { title: 'Status', key: 'status' },
-  { title: 'Total', key: 'total' },
-  { title: 'Date', key: 'created_at' },
+const orderHeaders = computed(() => [
+  { title: t('table.orderNumber'), key: 'order_number' },
+  { title: t('table.customer'), key: 'customer', sortable: false },
+  { title: t('table.status'), key: 'status' },
+  { title: t('table.total'), key: 'total' },
+  { title: t('table.date'), key: 'created_at' },
   { title: '', key: 'actions', sortable: false },
-]
+])
 
 const topShare = (revenue: unknown) => {
   const max = Math.max(...topProducts.value.map((p) => toNumber(p.revenue)), 0)
@@ -199,7 +201,7 @@ async function load() {
     if (chartDays.value === 30) series.value = d.salesByDate
     else await loadChart()
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load the dashboard')
+    loadError.value = errorMessage(e, t('dashboard.loadFailed'))
   } finally {
     isLoading.value = false
   }
@@ -210,7 +212,7 @@ async function loadChart() {
     const d = await api.get<any>('/analytics/sales', { ...lastNDays(chartDays.value), groupBy: 'day' })
     series.value = d.sales
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load the chart')
+    loadError.value = errorMessage(e, t('dashboard.chartFailed'))
   }
 }
 

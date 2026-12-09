@@ -1,24 +1,24 @@
 <template>
   <div>
-    <PageHeader title="Orders" subtitle="Manage customer orders and track fulfilment">
-      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">New order</v-btn>
+    <PageHeader :title="t('orders.title')" :subtitle="t('orders.subtitle')">
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">{{ t('orders.new') }}</v-btn>
     </PageHeader>
 
     <v-row class="mb-2">
       <v-col cols="12" md="4">
-        <v-text-field v-model="filters.search" label="Search order number, customer" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
+        <v-text-field v-model="filters.search" :label="t('orders.search')" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
       </v-col>
       <v-col cols="6" md="2">
-        <v-select v-model="filters.status" :items="statusOptions" label="Status" clearable @update:model-value="reload" />
+        <v-select v-model="filters.status" :items="statusOptions" :label="t('orders.status')" clearable @update:model-value="reload" />
       </v-col>
       <v-col cols="6" md="2">
-        <v-select v-model="filters.paymentStatus" :items="paymentOptions" label="Payment" clearable @update:model-value="reload" />
+        <v-select v-model="filters.paymentStatus" :items="paymentOptions" :label="t('orders.payment')" clearable @update:model-value="reload" />
       </v-col>
       <v-col cols="6" md="2">
-        <v-text-field v-model="filters.dateFrom" label="From" type="date" @update:model-value="reload" />
+        <v-text-field v-model="filters.dateFrom" :label="t('orders.from')" type="date" @update:model-value="reload" />
       </v-col>
       <v-col cols="6" md="2">
-        <v-text-field v-model="filters.dateTo" label="To" type="date" @update:model-value="reload" />
+        <v-text-field v-model="filters.dateTo" :label="t('orders.to')" type="date" @update:model-value="reload" />
       </v-col>
     </v-row>
 
@@ -46,7 +46,7 @@
               <div class="font-weight-medium">{{ fullName(item.customer.firstName, item.customer.lastName, item.customer.email) }}</div>
               <div class="text-caption text-medium-emphasis">{{ item.customer.email }}</div>
             </div>
-            <span v-else class="text-medium-emphasis">No customer</span>
+            <span v-else class="text-medium-emphasis">{{ t('orders.noCustomer') }}</span>
           </template>
           <template #item.status="{ item }">
             <v-chip :color="STATUS_COLORS[item.status]" size="small" variant="flat">{{ humanize(item.status) }}</v-chip>
@@ -61,12 +61,12 @@
           <template #item.actions="{ item }">
             <v-menu>
               <template #activator="{ props }">
-                <v-btn icon size="small" variant="text" v-bind="props" aria-label="Order actions"><v-icon>mdi-dots-vertical</v-icon></v-btn>
+                <v-btn icon size="small" variant="text" v-bind="props" :aria-label="t('orders.actions')"><v-icon>mdi-dots-vertical</v-icon></v-btn>
               </template>
               <v-list density="compact">
-                <v-list-item prepend-icon="mdi-eye" title="View details" :to="`/orders/${item.id}`" />
+                <v-list-item prepend-icon="mdi-eye" :title="t('orders.viewDetails')" :to="`/orders/${item.id}`" />
                 <v-divider v-if="ORDER_TRANSITIONS[item.status].length" />
-                <v-list-subheader v-if="ORDER_TRANSITIONS[item.status].length">Change status to</v-list-subheader>
+                <v-list-subheader v-if="ORDER_TRANSITIONS[item.status].length">{{ t('orders.changeStatusTo') }}</v-list-subheader>
                 <v-list-item v-for="s in ORDER_TRANSITIONS[item.status]" :key="s" :title="humanize(s)" @click="askStatus(item, s)" />
               </v-list>
             </v-menu>
@@ -78,21 +78,20 @@
     <!-- Status confirmation -->
     <v-dialog v-model="statusDialog" max-width="440">
       <v-card>
-        <v-card-title class="text-h6">Change order status</v-card-title>
+        <v-card-title class="text-h6">{{ t('orders.changeStatusTitle') }}</v-card-title>
         <v-card-text>
           <p class="mb-4">
-            Move order <strong>{{ statusTarget?.order_number }}</strong> from
-            <strong>{{ humanize(statusTarget?.status || '') }}</strong> to <strong>{{ humanize(newStatus) }}</strong>?
+            {{ t('orders.changeStatusText', { number: statusTarget?.order_number ?? '', from: humanize(statusTarget?.status || ''), to: humanize(newStatus) }) }}
           </p>
           <v-alert v-if="newStatus === 'cancelled'" type="warning" variant="tonal" density="compact" class="mb-4">
-            Reserved stock is returned to inventory when an order that has not shipped is cancelled. This cannot be undone.
+            {{ t('orders.cancelWarning') }}
           </v-alert>
-          <v-textarea v-model="statusNote" label="Note (optional)" rows="2" counter="1000" />
+          <v-textarea v-model="statusNote" :label="t('orders.noteOptional')" rows="2" counter="1000" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="statusDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" @click="confirmStatus">Confirm</v-btn>
+          <v-btn variant="text" @click="statusDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="confirmStatus">{{ t('orders.confirm') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -100,17 +99,17 @@
     <!-- Manual order -->
     <v-dialog v-model="createDialog" max-width="720">
       <v-card>
-        <v-card-title class="text-h6">New order</v-card-title>
+        <v-card-title class="text-h6">{{ t('orders.new') }}</v-card-title>
         <v-card-text>
           <v-alert type="info" variant="tonal" density="compact" class="mb-4">
-            The order is created as <strong>pending</strong> and <strong>unpaid</strong>. Stock is reserved immediately.
+            {{ t('orders.createInfo') }}
             {{ taxNote }}
           </v-alert>
           <v-form v-model="createValid">
             <v-row>
-              <v-col cols="12" md="6"><v-text-field v-model="draft.customerEmail" label="Customer e-mail" type="email" :rules="[optionalEmail]" /></v-col>
-              <v-col cols="6" md="3"><v-text-field v-model="draft.customerFirstName" label="First name" /></v-col>
-              <v-col cols="6" md="3"><v-text-field v-model="draft.customerLastName" label="Last name" /></v-col>
+              <v-col cols="12" md="6"><v-text-field v-model="draft.customerEmail" :label="t('orders.customerEmail')" type="email" :rules="[optionalEmail]" /></v-col>
+              <v-col cols="6" md="3"><v-text-field v-model="draft.customerFirstName" :label="t('orders.firstName')" /></v-col>
+              <v-col cols="6" md="3"><v-text-field v-model="draft.customerLastName" :label="t('orders.lastName')" /></v-col>
             </v-row>
             <div v-for="(line, i) in draft.items" :key="i" class="d-flex ga-2 align-start">
               <v-autocomplete
@@ -118,24 +117,24 @@
                 :items="productOptions"
                 item-title="label"
                 return-object
-                label="Product"
+                :label="t('orders.product')"
                 class="flex-grow-1"
                 :loading="searchingProducts"
                 no-filter
-                :rules="[(v: unknown) => !!v || 'Choose a product']"
+                :rules="[(v: unknown) => !!v || t('orders.chooseProduct')]"
                 @update:search="searchProducts"
               />
-              <v-text-field v-model.number="line.quantity" label="Qty" type="number" min="1" style="max-width: 110px" :rules="[(v: number) => (Number.isInteger(v) && v > 0) || '≥ 1']" />
-              <v-btn icon variant="text" class="mt-2" :disabled="draft.items.length === 1" aria-label="Remove line" @click="draft.items.splice(i, 1)"><v-icon>mdi-close</v-icon></v-btn>
+              <v-text-field v-model.number="line.quantity" :label="t('orders.qty')" type="number" min="1" style="max-width: 110px" :rules="[(v: number) => (Number.isInteger(v) && v > 0) || t('orders.qtyRule')]" />
+              <v-btn icon variant="text" class="mt-2" :disabled="draft.items.length === 1" :aria-label="t('orders.removeLine')" @click="draft.items.splice(i, 1)"><v-icon>mdi-close</v-icon></v-btn>
             </div>
-            <v-btn variant="text" prepend-icon="mdi-plus" @click="draft.items.push({ product: null, quantity: 1 })">Add line</v-btn>
-            <v-textarea v-model="draft.notes" label="Notes" rows="2" counter="1000" class="mt-4" />
+            <v-btn variant="text" prepend-icon="mdi-plus" @click="draft.items.push({ product: null, quantity: 1 })">{{ t('orders.addLine') }}</v-btn>
+            <v-textarea v-model="draft.notes" :label="t('orders.notes')" rows="2" counter="1000" class="mt-4" />
           </v-form>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="createDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" :disabled="!createValid" :loading="saving" @click="createOrder">Create order</v-btn>
+          <v-btn variant="text" @click="createDialog = false">{{ t('common.cancel') }}</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!createValid" :loading="saving" @click="createOrder">{{ t('orders.create') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -144,6 +143,9 @@
 
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -158,9 +160,9 @@ const router = useRouter()
 const business = useBusinessStore()
 const taxNote = computed(() => {
   const b = business.settings
-  if (!b || b.taxMode === 'none' || !b.defaultTaxRate) return 'No tax is added (Settings → Tax).'
-  if (b.taxMode === 'exclusive') return `${b.taxLabel} of ${b.defaultTaxRate} % is added to the product prices.`
-  return `Prices include ${b.taxLabel} (${b.defaultTaxRate} %): it is shown on the order but not added.`
+  if (!b || b.taxMode === 'none' || !b.defaultTaxRate) return t('orders.taxNone')
+  if (b.taxMode === 'exclusive') return t('orders.taxExclusive', { label: b.taxLabel, rate: b.defaultTaxRate })
+  return t('orders.taxInclusive', { label: b.taxLabel, rate: b.defaultTaxRate })
 })
 const notifications = useNotificationStore()
 
@@ -174,19 +176,19 @@ const isLoading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
 
-const statusOptions = Object.keys(ORDER_TRANSITIONS).map((s) => ({ title: humanize(s), value: s }))
-const paymentOptions = ['pending', 'paid', 'failed', 'refunded', 'partially_refunded'].map((s) => ({ title: humanize(s), value: s }))
+const statusOptions = computed(() => Object.keys(ORDER_TRANSITIONS).map((s) => ({ title: humanize(s), value: s })))
+const paymentOptions = computed(() => ['pending', 'paid', 'failed', 'refunded', 'partially_refunded'].map((s) => ({ title: humanize(s), value: s })))
 
-const headers = [
-  { title: 'Order', key: 'order_number' },
-  { title: 'Customer', key: 'customer', sortable: false },
-  { title: 'Status', key: 'status', sortable: false },
-  { title: 'Payment', key: 'payment_status', sortable: false },
-  { title: 'Items', key: 'item_count', sortable: false },
-  { title: 'Total', key: 'total' },
-  { title: 'Date', key: 'created_at' },
+const headers = computed(() => [
+  { title: t('table.order'), key: 'order_number' },
+  { title: t('table.customer'), key: 'customer', sortable: false },
+  { title: t('table.status'), key: 'status', sortable: false },
+  { title: t('table.payment'), key: 'payment_status', sortable: false },
+  { title: t('table.items'), key: 'item_count', sortable: false },
+  { title: t('table.total'), key: 'total' },
+  { title: t('table.date'), key: 'created_at' },
   { title: '', key: 'actions', sortable: false, width: '56px' },
-]
+])
 
 async function load() {
   isLoading.value = true
@@ -207,7 +209,7 @@ async function load() {
     orders.value = data.orders
     total.value = data.pagination.total
   } catch (e) {
-    loadError.value = errorMessage(e, 'Could not load orders')
+    loadError.value = errorMessage(e, t('orders.loadFailed'))
   } finally {
     isLoading.value = false
   }
@@ -245,7 +247,7 @@ async function confirmStatus() {
       expectedCurrentStatus: statusTarget.value.status,
       ...(statusNote.value.trim() ? { notes: statusNote.value.trim() } : {}),
     })
-    toast.success(`Order ${statusTarget.value.order_number} is now ${humanize(newStatus.value)}`)
+    toast.success(t('orders.statusChanged', { number: statusTarget.value.order_number, status: humanize(newStatus.value) }))
     statusDialog.value = false
     await load()
   } catch (e) {
@@ -262,7 +264,7 @@ const createValid = ref(false)
 const draft = reactive({ customerEmail: '', customerFirstName: '', customerLastName: '', notes: '', items: [] as Line[] })
 const productOptions = ref<{ id: string; label: string }[]>([])
 const searchingProducts = ref(false)
-const optionalEmail = (v: string) => !v || /.+@.+\..+/.test(v) || 'Enter a valid e-mail'
+const optionalEmail = (v: string) => !v || /.+@.+\..+/.test(v) || t('validation.email')
 
 function openCreate() {
   Object.assign(draft, { customerEmail: '', customerFirstName: '', customerLastName: '', notes: '', items: [{ product: null, quantity: 1 }] })
@@ -279,7 +281,7 @@ function searchProducts(term: string) {
       const data = await api.get<{ products: Product[] }>('/products', { search: term || undefined, status: 'active', limit: 20, sortBy: 'name', sortOrder: 'asc' })
       productOptions.value = data.products.map((p) => ({
         id: p.id,
-        label: `${p.name} · ${p.sku} · ${business.money(p.price)} · ${p.stock_quantity} in stock`,
+        label: t('orders.productOption', { name: p.name, sku: p.sku, price: business.money(p.price), stock: p.stock_quantity }),
       }))
     } finally {
       searchingProducts.value = false
@@ -297,11 +299,11 @@ async function createOrder() {
       ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
       items: draft.items.filter((l) => l.product).map((l) => ({ productId: l.product!.id, quantity: Number(l.quantity) })),
     })
-    toast.success(`Order ${res.data.orderNumber} created`)
+    toast.success(t('orders.created', { number: res.data.orderNumber }))
     createDialog.value = false
     router.push(`/orders/${res.data.orderId}`)
   } catch (e) {
-    toast.error(errorMessage(e, 'Could not create the order'))
+    toast.error(errorMessage(e, t('orders.createFailed')))
   } finally {
     saving.value = false
   }

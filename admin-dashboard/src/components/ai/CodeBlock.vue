@@ -1,15 +1,15 @@
 <template>
   <div class="skz-codeblock">
-    <pre class="skz-code" :aria-label="label">{{ code }}</pre>
+    <pre class="skz-code" :aria-label="label ?? t('ai.code.default')">{{ code }}</pre>
     <v-btn
       size="small"
       variant="flat"
       class="skz-codeblock__copy"
       :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'"
-      :aria-label="`Copy ${label}`"
+      :aria-label="t('ai.code.copyLabel', { label: label ?? t('ai.code.default') })"
       @click="copy"
     >
-      {{ copied ? 'Copied' : 'Copy' }}
+      {{ copied ? t('common.copied') : t('common.copy') }}
     </v-btn>
   </div>
 </template>
@@ -17,9 +17,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useToast } from 'vue-toastification'
+import { useI18n } from 'vue-i18n'
 import { copyText } from '@/utils/clipboard'
 
-const props = withDefaults(defineProps<{ code: string; label?: string }>(), { label: 'code' })
+const props = defineProps<{ code: string; label?: string }>()
+const { t } = useI18n()
 const copied = ref(false)
 const toast = useToast()
 
@@ -28,7 +30,7 @@ async function copy() {
     copied.value = true
     setTimeout(() => (copied.value = false), 2000)
   } else {
-    toast.error('Copying is blocked in this browser. Select the text and copy it by hand.')
+    toast.error(t('ai.code.blocked'))
   }
 }
 </script>

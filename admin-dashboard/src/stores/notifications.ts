@@ -7,6 +7,10 @@ import { computed, ref } from 'vue'
 import { io, Socket } from 'socket.io-client'
 import { TOKEN_KEY } from '@/api/client'
 import { EVENTS } from '@/realtime/events'
+import { i18n } from '@/i18n'
+import { humanize } from '@/utils/format'
+
+const t = i18n.global.t
 
 export interface Notification {
   id: string
@@ -44,15 +48,15 @@ export const useNotificationStore = defineStore('notifications', () => {
     s.on('connect_error', () => (isConnected.value = false))
 
     s.on(EVENTS.orderCreated, (p: { orderId: string; orderNumber: string }) => {
-      add({ type: 'info', title: 'New order', message: `Order ${p.orderNumber} was created`, link: `/orders/${p.orderId}` })
+      add({ type: 'info', title: t('notifications.newOrder'), message: t('notifications.newOrderText', { number: p.orderNumber }), link: `/orders/${p.orderId}` })
       notify(EVENTS.orderCreated, p)
     })
     s.on(EVENTS.orderUpdated, (p: { orderId: string; orderNumber: string; status: string }) => {
-      add({ type: 'success', title: 'Order updated', message: `Order ${p.orderNumber} is now ${p.status}`, link: `/orders/${p.orderId}` })
+      add({ type: 'success', title: t('notifications.orderUpdated'), message: t('notifications.orderUpdatedText', { number: p.orderNumber, status: humanize(String(p.status)) }), link: `/orders/${p.orderId}` })
       notify(EVENTS.orderUpdated, p)
     })
     s.on(EVENTS.stockLow, (p: { productId: string; stockQuantity: number }) => {
-      add({ type: 'warning', title: 'Low stock', message: `A product is down to ${p.stockQuantity} in stock`, link: '/inventory' })
+      add({ type: 'warning', title: t('notifications.lowStock'), message: t('notifications.lowStockText', { n: p.stockQuantity }), link: '/inventory' })
       notify(EVENTS.stockLow, p)
     })
     for (const ev of [EVENTS.productCreated, EVENTS.productUpdated, EVENTS.productDeleted]) {
