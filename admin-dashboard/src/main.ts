@@ -55,46 +55,35 @@ const vuetify = createVuetify({
     themes: {
       light: {
         colors: {
-          // SCHEMACKOZO brand (see src/brand.ts)
-          primary: BRAND.colors.deepBlue,
-          secondary: BRAND.colors.graphite,
+          // SCHEMACKOZO brand (see src/brand.ts). Primary is the action blue: the brand electric
+          // blue darkened to keep 4.5:1 contrast for white button text.
+          primary: '#0066B8',
+          secondary: BRAND.colors.deepBlue,
           accent: BRAND.colors.electricBlue,
           'brand-blue': BRAND.colors.electricBlue,
+          'brand-deep': BRAND.colors.deepBlue,
           'brand-red': BRAND.colors.red,
-          error: '#D32F2F',
-          info: BRAND.colors.skyBlue,
-          success: '#10b981',
-          warning: '#f59e0b',
-          background: '#f8fafc',
-          surface: '#ffffff',
-          'surface-variant': '#f1f5f9',
-          'on-surface-variant': '#475569',
+          error: BRAND.colors.red,
+          info: '#0077C8',
+          success: '#1C8A5A',
+          warning: '#B26A00',
+          background: '#F6F8FB',
+          surface: '#FFFFFF',
+          'surface-variant': '#EEF1F6',
+          'on-surface-variant': '#545B66',
         },
       },
     },
   },
   defaults: {
-    VBtn: {
-      variant: 'flat',
-      rounded: 'lg',
-      fontWeight: '600',
-      letterSpacing: '0.025em',
-    },
-    VCard: {
-      rounded: 'xl',
-      elevation: 0,
-      border: '1px solid rgb(var(--v-theme-surface-variant))',
-    },
-    VTextField: {
-      variant: 'outlined',
-      rounded: 'lg',
-      density: 'comfortable',
-    },
-    VTextarea: {
-      variant: 'outlined',
-      rounded: 'lg',
-      density: 'comfortable',
-    },
+    VBtn: { variant: 'flat', rounded: 'lg', class: 'skz-btn' },
+    VCard: { rounded: 'lg', elevation: 0, border: true },
+    VTextField: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
+    VTextarea: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
+    VSelect: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
+    VAutocomplete: { variant: 'outlined', rounded: 'lg', density: 'comfortable', color: 'primary' },
+    VChip: { rounded: 'md' },
+    VDialog: { maxWidth: 640 },
   },
 })
 

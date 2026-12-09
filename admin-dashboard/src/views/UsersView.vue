@@ -1,16 +1,8 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Users</h1>
-            <p class="text-body-1 text-medium-emphasis">Staff accounts and their roles</p>
-          </div>
-          <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add user</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Users" subtitle="Staff accounts and their roles">
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">Add user</v-btn>
+    </PageHeader>
 
     <v-row class="mb-2">
       <v-col cols="12" md="6">
@@ -130,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
@@ -304,14 +297,3 @@ async function confirmDelete() {
 onMounted(() => business.load().catch(() => undefined))
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
-
-<style scoped>
-.transparent-table :deep(.v-data-table__td),
-.transparent-table :deep(.v-data-table__th) {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-}
-
-.transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(0, 136, 224, 0.05) !important;
-}
-</style>

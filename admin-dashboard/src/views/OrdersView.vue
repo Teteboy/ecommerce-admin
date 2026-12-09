@@ -1,16 +1,8 @@
 <template>
   <div>
-    <v-row class="mb-6">
-      <v-col cols="12">
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
-          <div>
-            <h1 class="text-h4 font-weight-bold mb-2">Orders</h1>
-            <p class="text-body-1 text-medium-emphasis">Manage customer orders and track fulfilment</p>
-          </div>
-          <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">New order</v-btn>
-        </div>
-      </v-col>
-    </v-row>
+    <PageHeader title="Orders" subtitle="Manage customer orders and track fulfilment">
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">New order</v-btn>
+    </PageHeader>
 
     <v-row class="mb-2">
       <v-col cols="12" md="4">
@@ -151,6 +143,7 @@
 </template>
 
 <script setup lang="ts">
+import PageHeader from '@/components/PageHeader.vue'
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -318,14 +311,3 @@ onBeforeUnmount(() => {
   clearTimeout(searchTimer)
 })
 </script>
-
-<style scoped>
-.transparent-table :deep(.v-data-table__td),
-.transparent-table :deep(.v-data-table__th) {
-  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
-}
-
-.transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(0, 136, 224, 0.05) !important;
-}
-</style>
