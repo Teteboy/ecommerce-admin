@@ -1,7 +1,7 @@
 # Repository Audit — SCHEMACKOZO E-Commerce Manager AI
 
 **Stage:** 1 — Repository understanding
-**Repository:** `Teteboy/ecommerce-admin` (branch `main`, commit `10c23d2f`)
+**Repository:** `Teteboy/ecommerce-admin` (branch `master`, commit `10c23d2f`)
 **Audit date:** 2026-12-09
 **Audit branch:** `audit/stage-1-repository-audit`
 **Status of code changes in this stage:** none. This stage only adds documents under `docs/`. Every issue below is **open** unless stated otherwise.

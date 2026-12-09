@@ -21,7 +21,7 @@ Each item has a proposed safe default. Work proceeds on the default unless the o
 | D6 | **Deletion policy** for customers, users and products | Current hard deletes fail or destroy history | Users: deactivate only. Customers: anonymise (keep orders). Products: archive (`is_active=false`, `archived_at`); hard delete only when no order references the product |
 | D7 | **Dashboard session storage** | `localStorage` JWT vs `HttpOnly` cookie | Keep bearer token in Stage 2 but short-lived (8 h) with revocation; revisit cookies in Stage 4 |
 | D8 | **Variants scope** | Schema exists, no feature | Out of scope for the first commercial release; documented as "not supported"; AI API does not expose variants |
-| D9 | **Branch / PR workflow** | Large change set | One branch and pull request per stage against `main`; owner reviews and merges |
+| D9 | **Branch / PR workflow** | Large change set | One branch and pull request per stage against `master`; owner reviews and merges |
 
 ---
 
