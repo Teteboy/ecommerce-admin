@@ -61,6 +61,8 @@ describe('analytics correctness (BUG-13)', () => {
     const m = res.body.data.metrics;
     expect(res.body.data.comparisonPeriod).toEqual({ start: '2026-01-29', end: '2026-02-28' });
     expect(m.revenueGrowth).toBe(100); // 1500 → 3000
+    expect(m.orderGrowth).toBe(300); // 1 → 4 orders (any status, store currency)
+    expect(m.aovGrowth).toBe(0); // 1500 → 1500
     expect([m.orderGrowth, m.revenueGrowth, m.customerGrowth, m.aovGrowth]).not.toEqual([12, 8, 5, 3]);
     expect(m.customerGrowth).toBeNull(); // no customers in either period → no invented number
   });

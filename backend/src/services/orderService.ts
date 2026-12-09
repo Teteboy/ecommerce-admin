@@ -11,7 +11,6 @@
  *  - Customer totals are no longer stored redundantly; they are computed from orders (DB-03).
  */
 import crypto from 'crypto';
-import { PoolClient } from 'pg';
 import { query, Queryable, withTransaction } from '../config/database';
 import { AppError } from '../lib/http';
 import { applyStockChange, StockChangeResult } from './inventoryService';
