@@ -8,13 +8,15 @@
       width="280"
     >
       <v-list density="compact" class="pa-2">
-        <v-list-item class="mb-4" :title="business.settings?.siteName || 'E-Commerce Manager'" subtitle="Dashboard">
-          <template #prepend>
-            <v-avatar size="40" color="white">
-              <v-icon color="primary">mdi-storefront-outline</v-icon>
-            </v-avatar>
-          </template>
-        </v-list-item>
+        <div class="brand-header d-flex align-center px-2 py-3 mb-4">
+          <v-avatar size="48" rounded="lg" class="mr-3 brand-mark">
+            <v-img :src="BRAND.logoSmall" :alt="`${BRAND.company} logo`" eager />
+          </v-avatar>
+          <div class="overflow-hidden">
+            <div class="brand-wordmark">{{ BRAND.company }}</div>
+            <div class="text-caption text-medium-emphasis text-truncate">{{ storeLabel }}</div>
+          </div>
+        </div>
 
         <v-list-item
           v-for="item in visibleNav"
@@ -32,6 +34,10 @@
       </v-list>
 
       <template #append>
+        <div class="text-center text-caption text-medium-emphasis pb-1">
+          {{ BRAND.productFull }} ·
+          <a :href="BRAND.website" target="_blank" rel="noopener" class="brand-link">{{ BRAND.websiteLabel }}</a>
+        </div>
         <v-divider class="mb-2"></v-divider>
         <v-list-item class="mb-2" :title="displayName" :subtitle="roleLabel">
           <template #prepend>
@@ -127,6 +133,7 @@ import { useBusinessStore } from '@/stores/business'
 import { useNotificationStore, type Notification } from '@/stores/notifications'
 import type { Role } from '@/api/types'
 import { humanize } from '@/utils/format'
+import { BRAND } from '@/brand'
 
 const router = useRouter()
 const route = useRoute()
@@ -135,6 +142,12 @@ const business = useBusinessStore()
 const notifications = useNotificationStore()
 
 const drawer = ref(true)
+
+/** Shows the store name configured in Settings when it differs from the product name. */
+const storeLabel = computed(() => {
+  const name = business.settings?.siteName
+  return name && !name.toUpperCase().startsWith(BRAND.company) ? name : BRAND.product
+})
 
 const navItems: { path: string; title: string; icon: string; role: Role }[] = [
   { path: '/', title: 'Dashboard', icon: 'mdi-view-dashboard', role: 'manager' },
@@ -188,9 +201,9 @@ onBeforeUnmount(() => notifications.disconnect())
   right: 0;
   bottom: 0;
   background:
-    radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
-    radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
-    radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%);
+    radial-gradient(circle at 20% 80%, rgba(0, 51, 111, 0.3) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(200, 16, 46, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 40% 40%, rgba(80, 192, 240, 0.2) 0%, transparent 50%);
   animation: floatingShapes 20s ease-in-out infinite;
 }
 
@@ -211,7 +224,7 @@ onBeforeUnmount(() => notifications.disconnect())
   right: 0;
   bottom: 0;
   background:
-    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(59,130,246,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(59,130,246,0.1)"/><circle cx="50" cy="10" r="0.5" fill="rgba(255,119,198,0.1)"/><circle cx="10" cy="50" r="0.5" fill="rgba(255,119,198,0.1)"/><circle cx="90" cy="30" r="0.8" fill="rgba(120,219,255,0.1)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+    url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(0,136,224,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(0,136,224,0.1)"/><circle cx="50" cy="10" r="0.5" fill="rgba(200,16,46,0.1)"/><circle cx="10" cy="50" r="0.5" fill="rgba(200,16,46,0.1)"/><circle cx="90" cy="30" r="0.8" fill="rgba(120,219,255,0.1)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
   opacity: 0.6;
   pointer-events: none;
 }
@@ -240,14 +253,14 @@ onBeforeUnmount(() => notifications.disconnect())
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.1), transparent);
+  background: linear-gradient(90deg, transparent, rgba(0, 136, 224, 0.1), transparent);
   transition: left 0.5s ease;
 }
 
 .admin-nav-item:hover {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(147, 51, 234, 0.1) 100%);
+  background: linear-gradient(135deg, rgba(0, 136, 224, 0.15) 0%, rgba(0, 51, 111, 0.1) 100%);
   transform: translateX(8px) scale(1.02);
-  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 4px 15px rgba(0, 136, 224, 0.2);
 }
 
 .admin-nav-item:hover::before {
@@ -255,10 +268,10 @@ onBeforeUnmount(() => notifications.disconnect())
 }
 
 .admin-nav-item--active {
-  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #00336F 0%, #0066B8 50%, #0088E0 100%);
   color: white;
   font-weight: 600;
-  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 6px 20px rgba(0, 136, 224, 0.4);
   transform: translateX(4px);
 }
 
@@ -276,8 +289,8 @@ onBeforeUnmount(() => notifications.disconnect())
 }
 
 .admin-avatar {
-  border: 3px solid linear-gradient(135deg, #3b82f6, #8b5cf6);
-  box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+  border: 3px solid linear-gradient(135deg, #00336F, #0088E0);
+  box-shadow: 0 0 20px rgba(0, 136, 224, 0.3);
   position: relative;
   z-index: 1;
 }
@@ -305,7 +318,7 @@ onBeforeUnmount(() => notifications.disconnect())
 
 /* Enhanced logo styling */
 .admin-sidebar .v-list-item-avatar {
-  box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 8px 25px rgba(0, 136, 224, 0.3);
   border-radius: 12px;
   overflow: hidden;
   position: relative;
@@ -318,7 +331,7 @@ onBeforeUnmount(() => notifications.disconnect())
   left: -2px;
   right: -2px;
   bottom: -2px;
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899);
+  background: linear-gradient(135deg, #00336F, #0088E0, #C8102E);
   border-radius: 14px;
   z-index: -1;
   opacity: 0.8;
@@ -331,7 +344,7 @@ onBeforeUnmount(() => notifications.disconnect())
 }
 
 .admin-header .v-btn:hover {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(0, 136, 224, 0.1);
   transform: scale(1.05);
 }
 
@@ -344,5 +357,24 @@ onBeforeUnmount(() => notifications.disconnect())
 .admin-header .v-menu .v-btn:hover {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
   transform: scale(1.05);
+}
+</style>
+
+<style scoped>
+.brand-wordmark {
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: #00336f;
+  text-shadow: 0 0 0.5px #c8102e;
+  line-height: 1.2;
+}
+.brand-mark {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 51, 111, 0.15);
+}
+.brand-link {
+  color: #0088e0;
+  text-decoration: none;
 }
 </style>

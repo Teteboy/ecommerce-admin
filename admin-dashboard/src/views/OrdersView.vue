@@ -326,6 +326,6 @@ onBeforeUnmount(() => {
 }
 
 .transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(59, 130, 246, 0.05) !important;
+  background: rgba(0, 136, 224, 0.05) !important;
 }
 </style>

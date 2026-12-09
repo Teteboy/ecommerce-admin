@@ -158,7 +158,7 @@ const cards = computed(() => {
 
 const revenueChartData = computed(() => ({
   labels: (data.value?.revenueChart.labels ?? []).map((d: string) => business.date(d)),
-  datasets: [{ label: 'Revenue', data: data.value?.revenueChart.data ?? [], borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.4, fill: true }],
+  datasets: [{ label: 'Revenue', data: data.value?.revenueChart.data ?? [], borderColor: '#0088E0', backgroundColor: 'rgba(0,136,224,0.1)', tension: 0.4, fill: true }],
 }))
 const customerChartData = computed(() => ({
   labels: (data.value?.customerChart.labels ?? []).map((d: string) => business.date(d)),
@@ -171,7 +171,7 @@ const statusChartData = computed(() => ({
   datasets: [
     {
       data: STATUS_ORDER.map((k) => data.value?.statusDistribution?.[k] ?? 0),
-      backgroundColor: ['#f59e0b', '#06b6d4', '#3b82f6', '#6366f1', '#10b981', '#ef4444', '#64748b'],
+      backgroundColor: ['#f59e0b', '#06b6d4', '#0088E0', '#0066B8', '#10b981', '#ef4444', '#64748b'],
     },
   ],
 }))
