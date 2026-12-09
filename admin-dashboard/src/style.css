@@ -10,6 +10,7 @@
 @import '@fontsource/ibm-plex-sans/500.css';
 @import '@fontsource/ibm-plex-sans/600.css';
 @import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-mono/400.css';
 
 :root {
   /* Brand — sampled from the logo */
@@ -195,6 +196,44 @@ a {
 .chart-container-small {
   position: relative;
   height: 240px;
+}
+
+/* Code: keys, URLs and request examples ----------------------------------- */
+
+.skz-code {
+  font-family: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 0.8125rem;
+}
+
+pre.skz-code {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.6;
+  color: #e8eef7;
+  background: var(--skz-deep-2);
+  border-radius: var(--skz-radius-sm);
+}
+
+/* Notifications (vue-toastification) in brand colours ---------------------- */
+
+.Vue-Toastification__toast {
+  font-family: inherit !important;
+  border-radius: var(--skz-radius) !important;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.2) !important;
+}
+.Vue-Toastification__toast--success {
+  background: var(--skz-ok) !important;
+}
+.Vue-Toastification__toast--error {
+  background: var(--skz-red) !important;
+}
+.Vue-Toastification__toast--info {
+  background: var(--skz-deep) !important;
+}
+.Vue-Toastification__toast--warning {
+  background: var(--skz-warn) !important;
 }
 
 /* Brand link ---------------------------------------------------------------- */

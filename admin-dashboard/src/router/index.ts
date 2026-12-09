@@ -26,6 +26,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'customers', name: 'Customers', component: () => import('@/views/CustomersView.vue'), meta: { role: 'manager', title: 'Customers' } },
       { path: 'inventory', name: 'Inventory', component: () => import('@/views/InventoryView.vue'), meta: { role: 'manager', title: 'Inventory' } },
       { path: 'analytics', name: 'Analytics', component: () => import('@/views/AnalyticsView.vue'), meta: { role: 'manager', title: 'Analytics' } },
+      { path: 'ai-integration', name: 'AiIntegration', component: () => import('@/views/AiIntegrationView.vue'), meta: { role: 'admin', title: 'AI integration' } },
       { path: 'users', name: 'Users', component: () => import('@/views/UsersView.vue'), meta: { role: 'admin', title: 'Users' } },
       { path: 'settings', name: 'Settings', component: () => import('@/views/SettingsView.vue'), meta: { role: 'admin', title: 'Settings' } },
       { path: 'change-password', name: 'ChangePassword', component: () => import('@/views/ChangePasswordView.vue'), meta: { title: 'Change password' } },

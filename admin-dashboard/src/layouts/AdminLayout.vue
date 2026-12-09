@@ -156,6 +156,7 @@ const navItems: { path: string; title: string; icon: string; role: Role }[] = [
   { path: '/inventory', title: 'Inventory', icon: 'mdi-warehouse', role: 'manager' },
   { path: '/customers', title: 'Customers', icon: 'mdi-account-group-outline', role: 'manager' },
   { path: '/analytics', title: 'Analytics', icon: 'mdi-chart-timeline-variant', role: 'manager' },
+  { path: '/ai-integration', title: 'AI integration', icon: 'mdi-robot-outline', role: 'admin' },
   { path: '/users', title: 'Users', icon: 'mdi-account-key-outline', role: 'admin' },
   { path: '/settings', title: 'Settings', icon: 'mdi-cog-outline', role: 'admin' },
 ]

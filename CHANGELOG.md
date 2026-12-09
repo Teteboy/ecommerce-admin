@@ -1,6 +1,18 @@
 # Changelog
 
-## 1.2.0 — Stage 3: AI integration API (unreleased)
+## 1.2.0 — Stages 3 and 4: AI integration API and dashboard page (unreleased)
+
+### AI integration page (Stage 4)
+- New **AI integration** page for administrators: API address, active keys, last agent request.
+- Create API keys with permission presets, grouped permissions marked when they change or expose
+  sensitive data, expiry (default 90 days) and an IP allow-list validated as you type.
+- New keys and replacement keys are shown once, with copy buttons and the two environment variables;
+  the dialog closes only after you confirm the key is stored.
+- Rotate keys with a grace period of 0 hours to 7 days; revoke with an optional reason.
+- Setup guide for agents, documentation of all 23 operations with `curl` examples, activity log of
+  agent changes, refusals and key events, OpenAPI download.
+- `GET /api/ai-keys/meta` also returns each operation's parameters and the per-key rate limit.
+- Notifications use the brand colours.
 
 ### SCHEMACKOZO design system
 - New interface design built on the brand rather than on the original template. The deep-blue

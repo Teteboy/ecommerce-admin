@@ -20,7 +20,25 @@ from your database.
 
 ## 2. Create an API key
 
-Today this is done through the API (the dashboard page arrives in Stage 4):
+Sign in as an administrator and open **AI integration** in the sidebar.
+
+1. Check the **API address** panel. It shows the value for `SCHEMACKOZO_API_URL`. If it says the
+   address was guessed from your browser, set `PUBLIC_API_URL` in the server's `.env` to the public
+   HTTPS address and restart the API.
+2. Select **Create API key**.
+3. Enter a name that identifies the agent (for example "Sales assistant – Claude").
+4. Pick a starting set under **Permissions** (*Answer questions*, *Maintain the catalogue* or
+   *Process orders*), then tick or untick individual permissions. Permissions that change data or
+   expose sensitive data are marked.
+5. Under **Restrictions**, choose when the key expires (default 90 days) and, if the agent runs from
+   fixed addresses, list them under **Allowed IP addresses** (IPv4, IPv6 or CIDR ranges). Invalid
+   entries are flagged before the key is created.
+6. Select **Create key**. The key (`skz_…`) is shown **once**, together with the two environment
+   variables ready to copy. Copy them into the agent's secret configuration, tick **I have stored
+   the key somewhere safe**, then select **Done**. The server keeps only a SHA-256 fingerprint and
+   cannot show the key again.
+
+Without the dashboard (scripts, automation), the same is available through the API:
 
 ```bash
 curl -X POST https://shop.example.com/api/ai-keys \
@@ -33,9 +51,6 @@ curl -X POST https://shop.example.com/api/ai-keys \
         "allowedIps": ["203.0.113.10"]
       }'
 ```
-
-The response contains `data.key` (`skz_…`). **It is shown once.** Store it in the agent's secret
-configuration immediately. The server keeps only a hash and cannot show it again.
 
 Choose the smallest set of scopes the agent needs:
 
@@ -69,12 +84,29 @@ and `GET /capabilities` (which operations this key may call).
 
 ## 4. Manage keys
 
-| Task | Request (dashboard session, administrator) |
+In **AI integration → Keys** each key shows its permissions, status, expiry, last use (time and
+address) and who created it. Turn on **Show revoked and expired keys** to see past keys.
+
+- **Rotate** (menu on the key's row): choose how long the old key keeps working (0 hours to
+  7 days). The replacement key is shown once, like a new key.
+- **Revoke**: optional reason, recorded in the activity log. Agents using the key are refused
+  immediately.
+- **Activity** tab: changes made by agents, refused attempts (wrong key, wrong address, missing
+  permission) and key creation, rotation and revocation, newest first.
+- **Operations** tab: every operation with its permission, idempotency rule, parameters and a
+  ready-to-run `curl` example that uses the environment variable placeholders.
+- **OpenAPI file**: downloads the OpenAPI 3.1 description of the API for tools that import it.
+
+The same actions through the API (dashboard session, administrator):
+
+| Task | Request |
 |---|---|
+| Page data: address, version, rate limit, scopes, operations | `GET /api/ai-keys/meta` |
 | List keys and their last use | `GET /api/ai-keys` |
-| Recent AI activity | `GET /api/ai-keys/activity` |
+| Recent AI activity | `GET /api/ai-keys/activity?limit=100` |
 | Revoke a key | `POST /api/ai-keys/{id}/revoke` with optional `{ "reason": "…" }` — immediate |
 | Rotate a key | `POST /api/ai-keys/{id}/rotate` with `{ "graceHours": 24 }` — new key returned once; the old key keeps working for the grace period (0–168 h), then stops |
+| OpenAPI document | `GET /api/ai-keys/openapi.json` |
 
 **Rotation procedure:** rotate with a grace period → put the new key in the agent configuration →
 call `GET /status` with it → revoke the old key (or let the grace period end).

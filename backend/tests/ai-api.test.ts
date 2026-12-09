@@ -35,6 +35,38 @@ describe('API key management (dashboard)', () => {
     expect(list.body.data[0]).toMatchObject({ id, prefix: row.prefix, scopes: ['products:read'], status: 'active' });
   });
 
+  it('describes the API for the AI Integration page (admins only)', async () => {
+    const res = await api().get('/api/ai-keys/meta').set(auth(admin.token));
+    expect(res.status).toBe(200);
+    const d = res.body.data;
+    expect(d.apiVersion).toBe('v1');
+    expect(d.baseUrl).toMatch(/\/api\/v1\/ai$/);
+    expect(d.activeKeys).toBe(0);
+    expect(d.rateLimitPerMinute).toBeGreaterThan(0);
+    expect(d.scopes.map((s: any) => s.scope)).toEqual(ALL_SCOPES);
+    expect(d.operations).toHaveLength(OPERATIONS.length);
+    const create = d.operations.find((o: any) => o.id === 'createProduct');
+    expect(create).toMatchObject({ method: 'POST', path: '/api/v1/ai/products', scope: 'products:create', idempotency: 'required' });
+    expect(create.confirmation).toBeTruthy();
+    expect(create.fields.find((f: any) => f.name === 'sku')).toMatchObject({ in: 'body', required: true });
+    const get = d.operations.find((o: any) => o.id === 'getProduct');
+    expect(get.path).toBe('/api/v1/ai/products/{id}');
+
+    await newKey(['products:read']);
+    expect((await api().get('/api/ai-keys/meta').set(auth(admin.token))).body.data.activeKeys).toBe(1);
+    const manager = await userWithToken('manager');
+    expect((await api().get('/api/ai-keys/meta').set(auth(manager.token))).status).toBe(403);
+  });
+
+  it('lists recent activity without key material', async () => {
+    const { key } = await newKey(['products:read']);
+    const res = await api().get('/api/ai-keys/activity?limit=10').set(auth(admin.token));
+    expect(res.status).toBe(200);
+    expect(res.body.data[0]).toMatchObject({ action: 'ai_key.created', outcome: 'success' });
+    expect(JSON.stringify(res.body)).not.toContain(key);
+    expect((await api().get('/api/ai-keys/activity?limit=500').set(auth(admin.token))).status).toBe(400);
+  });
+
   it('validates scopes, expiry and IP entries', async () => {
     const bad = (b: object) => api().post('/api/ai-keys').set(auth(admin.token)).send({ name: 'x', scopes: ['products:read'], ...b });
     expect((await bad({ scopes: ['root:all'] })).status).toBe(400);
