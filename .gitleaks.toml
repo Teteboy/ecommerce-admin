@@ -1,0 +1,9 @@
+# Secret scanning configuration (gitleaks). Extends the default rules.
+# backend/tests contains only throwaway credentials for the disposable test database and
+# generated test passwords; it is excluded so real findings elsewhere stay visible.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures with throwaway credentials"
+paths = ['''^backend/tests/''']
