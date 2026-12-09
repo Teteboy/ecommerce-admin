@@ -254,3 +254,15 @@ export async function recentOrders(limit = 10) {
   );
   return r.rows.map((x: any) => ({ ...x, total: money(x.total) }));
 }
+
+export async function paymentStatusDistribution(p: Period) {
+  const { timezone } = await context();
+  const params: unknown[] = [timezone];
+  const r = await query(
+    `SELECT o.payment_status, COUNT(*)::int AS count FROM orders o WHERE ${inPeriod('o.created_at', params, p, 1)} GROUP BY o.payment_status`,
+    params,
+  );
+  const out: Record<string, number> = { pending: 0, paid: 0, failed: 0, refunded: 0, partially_refunded: 0 };
+  for (const row of r.rows) out[row.payment_status] = row.count;
+  return out;
+}

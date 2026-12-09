@@ -38,6 +38,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: API reference is up to date
+        run: npm run docs:api && git diff --exit-code -- ../docs/API_REFERENCE.md
       - run: npm audit --omit=dev --audit-level=high
 
   dashboard:

@@ -1,6 +1,6 @@
 {
   "name": "schemackozo-ecommerce-manager-api",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "SCHEMACKOZO E-Commerce Manager \u2014 backend API",
   "main": "dist/server.js",
   "scripts": {
@@ -13,7 +13,8 @@
     "migrate": "ts-node --transpile-only src/cli/migrate.ts",
     "migrate:prod": "node dist/cli/migrate.js",
     "setup:admin": "ts-node --transpile-only src/cli/setupAdmin.ts",
-    "setup:admin:prod": "node dist/cli/setupAdmin.js"
+    "setup:admin:prod": "node dist/cli/setupAdmin.js",
+    "docs:api": "ts-node --transpile-only src/cli/generateApiDocs.ts"
   },
   "keywords": [
     "ecommerce",

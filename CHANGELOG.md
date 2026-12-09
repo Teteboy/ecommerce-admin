@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0 — Stage 3: AI integration API (unreleased)
+
+- New `/api/v1/ai` API for AI agents, authenticated with API keys (`skz_…`) and permission scopes.
+  23 operations across status, products, orders, customers, inventory, analytics and reports.
+  See `docs/AI_INTEGRATION.md`, `docs/API_REFERENCE.md`, `docs/API_SECURITY.md`.
+- New `/api/ai-keys` endpoints for administrators: create, list, revoke, rotate, activity.
+- Migration 0003: `api_keys`, `idempotency_keys`, `pg_trgm` search indexes (the extension is
+  trusted on PostgreSQL 13+; on older versions create it once as a superuser).
+- New settings: `PUBLIC_API_URL`, `AI_RATE_LIMIT_PER_MINUTE`.
+- Node.js 22 LTS is now required (Node 20 reached end of life in April 2026).
+- Fixed: `/uploads` answered 500 for a missing file or a dotfile (now 404 / 403).
+- Fixed: accounts that must change their password could still open a live-updates connection.
+
 ## 1.1.0 — Stage 2: security remediation (unreleased)
 
 See `docs/SECURITY_AUDIT.md` and `docs/REPOSITORY_AUDIT.md` §8 for every finding and its test.
