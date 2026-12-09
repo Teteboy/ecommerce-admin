@@ -5,6 +5,7 @@
  * Examples only ever contain the placeholders $SCHEMACKOZO_API_URL and $SCHEMACKOZO_API_KEY,
  * never a real key.
  */
+import { LOCALE } from './format'
 
 export interface ScopeInfo {
   scope: string
@@ -202,7 +203,7 @@ export function expiryFromDays(days: number | null, now = new Date()): string | 
 }
 
 /** "3 minutes ago", "in 5 days"; falls back to "never" for null. */
-export function relativeTime(value: string | null | undefined, now = Date.now(), locale?: string): string {
+export function relativeTime(value: string | null | undefined, now = Date.now(), locale: string = LOCALE): string {
   if (!value) return 'never'
   const diff = new Date(value).getTime() - now
   if (Number.isNaN(diff)) return '—'

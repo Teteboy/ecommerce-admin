@@ -29,6 +29,12 @@
   running without Docker.
 - README: Docker installation first; development server port corrected (3002).
 
+### Fixed
+- The dashboard crashed with "Incorrect locale information provided" when the browser reported a
+  language Intl does not accept (seen with system locales such as `C`). Number, money and date
+  formatting now use the first valid browser language, or English. Found by the new Docker CI
+  browser check.
+
 
 ## 1.2.0 — Stages 3 and 4: AI integration API and dashboard page (unreleased)
 

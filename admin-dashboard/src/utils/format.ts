@@ -2,7 +2,26 @@
  * Formatting helpers. Currency is always explicit: amounts are never shown with a
  * hard-coded symbol, and XAF/EUR/USD use their own conventions (XAF has no decimals).
  */
-const LOCALE = typeof navigator !== 'undefined' ? navigator.language : 'en'
+/**
+ * The first of the browser's languages that Intl accepts, or "en". Browsers can report values
+ * Intl rejects (e.g. "C" or POSIX-style tags from the system locale), which would otherwise throw
+ * a RangeError and break every page that formats a number.
+ */
+export function safeLocale(candidates: readonly (string | undefined | null)[]): string {
+  for (const c of candidates) {
+    if (!c) continue
+    try {
+      const [canonical] = Intl.getCanonicalLocales(c)
+      if (canonical && Intl.NumberFormat.supportedLocalesOf(canonical).length) return canonical
+    } catch {
+      // not a valid BCP 47 tag; try the next one
+    }
+  }
+  return 'en'
+}
+
+export const LOCALE =
+  typeof navigator !== 'undefined' ? safeLocale([...(navigator.languages ?? []), navigator.language]) : 'en'
 
 export const toNumber = (v: unknown): number => {
   if (v === null || v === undefined || v === '') return 0
