@@ -100,13 +100,13 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: postgresql://ci:ci-only-password@localhost:5432/skill_it
-          NODE_ENV: production
           PORT: '5000'
           CORS_ORIGINS: http://localhost:5000
           LOG_LEVEL: warn
         run: |
           npm ci
           npm run build
+          export NODE_ENV=production   # after the build: npm ci needs the dev dependencies (tsc)
           export JWT_SECRET="$(openssl rand -hex 48)"
           node dist/cli/migrate.js
           export ADMIN_PASSWORD="Ci-$(openssl rand -hex 12)-Aa1!"
