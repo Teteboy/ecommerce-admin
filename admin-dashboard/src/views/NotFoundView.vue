@@ -136,7 +136,7 @@
 .circle {
   position: absolute;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(147, 51, 234, 0.1));
+  background: linear-gradient(135deg, rgba(0, 136, 224, 0.1), rgba(0, 51, 111, 0.1));
   animation: float 6s ease-in-out infinite;
 }
 

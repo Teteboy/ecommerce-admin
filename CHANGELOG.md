@@ -2,6 +2,16 @@
 
 ## 1.2.0 — Stage 3: AI integration API (unreleased)
 
+### SCHEMACKOZO branding
+- SCHEMACKOZO logo on the sign-in page and in the sidebar; favicon, Apple touch icon and web-app
+  manifest generated from the logo (`admin-dashboard/public/brand/`).
+- Colour theme taken from the logo: deep blue `#00336F` (primary), electric blue `#0088E0`
+  (accent), sky blue `#50C0F0` (info), red `#C8102E` (brand accent), graphite `#2B2F36`.
+  Leftover purple/indigo styling from the original template replaced.
+- Page titles "… · SCHEMACKOZO E-Commerce Manager"; footer link to www.schemackozo.com.
+- The store name set in Settings is shown under the SCHEMACKOZO wordmark.
+- README with logo and product name.
+
 - New `/api/v1/ai` API for AI agents, authenticated with API keys (`skz_…`) and permission scopes.
   23 operations across status, products, orders, customers, inventory, analytics and reports.
   See `docs/AI_INTEGRATION.md`, `docs/API_REFERENCE.md`, `docs/API_SECURITY.md`.

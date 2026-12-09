@@ -15,6 +15,7 @@ import '@mdi/font/css/materialdesignicons.css'
 import App from './App.vue'
 import routes from './router'
 import { useAuthStore } from './stores/auth'
+import { BRAND } from './brand'
 import './style.css'
 
 const router = createRouter({
@@ -36,7 +37,7 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} · E-Commerce Manager` : 'E-Commerce Manager'
+  document.title = to.meta.title ? `${to.meta.title} · ${BRAND.company} ${BRAND.product}` : `${BRAND.company} ${BRAND.product}`
 })
 
 const vuetify = createVuetify({
@@ -54,11 +55,14 @@ const vuetify = createVuetify({
     themes: {
       light: {
         colors: {
-          primary: '#0f172a',
-          secondary: '#1e293b',
-          accent: '#3b82f6',
-          error: '#ef4444',
-          info: '#06b6d4',
+          // SCHEMACKOZO brand (see src/brand.ts)
+          primary: BRAND.colors.deepBlue,
+          secondary: BRAND.colors.graphite,
+          accent: BRAND.colors.electricBlue,
+          'brand-blue': BRAND.colors.electricBlue,
+          'brand-red': BRAND.colors.red,
+          error: '#D32F2F',
+          info: BRAND.colors.skyBlue,
           success: '#10b981',
           warning: '#f59e0b',
           background: '#f8fafc',

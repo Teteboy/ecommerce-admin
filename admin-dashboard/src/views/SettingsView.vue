@@ -255,12 +255,12 @@ onMounted(load)
 }
 
 .settings-nav-item:hover {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(0, 136, 224, 0.1);
 }
 
 .settings-nav-item--active {
-  background: rgba(59, 130, 246, 0.2);
-  color: #3b82f6;
+  background: rgba(0, 136, 224, 0.2);
+  color: #0088E0;
   font-weight: 600;
 }
 </style>

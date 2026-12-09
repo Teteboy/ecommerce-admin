@@ -1,6 +1,16 @@
-# E-Commerce Admin Dashboard
+<p align="center">
+  <img src="docs/assets/schemackozo-logo.png" alt="SCHEMACKOZO" width="200">
+</p>
 
-A comprehensive admin dashboard for managing e-commerce operations. This full-stack application provides a modern, responsive interface for managing products, orders, customers, inventory, and analytics.
+<h1 align="center">SCHEMACKOZO E-Commerce Manager AI</h1>
+
+<p align="center">
+  Self-hosted e-commerce administration with a secure AI integration API.<br>
+  <a href="https://www.schemackozo.com">www.schemackozo.com</a>
+</p>
+
+
+SCHEMACKOZO E-Commerce Manager is a self-hosted administration platform for e-commerce operations. This full-stack application provides a modern, responsive interface for managing products, orders, customers, inventory, and analytics.
 
 ## 🚀 Features
 
@@ -39,6 +49,11 @@ A comprehensive admin dashboard for managing e-commerce operations. This full-st
 ### Real-Time Updates
 - **Live Notifications**: Real-time updates via Socket.io
 - **Dashboard Refresh**: Automatic data synchronization
+
+## 🤖 AI integration
+
+AI agents manage the store through `/api/v1/ai` with scoped API keys created by an administrator.
+See [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) and [docs/API_REFERENCE.md](docs/API_REFERENCE.md).
 
 ## 🛠 Tech Stack
 
@@ -161,7 +176,7 @@ password at its next sign-in. See `CHANGELOG.md` before upgrading.
 ## 📁 Project Structure
 
 ```
-hongfa-e-commerce-admin/
+ecommerce-admin/
 ├── admin-dashboard/          # Vue.js frontend
 │   ├── src/
 │   │   ├── components/       # Reusable Vue components
@@ -252,11 +267,11 @@ cd admin-dashboard && npm run build
 
 ## 📝 License
 
-This project is proprietary software.
+© SCHEMACKOZO. Licensing terms for distribution are being finalised; see `docs/IMPLEMENTATION_PLAN.md` (decision D1).
 
 ## 📞 Support
 
-For support or questions, please contact Us.
+For support or questions, contact SCHEMACKOZO via [www.schemackozo.com](https://www.schemackozo.com).
 
 ## 🔄 Version History
 

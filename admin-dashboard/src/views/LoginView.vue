@@ -4,12 +4,11 @@
       <v-col cols="12" sm="10" md="8" lg="6" xl="4">
         <v-card class="admin-form pa-4 pa-sm-6 pa-md-8 modern-card" elevation="0">
           <v-card-title class="text-center mb-6">
-            <div class="d-flex align-center justify-center mb-4">
-              <v-avatar size="72" color="primary" class="logo-glow">
-                <v-icon size="40" color="white">mdi-storefront-outline</v-icon>
-              </v-avatar>
+            <div class="d-flex align-center justify-center mb-2">
+              <v-img :src="BRAND.logo" :alt="`${BRAND.company} logo`" width="168" height="168" class="brand-logo" eager />
             </div>
-            <h1 class="text-h4 text-sm-h3 font-weight-bold text-center">E-Commerce Manager</h1>
+            <h1 class="text-h5 text-sm-h4 font-weight-bold text-center">{{ BRAND.product }}</h1>
+            <p class="text-overline text-center brand-tagline mb-0">AI-ready store administration</p>
             <p class="text-body-1 text-body-2-sm-and-up text-medium-emphasis mt-2 text-center">
               Sign in to your account
             </p>
@@ -75,6 +74,11 @@
             <p class="text-caption text-medium-emphasis text-center mt-2">
               Forgot your password? Ask an administrator of this store to reset it.
             </p>
+            <v-divider class="my-4" />
+            <p class="text-caption text-center text-medium-emphasis mb-0">
+              © {{ year }} {{ BRAND.company }} ·
+              <a :href="BRAND.website" target="_blank" rel="noopener" class="brand-link">{{ BRAND.websiteLabel }}</a>
+            </p>
           </v-card-text>
         </v-card>
 
@@ -103,6 +107,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { errorMessage } from '@/api/client'
+import { BRAND } from '@/brand'
 
 const router = useRouter()
 const route = useRoute()
@@ -113,6 +118,7 @@ const valid = ref(false)
 const showPassword = ref(false)
 const errorText = ref('')
 const expired = ref(route.query.expired === '1')
+const year = new Date().getFullYear()
 
 const emailRules = [(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Enter a valid email']
 const passwordRules = [(v: string) => !!v || 'Password is required']
@@ -148,7 +154,7 @@ async function submit() {
 .floating-shape {
   position: absolute;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(147, 51, 234, 0.06));
+  background: linear-gradient(135deg, rgba(0, 136, 224, 0.08), rgba(0, 51, 111, 0.06));
   backdrop-filter: blur(40px);
   animation: modernFloat 8s ease-in-out infinite;
 }
@@ -167,7 +173,7 @@ async function submit() {
   top: 30%;
   right: -3%;
   animation-delay: 2s;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(59, 130, 246, 0.06));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(0, 136, 224, 0.06));
 }
 
 .shape-3 {
@@ -185,7 +191,7 @@ async function submit() {
   bottom: 20%;
   right: 15%;
   animation-delay: 1s;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(16, 185, 129, 0.06));
+  background: linear-gradient(135deg, rgba(0, 136, 224, 0.08), rgba(16, 185, 129, 0.06));
 }
 
 .shape-5 {
@@ -194,7 +200,7 @@ async function submit() {
   bottom: 40%;
   left: -2%;
   animation-delay: 3s;
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(139, 92, 246, 0.06));
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(0, 136, 224, 0.06));
 }
 
 .shape-6 {
@@ -241,7 +247,7 @@ async function submit() {
   position: absolute;
   width: 4px;
   height: 4px;
-  background: rgba(59, 130, 246, 0.3);
+  background: rgba(0, 136, 224, 0.3);
   border-radius: 50%;
   animation: particleFloat 10s linear infinite;
 }
@@ -274,7 +280,7 @@ async function submit() {
   right: 5%;
   animation-delay: 1s;
   animation-duration: 9s;
-  background: rgba(139, 92, 246, 0.3);
+  background: rgba(0, 136, 224, 0.3);
 }
 
 .particle-5 {
@@ -326,12 +332,12 @@ async function submit() {
 
 /* Logo Effects */
 .logo-glow {
-  box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 20px rgba(0, 136, 224, 0.3);
   transition: all 0.3s ease;
 }
 
 .logo-glow:hover {
-  box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 30px rgba(0, 136, 224, 0.5);
   transform: scale(1.05);
 }
 
@@ -347,7 +353,7 @@ async function submit() {
 .modern-btn {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #0088E0 0%, #0066B8 100%);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   border: none;
 }
@@ -368,9 +374,9 @@ async function submit() {
 }
 
 .modern-btn:hover {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #0066B8 0%, #00336F 100%);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 136, 224, 0.4);
 }
 
 .btn-icon, .btn-text, .btn-arrow {
@@ -390,12 +396,12 @@ async function submit() {
 
 .v-text-field .v-field:focus-within {
   box-shadow: none !important;
-  border-color: rgba(59, 130, 246, 0.5) !important;
-  background: rgba(59, 130, 246, 0.02);
+  border-color: rgba(0, 136, 224, 0.5) !important;
+  background: rgba(0, 136, 224, 0.02);
 }
 
 .v-text-field .v-field:hover {
-  border-color: rgba(59, 130, 246, 0.3);
+  border-color: rgba(0, 136, 224, 0.3);
 }
 
 .v-text-field .v-field__outline {
@@ -441,5 +447,20 @@ async function submit() {
     animation: none;
     transition: none;
   }
+}
+</style>
+
+<style scoped>
+.brand-logo {
+  border-radius: 24px;
+}
+.brand-tagline {
+  color: #0088e0;
+  letter-spacing: 0.12em;
+}
+.brand-link {
+  color: #00336f;
+  font-weight: 600;
+  text-decoration: none;
 }
 </style>

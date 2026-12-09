@@ -209,7 +209,7 @@ const series = ref<{ period: string; revenue: number }[]>([])
 const chartData = computed(() => ({
   labels: series.value.map((s) => business.date(s.period)),
   datasets: [
-    { label: 'Revenue', data: series.value.map((s) => s.revenue), borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.4, fill: true },
+    { label: 'Revenue', data: series.value.map((s) => s.revenue), borderColor: '#0088E0', backgroundColor: 'rgba(0, 136, 224, 0.1)', tension: 0.4, fill: true },
   ],
 }))
 
@@ -280,7 +280,7 @@ onBeforeUnmount(unsubscribe)
 }
 
 .transparent-table :deep(.v-data-table__tbody tr:hover) {
-  background: rgba(59, 130, 246, 0.1) !important;
+  background: rgba(0, 136, 224, 0.1) !important;
   transform: scale(1.01);
   transition: all 0.3s ease;
 }
@@ -305,8 +305,8 @@ onBeforeUnmount(unsubscribe)
   right: 0;
   bottom: 0;
   background:
-    radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 50%),
-    radial-gradient(circle at 80% 80%, rgba(147, 51, 234, 0.05) 0%, transparent 50%);
+    radial-gradient(circle at 20% 20%, rgba(0, 136, 224, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(0, 51, 111, 0.05) 0%, transparent 50%);
   opacity: 0.8;
   pointer-events: none;
 }
@@ -318,7 +318,7 @@ onBeforeUnmount(unsubscribe)
 
 /* Enhanced stats cards with gradients */
 .stats-gradient-primary {
-  background: linear-gradient(135deg, #1e40af 0%, #3730a3 50%, #581c87 100%) !important;
+  background: linear-gradient(135deg, #00336F 0%, #00336F 50%, #0066B8 100%) !important;
   position: relative;
   overflow: hidden;
 }
@@ -454,7 +454,7 @@ onBeforeUnmount(unsubscribe)
 
 /* Enhanced data table */
 .v-data-table :deep(.v-data-table__thead th) {
-  background: linear-gradient(145deg, rgba(59, 130, 246, 0.1) 0%, rgba(147, 51, 234, 0.05) 100%);
+  background: linear-gradient(145deg, rgba(0, 136, 224, 0.1) 0%, rgba(0, 51, 111, 0.05) 100%);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -467,7 +467,7 @@ onBeforeUnmount(unsubscribe)
 }
 
 .v-data-table :deep(.v-data-table__tbody tr:hover) {
-  background: linear-gradient(145deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.02) 100%) !important;
+  background: linear-gradient(145deg, rgba(0, 136, 224, 0.05) 0%, rgba(0, 51, 111, 0.02) 100%) !important;
   transform: scale(1.01);
 }
 
