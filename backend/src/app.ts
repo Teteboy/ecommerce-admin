@@ -17,6 +17,7 @@ import authRoutes from './routes/auth';
 import userRoutes from './routes/users';
 import analyticsRoutes from './routes/analytics';
 import uploadRoutes from './routes/upload';
+import categoryRoutes from './routes/categories';
 import productRoutes from './routes/products';
 import orderRoutes from './routes/orders';
 import customerRoutes from './routes/customers';
@@ -98,6 +99,7 @@ export function createApp() {
   app.use('/api/users', userRoutes);
   app.use('/api/analytics', analyticsRoutes);
   app.use('/api/upload', uploadRoutes);
+  app.use('/api/categories', categoryRoutes);
   app.use('/api/products', productRoutes);
   app.use('/api/orders', orderRoutes);
   app.use('/api/customers', customerRoutes);

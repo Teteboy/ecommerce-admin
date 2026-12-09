@@ -11,7 +11,7 @@ summary: >-
   language ("what is low on stock?", "mark order ORD-… as shipped", "revenue this month vs last")
   and the agent works through the store's permission-controlled API, confirms every change with
   you first, and never guesses figures.
-version: 1.0.0
+version: 1.1.0
 tags:
   - e-commerce
   - store management
@@ -89,6 +89,8 @@ Tell the user this if they ask:
 6. **Never mix currencies.**
    - Amounts come with a `currency`. Always state it, for example "15 000 XAF" or "1 250.00 EUR".
    - Never add or compare amounts in different currencies, and never convert them yourself.
+   - Prices must fit the currency: whole numbers when `currencyDecimals` is 0 (XAF, XOF), at most
+     two decimals otherwise. Round a computed price (for example +10 %) before proposing it.
 7. **Payment status is out of reach.** The API cannot change payment status: the user must record
    payments in the dashboard. Do not suggest workarounds.
 
@@ -97,7 +99,10 @@ Tell the user this if they ask:
 1. Check that both variables are set. Never print the key's value; check only that it is present.
    If either is missing, explain the setup in `references/installation.md` and stop.
 2. Call `GET /status`. It returns:
-   - the store currency and time zone (dates in the API use the store time zone);
+   - the store currency and its decimal places (`currencyDecimals`: 0 for XAF, 2 for EUR);
+   - the time zone (dates in the API use the store time zone), country and language;
+   - the tax mode (`none`, `exclusive` = added to prices, `inclusive` = already in prices) and the
+     default rate;
    - the key name, permissions and expiry date.
 3. Call `GET /capabilities`. Keep the list of operations where `allowed` is `true`, and plan only
    with those.
@@ -169,6 +174,7 @@ item, show the user the new state, and ask again.
 |---|---|---|
 | find or check a product | `GET /products?search=` or `?sku=`; `GET /products/{id}` | `references/products.md` |
 | add a product | `POST /products` (idempotency key, confirm) | `references/products.md` |
+| put products in categories | `GET /categories` for the IDs, then `categoryIds` on create or update | `references/products.md` |
 | change name, price, description or flags | `PATCH /products/{id}` (confirm; show old → new) | `references/products.md` |
 | remove a product | `DELETE /products/{id}?confirm=true` (explicit confirmation naming product and SKU) | `references/products.md` |
 | know stock levels or what to reorder | `GET /inventory`, `GET /inventory/low-stock`, `GET /analytics/low-stock` | `references/inventory.md` |

@@ -14,18 +14,46 @@ const stockOf = async (id: string) => (await query('SELECT stock_quantity FROM p
 
 describe('order creation (BUG-08, D3, D4)', () => {
   it('creates a pending/unpaid order, reserves stock and uses configured tax and currency', async () => {
-    await setSettings('general', { currency: 'XAF' });
-    await setSettings('orders', { defaultTaxRate: 19.25, taxLabel: 'TVA' });
+    await setSettings('general', { currency: 'EUR' });
+    await setSettings('tax', { mode: 'exclusive', label: 'TVA', rates: [{ name: 'TVA', rate: 19.25, isDefault: true }] });
     const p = await createProduct({ price: 3.33, stock: 10 });
     const res = await api().post('/api/orders').set(auth(manager)).send({ customerEmail: 'Buyer@Example.test', items: [{ productId: p, quantity: 3 }] });
     expect(res.status).toBe(201);
-    const o = (await query('SELECT status, payment_status, currency, subtotal, tax_amount, total FROM orders WHERE id = $1', [res.body.data.orderId])).rows[0];
+    const o = (await query('SELECT status, payment_status, currency, subtotal, tax_amount, total, tax_rate, tax_inclusive FROM orders WHERE id = $1', [res.body.data.orderId])).rows[0];
     // 3 × 3.33 = 9.99; 19.25 % of 9.99 = 1.923 → 1.92; total 11.91 — exact, no float drift.
-    expect(o).toEqual({ status: 'pending', payment_status: 'pending', currency: 'XAF', subtotal: '9.99', tax_amount: '1.92', total: '11.91' });
+    expect(o).toEqual({ status: 'pending', payment_status: 'pending', currency: 'EUR', subtotal: '9.99', tax_amount: '1.92', total: '11.91', tax_rate: '19.250', tax_inclusive: false });
     expect(res.body.data.total).toBe('11.91');
     expect(await stockOf(p)).toBe(7);
     const ledger = (await query(`SELECT quantity, reference_type FROM inventory_transactions WHERE product_id = $1`, [p])).rows;
     expect(ledger).toEqual([{ quantity: -3, reference_type: 'order' }]);
+  });
+
+  it('computes XAF orders in whole francs (Stage 7; 13 500 × 19.25 % was stored as 2 598.75)', async () => {
+    await setSettings('general', { currency: 'XAF' });
+    await setSettings('tax', { mode: 'exclusive', label: 'TVA', rates: [{ name: 'TVA', rate: 19.25, isDefault: true }] });
+    const p = await createProduct({ price: 4500, stock: 10 });
+    const res = await api().post('/api/orders').set(auth(manager)).send({ items: [{ productId: p, quantity: 3 }] });
+    expect(res.status).toBe(201);
+    const o = (await query('SELECT subtotal, tax_amount, total FROM orders WHERE id = $1', [res.body.data.orderId])).rows[0];
+    expect(o).toEqual({ subtotal: '13500.00', tax_amount: '2599.00', total: '16099.00' });
+  });
+
+  it('with prices including tax, shows the tax part and does not add it', async () => {
+    await setSettings('general', { currency: 'EUR' });
+    await setSettings('tax', { mode: 'inclusive', label: 'VAT', rates: [{ name: 'VAT', rate: 19.25, isDefault: true }] });
+    const p = await createProduct({ price: 11.91, stock: 10 });
+    const res = await api().post('/api/orders').set(auth(manager)).send({ items: [{ productId: p, quantity: 1 }] });
+    const o = (await query('SELECT subtotal, tax_amount, total, tax_inclusive FROM orders WHERE id = $1', [res.body.data.orderId])).rows[0];
+    // 11.91 / 1.1925 = 9.987… → net 9.99, tax part 1.92; the customer pays 11.91.
+    expect(o).toEqual({ subtotal: '11.91', tax_amount: '1.92', total: '11.91', tax_inclusive: true });
+  });
+
+  it('with tax mode "none", adds no tax even when rates are configured', async () => {
+    await setSettings('tax', { mode: 'none', label: 'VAT', rates: [{ name: 'VAT', rate: 20, isDefault: true }] });
+    const p = await createProduct({ price: 50, stock: 2 });
+    const res = await api().post('/api/orders').set(auth(manager)).send({ items: [{ productId: p, quantity: 1 }] });
+    const o = (await query('SELECT tax_amount, total, tax_rate FROM orders WHERE id = $1', [res.body.data.orderId])).rows[0];
+    expect(o).toEqual({ tax_amount: '0.00', total: '50.00', tax_rate: '0.000' });
   });
 
   it('applies no tax and no hard-coded currency by default', async () => {

@@ -96,6 +96,10 @@ export interface OrderSummary {
 
 export interface OrderDetail extends Omit<OrderSummary, 'customer' | 'item_count'> {
   notes: string | null
+  /** Tax rate applied when the order was created (percent); null for orders from before version 1.3. */
+  tax_rate: Money | null
+  /** true when the product prices already included the tax; null for older orders. */
+  tax_inclusive: boolean | null
   customer: (OrderSummary['customer'] & { phone: string | null; company: string | null }) | null
   billing_address: Address | null
   shipping_address: Address | null
@@ -130,13 +134,58 @@ export interface InventoryItem {
   stock_status: 'in_stock' | 'low_stock' | 'out_of_stock'
 }
 
+export type TaxMode = 'none' | 'exclusive' | 'inclusive'
+
 export interface BusinessSettings {
   siteName: string
   currency: string
+  /** Decimal places of the store currency: 0 for XAF, 2 for EUR. */
+  currencyDecimals: number
   timezone: string
   language: 'en' | 'fr'
+  country: string
+  taxMode: TaxMode
   taxLabel: string
+  /** Rate of the default tax, in percent; 0 when taxMode is "none". */
   defaultTaxRate: number
+  defaultLowStockThreshold: number
+}
+
+export interface TaxRate {
+  name: string
+  rate: number
+  isDefault: boolean
+}
+
+export interface StoreSettings {
+  general: {
+    siteName: string
+    legalName: string
+    siteUrl: string
+    siteDescription: string
+    contactEmail: string
+    contactPhone: string
+    address: { line1: string; line2: string; city: string; region: string; postalCode: string }
+    country: string
+    timezone: string
+    language: 'en' | 'fr'
+    currency: string
+  }
+  tax: { mode: TaxMode; label: string; rates: TaxRate[] }
+  inventory: { defaultLowStockThreshold: number }
+  notifications: { lowStockAlerts: boolean; orderNotifications: boolean }
+}
+
+export interface ProductCategory {
+  id: string
+  name: string
+  slug: string
+  description: string | null
+  parentId: string | null
+  isActive: boolean
+  sortOrder: number
+  productCount: number
+  childCount: number
 }
 
 /** Allowed order status transitions — mirrors backend/src/services/orderService.ts. */

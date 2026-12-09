@@ -11,7 +11,8 @@ Permissions: `analytics:read` for `/analytics/*`, and `reports:read` for `/repor
     the 1st to today, and "last month" is the whole previous month.
   - Repeat the dates in your answer.
 - **Revenue** means orders whose payment status is `paid` or `partially_refunded` and whose status
-  is not `cancelled` or `refunded`. Tax is reported separately.
+  is not `cancelled` or `refunded`. It is the sum of order totals, so it **includes tax**; the tax
+  part is reported separately as `tax`. For revenue before tax, subtract `tax` from `revenue`.
 - **One currency at a time.** The default is the store currency; pass `currency=EUR` to analyse
   another one.
   - Amounts in other currencies are never converted. They are listed in `excludedCurrencies`, and

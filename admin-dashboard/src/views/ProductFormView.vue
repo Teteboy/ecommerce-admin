@@ -25,13 +25,13 @@
                   <v-select v-model="form.categoryIds" :items="categories" item-title="name" item-value="id" label="Categories" multiple chips closable-chips :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.price" :label="`Price (${currency}) *`" type="number" step="0.01" min="0" :rules="[required, nonNegative]" :disabled="busy" />
+                  <v-text-field v-model="form.price" :step="step" :label="`Price (${currency}) *`" type="number" min="0" :rules="[required, nonNegative, fitsCurrency]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.comparePrice" :label="`Compare-at price (${currency})`" type="number" step="0.01" min="0" :rules="[optionalNonNegative]" :disabled="busy" />
+                  <v-text-field v-model="form.comparePrice" :step="step" :label="`Compare-at price (${currency})`" type="number" min="0" :rules="[optionalNonNegative, fitsCurrency]" :disabled="busy" />
                 </v-col>
                 <v-col cols="12" md="6">
-                  <v-text-field v-model="form.costPrice" :label="`Cost price (${currency})`" type="number" step="0.01" min="0" :rules="[optionalNonNegative]" hint="Used for margin and stock value; not shown to customers" persistent-hint :disabled="busy" />
+                  <v-text-field v-model="form.costPrice" :step="step" :label="`Cost price (${currency})`" type="number" min="0" :rules="[optionalNonNegative, fitsCurrency]" hint="Used for margin and stock value; not shown to customers" persistent-hint :disabled="busy" />
                 </v-col>
                 <v-col cols="12">
                   <v-textarea v-model="form.shortDescription" label="Short description" rows="2" counter="500" :rules="[maxLen(500)]" :disabled="busy" />
@@ -119,12 +119,14 @@
 </template>
 
 <script setup lang="ts">
+import { priceStep } from '@/utils/regions'
+import { categoryTree } from '@/utils/categories'
 import PageHeader from '@/components/PageHeader.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
-import type { Category, Product } from '@/api/types'
+import type { Category, Product, ProductCategory } from '@/api/types'
 import { useBusinessStore } from '@/stores/business'
 
 const route = useRoute()
@@ -135,6 +137,14 @@ const business = useBusinessStore()
 const productId = computed(() => (route.params.id as string | undefined) ?? null)
 const isEditing = computed(() => !!productId.value)
 const currency = computed(() => business.settings?.currency ?? '')
+const step = computed(() => priceStep(currency.value))
+// Matches the server rule: no more decimals than the currency has (whole francs for XAF).
+const fitsCurrency = (v: string | number) => {
+  if (v === '' || v === null || v === undefined) return true
+  const d = business.settings?.currencyDecimals ?? 2
+  const scaled = Number(v) * 10 ** d
+  return Math.abs(scaled - Math.round(scaled)) < 1e-6 || (d === 0 ? `${currency.value} amounts are whole numbers` : `At most ${d} decimal places`)
+}
 
 const valid = ref(false)
 const busy = ref(false)
@@ -251,7 +261,8 @@ onMounted(async () => {
   busy.value = true
   try {
     await business.load()
-    categories.value = await api.get<Category[]>('/products/categories/all')
+    if (!isEditing.value) form.lowStockThreshold = business.settings?.defaultLowStockThreshold ?? form.lowStockThreshold
+    categories.value = categoryTree(await api.get<ProductCategory[]>('/categories'), {}).map((r) => ({ ...r.category, name: `${'— '.repeat(r.depth)}${r.category.name}` }))
     await load()
   } catch (e) {
     loadError.value = errorMessage(e, 'Could not load the product')

@@ -31,6 +31,20 @@ Each product has:
 When the user names a product loosely ("the blue shirt"), search first. If several products match,
 show them (name, SKU, price, stock) and ask which one is meant. Never pick one silently.
 
+## Categories
+
+`GET /categories` lists the active categories: `id`, `name`, `slug`, `parentId` (for
+sub-categories) and `productCount`. Use the IDs in `categoryIds` when creating or updating a product.
+Categories are created and organised by staff in the dashboard (**Categories**); the API does not
+change them. If the user names a category that does not exist, say so and suggest creating it in the
+dashboard.
+
+## Prices and the store currency
+
+Prices are in the store currency (`GET /status` → `store.currency`). They may not have more decimal
+places than the currency (`store.currencyDecimals`): XAF and XOF prices are whole numbers, EUR and
+USD prices have at most two decimals. A price like 1 500.50 XAF is refused with `VALIDATION_FAILED`.
+
 ## Create a product
 
 `POST /products` needs an `Idempotency-Key` header.
@@ -45,8 +59,8 @@ show them (name, SKU, price, stock) and ask which one is meant. Never pick one s
 
 - `compareAtPrice`, `costPrice`;
 - `shortDescription` (up to 500 characters), `description` (up to 20 000 characters);
-- `categoryIds` (existing IDs), `tags` (up to 50);
-- `lowStockThreshold`, `isActive` (default true), `isFeatured`;
+- `categoryIds` (IDs from `GET /categories`), `tags` (up to 50);
+- `lowStockThreshold` (default: the store's own default), `isActive` (default true), `isFeatured`;
 - `initialStock` (≥ 0). It is recorded as the product's first stock movement.
 
 Before calling:

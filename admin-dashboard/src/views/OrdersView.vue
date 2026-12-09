@@ -104,7 +104,7 @@
         <v-card-text>
           <v-alert type="info" variant="tonal" density="compact" class="mb-4">
             The order is created as <strong>pending</strong> and <strong>unpaid</strong>. Stock is reserved immediately.
-            {{ business.settings?.defaultTaxRate ? `${business.settings.taxLabel} of ${business.settings.defaultTaxRate}% is added.` : 'No tax is added (see Settings).' }}
+            {{ taxNote }}
           </v-alert>
           <v-form v-model="createValid">
             <v-row>
@@ -144,7 +144,7 @@
 
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue'
-import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import { api, errorMessage } from '@/api/client'
@@ -156,6 +156,12 @@ import { fullName, humanize, STATUS_COLORS } from '@/utils/format'
 const toast = useToast()
 const router = useRouter()
 const business = useBusinessStore()
+const taxNote = computed(() => {
+  const b = business.settings
+  if (!b || b.taxMode === 'none' || !b.defaultTaxRate) return 'No tax is added (Settings → Tax).'
+  if (b.taxMode === 'exclusive') return `${b.taxLabel} of ${b.defaultTaxRate} % is added to the product prices.`
+  return `Prices include ${b.taxLabel} (${b.defaultTaxRate} %): it is shown on the order but not added.`
+})
 const notifications = useNotificationStore()
 
 const orders = ref<OrderSummary[]>([])

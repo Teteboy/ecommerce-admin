@@ -153,6 +153,7 @@ const navItems: { path: string; title: string; icon: string; role: Role }[] = [
   { path: '/', title: 'Dashboard', icon: 'mdi-view-grid-outline', role: 'manager' },
   { path: '/orders', title: 'Orders', icon: 'mdi-receipt-text-outline', role: 'manager' },
   { path: '/products', title: 'Products', icon: 'mdi-package-variant-closed', role: 'manager' },
+  { path: '/categories', title: 'Categories', icon: 'mdi-shape-outline', role: 'manager' },
   { path: '/inventory', title: 'Inventory', icon: 'mdi-warehouse', role: 'manager' },
   { path: '/customers', title: 'Customers', icon: 'mdi-account-group-outline', role: 'manager' },
   { path: '/analytics', title: 'Analytics', icon: 'mdi-chart-timeline-variant', role: 'manager' },

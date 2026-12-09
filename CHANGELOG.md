@@ -1,5 +1,11 @@
 # Changelog
 
+## Skill 1.1.0 — Stage 7a (unreleased)
+
+- Documents `GET /categories`, the store details in `GET /status` (currency decimals, country,
+  language, tax mode), prices that must fit the currency, and the tax applied to each order.
+- Corrects the revenue explanation: revenue is the sum of order totals and includes tax.
+
 ## Skill 1.0.0 — Stage 6: Agensi skill package (unreleased)
 
 ### Added
@@ -27,7 +33,50 @@
   open points.
 
 
-## 1.3.0 — Stage 5: Docker and self-hosted deployment (unreleased)
+## 1.3.0 — Stages 5 and 7: self-hosting, business configuration (unreleased)
+
+### Business configuration (Stage 7a)
+- **Store settings:** legal name, contact phone, postal address and country (ISO 3166-1, names in
+  the user's language) next to the store name, e-mail and website.
+- **Tax modes and rates:**
+  - "No tax", "Prices exclude tax" (added to the total) or "Prices include tax" (tax part shown,
+    total unchanged);
+  - a list of named rates with one default;
+  - a worked example in the store currency on the settings screen.
+
+  An existing tax rate keeps working: the upgrade turns it into the default rate with prices
+  excluding tax.
+- **Orders record the tax they were created with** (`tax_rate`, `tax_inclusive`), shown on the
+  order page and in the AI API (`taxRate`, `pricesIncludeTax`).
+- **Currency rules:**
+  - amounts are calculated in the currency's own units, so XAF, XOF and other currencies without
+    decimals get whole francs;
+  - prices with more decimals than the currency allows are refused, both in the form and on the
+    server;
+  - the six currencies with 3 decimals are refused as store currency rather than rounded;
+  - the currency list covers every ISO 4217 currency, with names, African currencies first;
+  - a warning explains that changing the currency converts nothing.
+- **Categories** (new page): create, rename, nest up to three levels, deactivate and delete.
+  - Deleting a category in use is refused, with an offer to deactivate it instead.
+  - Names are unique per level, slugs are generated, ordering is language-aware, and every change
+    is audited.
+  - Products can be filtered by category from this page.
+- **AI API:**
+  - new operation `GET /api/v1/ai/categories`;
+  - `GET /status` also reports the currency's decimal places, country, language and tax mode;
+  - skill 1.1.0 documents all of these.
+- **New products** take the store's default low-stock threshold.
+- **Money columns** widened from DECIMAL(10,2) to NUMERIC(15,2). The old limit was about 100 million,
+  which a busy XAF store can reach (DB-02).
+
+### Fixed
+- Orders in XAF stored fractional francs. A 13 500 XAF order with 19.25 % tax had 2 598.75 XAF of
+  tax; it is now 2 599 XAF.
+- Leftovers from the original customer:
+  - customer addresses defaulted to "Germany" and orders to EUR in the database;
+  - the six automotive-parts categories seeded for that customer are removed when unchanged and
+    unused.
+
 
 ### Added
 - Docker images for the API (Node.js 22, production dependencies only, non-root, migrations on
