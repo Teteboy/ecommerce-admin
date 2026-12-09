@@ -41,7 +41,8 @@ export function attachRealtime(server: HttpServer): Server {
     try {
       const token = typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : null;
       const user = token ? await resolveTokenUser(token) : null;
-      if (!user) return next(new Error('unauthorized'));
+      // Accounts that must change their password get no live data until they do (SEC-03).
+      if (!user || user.mustChangePassword) return next(new Error('unauthorized'));
       socket.data.user = user;
       next();
     } catch {

@@ -1,11 +1,11 @@
-import { api, auth, closeDb, login, resetDb, userWithToken, createUser, PASSWORD } from './helpers';
+import { api, auth, closeDb, login, resetDb, userWithToken, createUser, PASSWORD, newPassword } from './helpers';
 import { query } from '../src/config/database';
 
 beforeEach(resetDb);
 afterAll(closeDb);
 
 const newUser = (role: string, email = `${role}-${Date.now()}-${Math.random()}@example.test`) => ({
-  email, password: 'A-Very-Good-Passphrase-1', first_name: 'N', last_name: 'U', role,
+  email, password: newPassword(), first_name: 'N', last_name: 'U', role,
 });
 
 describe('role hierarchy (SEC-06)', () => {
@@ -18,9 +18,10 @@ describe('role hierarchy (SEC-06)', () => {
   it('an admin cannot reset a super_admin password (exploit from the audit)', async () => {
     const sa = await createUser('super_admin');
     const admin = await userWithToken('admin');
-    const res = await api().post(`/api/users/${sa.id}/reset-password`).set(auth(admin.token)).send({ newPassword: 'Taken-Over-Password-1' });
+    const attempted = newPassword();
+    const res = await api().post(`/api/users/${sa.id}/reset-password`).set(auth(admin.token)).send({ newPassword: attempted });
     expect(res.status).toBe(403);
-    expect((await api().post('/api/auth/login').send({ email: sa.email, password: 'Taken-Over-Password-1' })).status).toBe(401);
+    expect((await api().post('/api/auth/login').send({ email: sa.email, password: attempted })).status).toBe(401);
   });
 
   it('an admin cannot promote anyone (including themselves) or manage other admins', async () => {
@@ -39,7 +40,7 @@ describe('role hierarchy (SEC-06)', () => {
     expect(created.status).toBe(201);
     const id = created.body.data.id;
     expect((await api().put(`/api/users/${id}`).set(auth(admin.token)).send({ firstName: 'Renamed' })).status).toBe(200);
-    expect((await api().post(`/api/users/${id}/reset-password`).set(auth(admin.token)).send({ newPassword: 'Reset-Passphrase-123' })).status).toBe(200);
+    expect((await api().post(`/api/users/${id}/reset-password`).set(auth(admin.token)).send({ newPassword: newPassword() })).status).toBe(200);
   });
 
   it('managers cannot access user management at all', async () => {
@@ -82,8 +83,9 @@ describe('user updates (BUG-03) and deletion (BUG-12)', () => {
   it('an admin password reset forces the user to choose a new password', async () => {
     const sa = await userWithToken('super_admin');
     const m = await createUser('manager');
-    await api().post(`/api/users/${m.id}/reset-password`).set(auth(sa.token)).send({ newPassword: 'Temporary-Passphrase-1' });
-    const res = await api().post('/api/auth/login').send({ email: m.email, password: 'Temporary-Passphrase-1' });
+    const temporary = newPassword();
+    await api().post(`/api/users/${m.id}/reset-password`).set(auth(sa.token)).send({ newPassword: temporary });
+    const res = await api().post('/api/auth/login').send({ email: m.email, password: temporary });
     expect(res.body.data.mustChangePassword).toBe(true);
     expect((await api().post('/api/auth/login').send({ email: m.email, password: PASSWORD })).status).toBe(401);
   });

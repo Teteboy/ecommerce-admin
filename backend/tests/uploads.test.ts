@@ -52,6 +52,11 @@ describe('uploads (SEC-07, SEC-14)', () => {
     expect(res.body.data.map((i: any) => i.isPrimary)).toEqual([true, false]);
   });
 
+  it('answers 404 for a missing image and 403 for dotfiles (were 500)', async () => {
+    expect((await api().get('/uploads/7c9e6679-7425-40de-944b-e07fc1f90ae7.png')).status).toBe(404);
+    expect((await api().get('/uploads/.env')).status).toBe(403);
+  });
+
   it('serves stored images with protective headers', async () => {
     const up = await api().post('/api/upload/single').set(auth(token)).attach('file', PNG, 'c.png');
     const res = await api().get(up.body.data.url);

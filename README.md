@@ -73,7 +73,7 @@ A comprehensive admin dashboard for managing e-commerce operations. This full-st
 
 ## 📋 Prerequisites
 
-- Node.js (v18 or higher)
+- Node.js 22 LTS or newer
 - PostgreSQL (v12 or higher)
 - npm or yarn
 - Git

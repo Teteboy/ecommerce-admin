@@ -1,4 +1,6 @@
-import { api, auth, closeDb, createUser, login, PASSWORD, resetDb } from './helpers';
+import { api, auth, closeDb, createUser, login, PASSWORD, resetDb, newPassword } from './helpers';
+
+const WRONG = newPassword(); // a well-formed password that is not the user's
 import { query } from '../src/config/database';
 
 beforeAll(resetDb);
@@ -8,9 +10,9 @@ describe('login (SEC-03, SEC-12)', () => {
   it('returns the same generic error for unknown e-mail, wrong password and deactivated account', async () => {
     const active = await createUser('manager');
     const inactive = await createUser('manager', { active: false });
-    const unknown = await api().post('/api/auth/login').send({ email: 'nobody@example.test', password: 'whatever-123' });
-    const wrong = await api().post('/api/auth/login').send({ email: active.email, password: 'wrong-password-1' });
-    const deactivated = await api().post('/api/auth/login').send({ email: inactive.email, password: 'wrong-password-1' });
+    const unknown = await api().post('/api/auth/login').send({ email: 'nobody@example.test', password: newPassword() });
+    const wrong = await api().post('/api/auth/login').send({ email: active.email, password: WRONG });
+    const deactivated = await api().post('/api/auth/login').send({ email: inactive.email, password: WRONG });
     const deactivatedRight = await api().post('/api/auth/login').send({ email: inactive.email, password: PASSWORD });
     for (const r of [unknown, wrong, deactivated, deactivatedRight]) {
       expect(r.status).toBe(401);
@@ -20,11 +22,11 @@ describe('login (SEC-03, SEC-12)', () => {
 
   it('records failed and successful logins in the audit log without the password', async () => {
     const u = await createUser('manager');
-    await api().post('/api/auth/login').send({ email: u.email, password: 'wrong-password-1' });
+    await api().post('/api/auth/login').send({ email: u.email, password: WRONG });
     await login(u.email);
     const rows = (await query(`SELECT action, outcome, details::text AS d FROM audit_log WHERE actor_label = $1 OR target_id = $2 ORDER BY id`, [u.email, u.id])).rows;
     expect(rows.map((r) => `${r.action}:${r.outcome}`)).toEqual(['auth.login:failure', 'auth.login:success']);
-    expect(rows.map((r) => r.d).join(' ')).not.toContain('wrong-password-1');
+    expect(rows.map((r) => r.d).join(' ')).not.toContain(WRONG);
   });
 
   it('does not echo password values in validation errors (SEC-16)', async () => {
@@ -46,7 +48,7 @@ describe('forced password change (SEC-03)', () => {
     expect(blocked.status).toBe(403);
     expect(blocked.body.error.details.reason).toBe('PASSWORD_CHANGE_REQUIRED');
     expect((await api().get('/api/auth/profile').set(auth(t))).status).toBe(200);
-    const changed = await api().put('/api/auth/change-password').set(auth(t)).send({ currentPassword: PASSWORD, newPassword: 'Fresh-Strong-Passphrase-7' });
+    const changed = await api().put('/api/auth/change-password').set(auth(t)).send({ currentPassword: PASSWORD, newPassword: newPassword() });
     expect(changed.status).toBe(200);
     expect((await api().get('/api/users').set(auth(changed.body.data.token))).status).toBe(200);
   });
@@ -83,7 +85,7 @@ describe('rate limiting (SEC-13)', () => {
     const limited = createApp();
     const statuses: number[] = [];
     for (let i = 0; i < 5; i++) {
-      statuses.push((await request(limited).post('/api/auth/login').send({ email: 'victim@example.test', password: 'guess-' + i })).status);
+      statuses.push((await request(limited).post('/api/auth/login').send({ email: 'victim@example.test', password: WRONG + i })).status);
     }
     expect(statuses.slice(0, 3)).toEqual([401, 401, 401]);
     expect(statuses[4]).toBe(429);

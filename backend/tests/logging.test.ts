@@ -4,7 +4,9 @@ import pino from 'pino';
 import { Writable } from 'stream';
 import { REDACT_PATHS } from '../src/lib/logger';
 import logger from '../src/lib/logger';
-import { api, auth, closeDb, createUser, login, PASSWORD, resetDb } from './helpers';
+import { api, auth, closeDb, createUser, login, PASSWORD, resetDb, newPassword } from './helpers';
+
+const WRONG = newPassword(); // a well-formed password that is not the user's
 
 beforeAll(resetDb);
 afterAll(closeDb);
@@ -36,12 +38,12 @@ describe('sensitive logging (SEC-09)', () => {
     const u = await createUser('manager');
     const token = await login(u.email);
     await api().get('/api/customers?search=secret.customer%40example.test').set(auth(token));
-    await api().post('/api/auth/login').send({ email: u.email, password: 'Wrong-Password-Value' });
+    await api().post('/api/auth/login').send({ email: u.email, password: WRONG });
     spies.forEach((s) => s.mockRestore());
     const all = calls.join('\n');
     expect(calls.length).toBeGreaterThan(0);
     expect(all).not.toContain(PASSWORD);
-    expect(all).not.toContain('Wrong-Password-Value');
+    expect(all).not.toContain(WRONG);
     expect(all).not.toContain(token);
     expect(all).not.toContain('secret.customer');
   });

@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { PUBLIC_ROUTES } from '../src/app';
-import { api, app, auth, closeDb, createUser, login, resetDb } from './helpers';
+import { api, app, auth, closeDb, createUser, login, resetDb, newPassword, PASSWORD } from './helpers';
 import { query } from '../src/config/database';
 
 /** Walks Express' router stack and returns "METHOD /full/path" for every registered route. */
@@ -95,7 +95,7 @@ describe('JWT handling (SEC-05, SEC-22)', () => {
     const u = await createUser('manager');
     const t1 = await login(u.email);
     const t2 = await login(u.email);
-    const res = await api().put('/api/auth/change-password').set(auth(t1)).send({ currentPassword: 'Correct-Horse-Battery-9', newPassword: 'Another-Long-Passphrase-42' });
+    const res = await api().put('/api/auth/change-password').set(auth(t1)).send({ currentPassword: PASSWORD, newPassword: newPassword() });
     expect(res.status).toBe(200);
     expect((await api().get('/api/products').set(auth(t2))).status).toBe(401);
     expect((await api().get('/api/products').set(auth(res.body.data.token))).status).toBe(200);

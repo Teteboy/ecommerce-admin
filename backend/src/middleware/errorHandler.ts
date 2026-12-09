@@ -26,6 +26,15 @@ export const errorHandler = (err: any, req: Request, res: Response, _next: NextF
   if (err?.type === 'entity.too.large') return sendError(res, 'PAYLOAD_TOO_LARGE', 'Request body is too large.');
   if (err?.type === 'entity.parse.failed') return sendError(res, 'VALIDATION_FAILED', 'Request body is not valid JSON.');
 
+  // Errors raised by Express internals and serve-static carry an HTTP status (404 missing file, 403 dotfile, …).
+  const httpStatus = Number(err?.status ?? err?.statusCode);
+  if (httpStatus >= 400 && httpStatus < 500) {
+    if (httpStatus === 404) return sendError(res, 'NOT_FOUND', 'Not found.');
+    if (httpStatus === 403) return sendError(res, 'INSUFFICIENT_PERMISSION', 'Forbidden.');
+    if (httpStatus === 413) return sendError(res, 'PAYLOAD_TOO_LARGE', 'Request body is too large.');
+    return sendError(res, 'VALIDATION_FAILED', 'Bad request.');
+  }
+
   // PostgreSQL constraint errors that reach here are reported generically.
   if (err?.code === '23505') return sendError(res, 'CONFLICT', 'A record with the same unique value already exists.');
   if (err?.code === '23503') return sendError(res, 'CONFLICT', 'The record is referenced by other data.');

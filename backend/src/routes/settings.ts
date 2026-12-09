@@ -10,6 +10,7 @@ import { AuthRequest, requireAdmin } from '../middleware/auth';
 import { asyncHandler, sendError } from '../lib/http';
 import { userActor, writeAudit } from '../lib/audit';
 import { getSettings, updateSettings } from '../services/settingsService';
+import { APP_VERSION } from '../lib/version';
 
 const router = express.Router();
 
@@ -78,7 +79,7 @@ router.get(
     res.json({
       success: true,
       data: {
-        version: process.env.npm_package_version || '1.1.0',
+        version: APP_VERSION,
         nodeVersion: process.version,
         uptimeSeconds: Math.round(process.uptime()),
         migrations: migrations.rows,

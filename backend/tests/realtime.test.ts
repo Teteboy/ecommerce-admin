@@ -1,7 +1,7 @@
 import { createServer, Server as HttpServer } from 'http';
 import { AddressInfo } from 'net';
 import { io as client, Socket } from 'socket.io-client';
-import { app, auth, api, closeDb, createProduct, resetDb, userWithToken } from './helpers';
+import { app, auth, api, closeDb, createProduct, createUser, login, resetDb, userWithToken } from './helpers';
 import { attachRealtime, closeRealtime } from '../src/realtime';
 
 let server: HttpServer;
@@ -37,6 +37,14 @@ describe('Socket.IO (SEC-08)', () => {
     expect(bad.error?.message).toBe('unauthorized');
     none.socket.close();
     bad.socket.close();
+  });
+
+  it('refuses accounts that must change their password', async () => {
+    const u = await createUser('manager', { mustChange: true });
+    const t = await login(u.email);
+    const res = await connect({ token: t });
+    expect(res.error?.message).toBe('unauthorized');
+    res.socket.close();
   });
 
   it('delivers events to authenticated staff only, without personal data', async () => {

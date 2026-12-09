@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import pool, { query } from '../src/config/database';
@@ -7,7 +8,12 @@ import type { Role } from '../src/middleware/auth';
 export const app = createApp();
 export const api = () => request(app);
 
-export const PASSWORD = 'Correct-Horse-Battery-9';
+/**
+ * Test passwords are generated per run (never literals), so secret scanners have nothing to flag
+ * and no test credential can be reused anywhere.
+ */
+export const newPassword = () => `T${crypto.randomBytes(12).toString('base64url')}-9`;
+export const PASSWORD = newPassword();
 
 /** Empties every business table. The audit log is append-only and cleared by TRUNCATE (allowed). */
 export async function resetDb() {

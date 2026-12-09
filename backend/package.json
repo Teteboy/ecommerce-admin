@@ -1,7 +1,7 @@
 {
   "name": "schemackozo-ecommerce-manager-api",
   "version": "1.1.0",
-  "description": "SCHEMACKOZO E-Commerce Manager — backend API",
+  "description": "SCHEMACKOZO E-Commerce Manager \u2014 backend API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
@@ -62,6 +62,6 @@
   },
   "private": true,
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

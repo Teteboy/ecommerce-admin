@@ -32,8 +32,8 @@
                   variant="outlined"
                   size="large"
                   block
-                  @click="$router.go(-1)"
                   prepend-icon="mdi-arrow-left"
+                  @click="$router.go(-1)"
                 >
                   Go Back
                 </v-btn>
