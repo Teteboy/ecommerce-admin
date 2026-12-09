@@ -5,28 +5,36 @@
         <v-card class="admin-form pa-4 pa-sm-6 pa-md-8 modern-card" elevation="0">
           <v-card-title class="text-center mb-6">
             <div class="d-flex align-center justify-center mb-4">
-              <v-avatar width="200" height="100" class="mr-3 logo-glow" tile>
-                <v-img src="/photo_5776284057808342202_y.jpg" alt="Hongfa Logo" class="logo-image" cover></v-img>
+              <v-avatar size="72" color="primary" class="logo-glow">
+                <v-icon size="40" color="white">mdi-storefront-outline</v-icon>
               </v-avatar>
             </div>
-            <h1 class="text-h4 text-sm-h3 font-weight-bold text-center">Hongfa Admin</h1>
+            <h1 class="text-h4 text-sm-h3 font-weight-bold text-center">E-Commerce Manager</h1>
             <p class="text-body-1 text-body-2-sm-and-up text-medium-emphasis mt-2 text-center">
               Sign in to your account
             </p>
           </v-card-title>
 
           <v-card-text>
-            <v-form v-model="valid" @submit.prevent="login">
+            <v-alert v-if="expired" type="info" variant="tonal" density="compact" class="mb-4">
+              Your session has ended. Please sign in again.
+            </v-alert>
+            <v-alert v-if="errorText" type="error" variant="tonal" density="compact" class="mb-4">
+              {{ errorText }}
+            </v-alert>
+
+            <v-form v-model="valid" @submit.prevent="submit">
               <v-text-field
                 v-model="form.email"
                 label="Email Address"
                 type="email"
+                autocomplete="username"
                 prepend-inner-icon="mdi-email"
                 variant="outlined"
                 :rules="emailRules"
                 required
                 class="mb-3 mb-sm-4"
-                :disabled="isLoading"
+                :disabled="authStore.isLoading"
                 placeholder="Enter your email"
                 density="comfortable"
               ></v-text-field>
@@ -35,89 +43,41 @@
                 v-model="form.password"
                 label="Password"
                 :type="showPassword ? 'text' : 'password'"
+                autocomplete="current-password"
                 prepend-inner-icon="mdi-lock"
                 :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
                 variant="outlined"
                 :rules="passwordRules"
                 required
-                class="mb-2 mb-sm-3"
-                :disabled="isLoading"
+                class="mb-4"
+                :disabled="authStore.isLoading"
                 placeholder="Enter your password"
                 density="comfortable"
                 @click:append-inner="showPassword = !showPassword"
-                @keyup.enter="login"
               ></v-text-field>
-
-              <div class="d-flex flex-column flex-sm-row align-start align-sm-center justify-space-between mb-4 mb-sm-6">
-                <v-checkbox
-                  v-model="rememberMe"
-                  label="Remember me"
-                  density="compact"
-                  class="mt-0 mb-2 mb-sm-0"
-                  hide-details
-                ></v-checkbox>
-                <v-btn
-                  variant="text"
-                  size="small"
-                  color="primary"
-                  class="pa-0 align-self-start align-self-sm-center"
-                >
-                  Forgot password?
-                </v-btn>
-              </div>
 
               <v-btn
                 type="submit"
                 color="primary"
                 size="large"
                 block
-                :loading="isLoading"
-                :disabled="!valid || isLoading"
+                :loading="authStore.isLoading"
+                :disabled="!valid || authStore.isLoading"
                 class="mb-4 modern-btn"
                 elevation="0"
               >
-                <v-icon left class="btn-icon">mdi-login</v-icon>
+                <v-icon start class="btn-icon">mdi-login</v-icon>
                 <span class="btn-text">Sign In to Dashboard</span>
-                <v-icon right class="btn-arrow" size="20">mdi-chevron-right</v-icon>
+                <v-icon end class="btn-arrow" size="20">mdi-chevron-right</v-icon>
               </v-btn>
             </v-form>
 
-            <v-divider class="my-6"></v-divider>
-
-            <div class="demo-credentials">
-              <h4 class="text-h6 mb-3 text-center">Demo Credentials</h4>
-              <v-alert
-                type="info"
-                variant="tonal"
-                class="mb-4"
-                density="compact"
-              >
-                <div class="text-body-2 text-center">
-                  <strong>Email:</strong> admin@hongfagmbh.de<br>
-                  <strong>Password:</strong> admin123
-                </div>
-              </v-alert>
-            </div>
-
-            <!-- Additional Features -->
-            <v-row class="mt-4 mt-sm-6">
-              <v-col cols="12" class="text-center">
-                <v-chip-group class="justify-center">
-                  <v-chip size="small" color="success" variant="outlined" class="ma-1">
-                    <v-icon start size="16">mdi-shield-check</v-icon>
-                    Secure Login
-                  </v-chip>
-                  <v-chip size="small" color="info" variant="outlined" class="ma-1">
-                    <v-icon start size="16">mdi-lock</v-icon>
-                    Encrypted
-                  </v-chip>
-                </v-chip-group>
-              </v-col>
-            </v-row>
+            <p class="text-caption text-medium-emphasis text-center mt-2">
+              Forgot your password? Ask an administrator of this store to reset it.
+            </p>
           </v-card-text>
         </v-card>
 
-        <!-- Modern Background Graphics -->
         <div class="background-decoration">
           <div class="floating-shape shape-1"></div>
           <div class="floating-shape shape-2"></div>
@@ -126,8 +86,6 @@
           <div class="floating-shape shape-5"></div>
           <div class="floating-shape shape-6"></div>
         </div>
-
-        <!-- Animated particles -->
         <div class="particles">
           <div class="particle particle-1"></div>
           <div class="particle particle-2"></div>
@@ -141,37 +99,35 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { errorMessage } from '@/api/client'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
 
-const form = reactive({
-  email: '',
-  password: ''
-})
-
+const form = reactive({ email: '', password: '' })
 const valid = ref(false)
-const isLoading = computed(() => authStore.isLoading)
 const showPassword = ref(false)
-const rememberMe = ref(false)
+const errorText = ref('')
+const expired = ref(route.query.expired === '1')
 
-const emailRules = [
-  (v: string) => !!v || 'Email is required',
-  (v: string) => /.+@.+\..+/.test(v) || 'Email must be valid'
-]
+const emailRules = [(v: string) => !!v || 'Email is required', (v: string) => /.+@.+\..+/.test(v) || 'Enter a valid email']
+const passwordRules = [(v: string) => !!v || 'Password is required']
 
-const passwordRules = [
-  (v: string) => !!v || 'Password is required',
-  (v: string) => v.length >= 6 || 'Password must be at least 6 characters'
-]
-
-const login = async () => {
-  const success = await authStore.login(form.email, form.password)
-  if (success) {
-    router.push('/')
+async function submit() {
+  errorText.value = ''
+  expired.value = false
+  try {
+    const res = await authStore.login(form.email.trim(), form.password)
+    form.password = ''
+    if (res.mustChangePassword) return router.replace('/change-password')
+    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/'
+    router.replace(redirect)
+  } catch (e) {
+    errorText.value = errorMessage(e, 'Sign-in failed')
   }
 }
 </script>

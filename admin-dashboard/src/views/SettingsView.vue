@@ -1,473 +1,250 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
-        <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div>
             <h1 class="text-h4 font-weight-bold mb-2">Settings</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              Configure your admin dashboard and system preferences
-            </p>
+            <p class="text-body-1 text-medium-emphasis">Store configuration. Changes apply to every user.</p>
           </div>
-          <v-btn
-            color="primary"
-            prepend-icon="mdi-content-save"
-            @click="saveSettings"
-            :loading="isSaving"
-          >
-            Save Changes
-          </v-btn>
+          <v-btn color="primary" prepend-icon="mdi-content-save" :loading="isSaving" :disabled="!settings || !formValid" @click="save">Save changes</v-btn>
         </div>
       </v-col>
     </v-row>
 
-    <v-row>
-      <!-- Settings Sidebar -->
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
+    <v-alert v-if="fieldErrors.length" type="error" variant="tonal" class="mb-4">
+      <div v-for="f in fieldErrors" :key="f.field">{{ f.field }}: {{ f.message }}</div>
+    </v-alert>
+
+    <v-row v-if="settings">
       <v-col cols="12" md="3">
         <v-card class="dashboard-card">
           <v-card-text class="pa-0">
             <v-list density="compact">
               <v-list-item
-                v-for="section in settingsSections"
+                v-for="section in sections"
                 :key="section.key"
-                :active="activeSection === section.key"
-                @click="activeSection = section.key"
+                :active="active === section.key"
                 class="settings-nav-item"
-              >
-                <template v-slot:prepend>
-                  <v-icon :icon="section.icon" size="20"></v-icon>
-                </template>
-                <v-list-item-title>{{ section.title }}</v-list-item-title>
-              </v-list-item>
+                :prepend-icon="section.icon"
+                :title="section.title"
+                @click="active = section.key"
+              />
             </v-list>
           </v-card-text>
         </v-card>
       </v-col>
 
-      <!-- Settings Content -->
-    <v-col cols="12" md="9">
-      <!-- General Settings -->
-      <v-card v-if="activeSection === 'general'" class="dashboard-card pa-6">
-        <v-card-title class="pb-4">
-          <h2 class="text-h6 font-weight-bold">General Settings</h2>
-        </v-card-title>
-        <v-card-text>
-          <v-row>
-            <v-col cols="12" md="6">
+      <v-col cols="12" md="9">
+        <v-form v-model="formValid">
+          <v-card v-show="active === 'general'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">General</h2></v-card-title>
+            <v-card-text>
+              <v-row>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteName" label="Store name *" :rules="[required, max(100)]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.siteUrl" label="Store website" placeholder="https://www.example.com" :rules="[optionalUrl]" /></v-col>
+                <v-col cols="12" md="6"><v-text-field v-model="settings.general.contactEmail" label="Contact e-mail" type="email" :rules="[optionalEmail]" /></v-col>
+                <v-col cols="12"><v-textarea v-model="settings.general.siteDescription" label="Description" rows="3" counter="500" :rules="[max(500)]" /></v-col>
+              </v-row>
+            </v-card-text>
+          </v-card>
+
+          <v-card v-show="active === 'store'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">Currency, time zone and language</h2></v-card-title>
+            <v-card-text>
+              <v-alert type="warning" variant="tonal" density="compact" class="mb-6">
+                Existing orders keep the currency they were created in; amounts are never converted. Analytics show one currency at a time.
+              </v-alert>
+              <v-row>
+                <v-col cols="12" md="4">
+                  <v-combobox
+                    v-model="settings.general.currency"
+                    :items="currencies"
+                    label="Store currency *"
+                    hint="ISO 4217 code, e.g. XAF, EUR, USD"
+                    persistent-hint
+                    :rules="[(v: string) => /^[A-Z]{3}$/.test(v || '') || 'Three capital letters']"
+                    @update:model-value="(v: string) => (settings!.general.currency = (v || '').toUpperCase())"
+                  />
+                </v-col>
+                <v-col cols="12" md="5">
+                  <v-autocomplete v-model="settings.general.timezone" :items="timezones" label="Time zone *" hint="Used for dates and daily analytics" persistent-hint />
+                </v-col>
+                <v-col cols="12" md="3">
+                  <v-select v-model="settings.general.language" :items="languages" label="Default language" />
+                </v-col>
+              </v-row>
+            </v-card-text>
+          </v-card>
+
+          <v-card v-show="active === 'orders'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">Orders and tax</h2></v-card-title>
+            <v-card-text>
+              <p class="text-body-2 mb-6">
+                The tax rate is added to manually created orders. Use 0 if your prices already include tax or if you are not required to charge it.
+                Check the rules that apply to your business with an accountant.
+              </p>
+              <v-row>
+                <v-col cols="12" md="4">
+                  <v-text-field v-model.number="settings.orders.defaultTaxRate" label="Tax rate (%)" type="number" min="0" max="100" step="0.01" :rules="[(v: number) => (v >= 0 && v <= 100) || '0 to 100']" />
+                </v-col>
+                <v-col cols="12" md="4">
+                  <v-text-field v-model="settings.orders.taxLabel" label="Tax label" placeholder="VAT, TVA, Sales tax" :rules="[max(30)]" />
+                </v-col>
+              </v-row>
+            </v-card-text>
+          </v-card>
+
+          <v-card v-show="active === 'inventory'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">Inventory</h2></v-card-title>
+            <v-card-text>
               <v-text-field
-                v-model="settings.general.siteName"
-                label="Site Name"
-                variant="outlined"
-                hint="The name of your website/store"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12" md="6">
-              <v-text-field
-                v-model="settings.general.siteUrl"
-                label="Site URL"
-                variant="outlined"
-                hint="Your website URL"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12" md="6">
-              <v-text-field
-                v-model="settings.general.contactEmail"
-                label="Contact Email"
-                type="email"
-                variant="outlined"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12" md="6">
-              <v-text-field
-                v-model="settings.general.contactPhone"
-                label="Contact Phone"
-                variant="outlined"
-              ></v-text-field>
-            </v-col>
-            <v-col cols="12">
-              <v-textarea
-                v-model="settings.general.siteDescription"
-                label="Site Description"
-                variant="outlined"
-                rows="3"
-              ></v-textarea>
-            </v-col>
-          </v-row>
-        </v-card-text>
-      </v-card>
+                v-model.number="settings.inventory.defaultLowStockThreshold"
+                label="Default low-stock alert"
+                type="number"
+                min="0"
+                step="1"
+                hint="Suggested for new products; each product can override it"
+                persistent-hint
+                style="max-width: 320px"
+              />
+            </v-card-text>
+          </v-card>
 
-        <!-- Store Settings -->
-        <v-card v-if="activeSection === 'store'" class="dashboard-card pa-6">
-          <v-card-title class="pb-4">
-            <h2 class="text-h6 font-weight-bold">Store Settings</h2>
-          </v-card-title>
-          <v-card-text>
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="settings.general.currency"
-                  :items="currencies"
-                  label="Default Currency"
-                  variant="outlined"
-                ></v-select>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="settings.general.timezone"
-                  label="Timezone"
-                  variant="outlined"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="settings.inventory.weightUnit"
-                  label="Weight Unit"
-                  variant="outlined"
-                  placeholder="kg, lbs, etc."
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="settings.inventory.dimensionUnit"
-                  label="Dimension Unit"
-                  variant="outlined"
-                  placeholder="cm, in, etc."
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12">
-                <v-switch
-                  v-model="settings.inventory.enableTaxes"
-                  label="Enable Tax Calculation"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12" md="6" v-if="settings.inventory.enableTaxes">
-                <v-text-field
-                  v-model.number="settings.inventory.defaultTaxRate"
-                  label="Default Tax Rate (%)"
-                  type="number"
-                  step="0.01"
-                  variant="outlined"
-                ></v-text-field>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
+          <v-card v-show="active === 'notifications'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">Notifications</h2></v-card-title>
+            <v-card-text>
+              <p class="text-body-2 mb-4">In-dashboard notifications for signed-in staff. E-mail notifications are not available in this version.</p>
+              <v-switch v-model="settings.notifications.orderNotifications" color="primary" label="New and updated orders" hide-details />
+              <v-switch v-model="settings.notifications.lowStockAlerts" color="primary" label="Low-stock alerts" hide-details />
+            </v-card-text>
+          </v-card>
 
-        <!-- Security Settings -->
-        <v-card v-if="activeSection === 'security'" class="dashboard-card pa-6">
-          <v-card-title class="pb-4">
-            <h2 class="text-h6 font-weight-bold">Security Settings</h2>
-          </v-card-title>
-          <v-card-text>
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model.number="settings.security.sessionTimeout"
-                  label="Session Timeout (hours)"
-                  type="number"
-                  variant="outlined"
-                  hint="Auto logout after inactivity"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model.number="settings.security.passwordMinLength"
-                  label="Minimum Password Length"
-                  type="number"
-                  variant="outlined"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12">
-                <v-switch
-                  v-model="settings.security.requireSpecialChars"
-                  label="Require Special Characters"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12">
-                <v-switch
-                  v-model="settings.security.requireNumbers"
-                  label="Require Numbers"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12">
-                <v-switch
-                  v-model="settings.security.maxLoginAttempts"
-                  label="Limit Login Attempts"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12" md="6" v-if="settings.security.maxLoginAttempts">
-                <v-text-field
-                  v-model.number="settings.security.maxLoginAttempts"
-                  label="Max Login Attempts"
-                  type="number"
-                  variant="outlined"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6" v-if="settings.security.maxLoginAttempts">
-                <v-text-field
-                  v-model.number="settings.security.lockoutDuration"
-                  label="Lockout Duration (minutes)"
-                  type="number"
-                  variant="outlined"
-                ></v-text-field>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
+          <v-card v-show="active === 'security'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">Security</h2></v-card-title>
+            <v-card-text>
+              <p class="text-body-2 mb-4">These rules are enforced by the server and set in its configuration file, not here.</p>
+              <v-list density="compact">
+                <v-list-item prepend-icon="mdi-form-textbox-password" title="Passwords" subtitle="At least 12 characters, common passwords refused, hashed with bcrypt" />
+                <v-list-item prepend-icon="mdi-timer-sand" title="Sessions" subtitle="Expire after the period set in JWT_EXPIRES_IN; ended on sign-out and on password change" />
+                <v-list-item prepend-icon="mdi-shield-lock" title="Sign-in protection" subtitle="Repeated failed attempts are rate-limited per account and per address (LOGIN_RATE_LIMIT_MAX)" />
+                <v-list-item prepend-icon="mdi-file-document-outline" title="Audit log" subtitle="Sign-ins, user, product, order, stock and settings changes are recorded" />
+              </v-list>
+            </v-card-text>
+          </v-card>
 
-        <!-- Notification Settings -->
-        <v-card v-if="activeSection === 'notifications'" class="dashboard-card pa-6">
-          <v-card-title class="pb-4">
-            <h2 class="text-h6 font-weight-bold">Notification Settings</h2>
-          </v-card-title>
-          <v-card-text>
-            <v-row>
-              <v-col cols="12">
-                <h3 class="text-subtitle-1 font-weight-bold mb-4">Email Notifications</h3>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-switch
-                  v-model="settings.notifications.emailNotifications"
-                  label="Email Notifications"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-switch
-                  v-model="settings.notifications.lowStockAlerts"
-                  label="Low Stock Alerts"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-switch
-                  v-model="settings.notifications.orderNotifications"
-                  label="Order Notifications"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-switch
-                  v-model="settings.notifications.errorAlerts"
-                  label="Error Alerts"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-
-        <!-- Inventory Settings -->
-        <v-card v-if="activeSection === 'inventory'" class="dashboard-card pa-6">
-          <v-card-title class="pb-4">
-            <h2 class="text-h6 font-weight-bold">Inventory Settings</h2>
-          </v-card-title>
-          <v-card-text>
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model.number="settings.inventory.defaultLowStockThreshold"
-                  label="Default Low Stock Threshold"
-                  type="number"
-                  variant="outlined"
-                  hint="Alert when stock falls below this number"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model.number="settings.inventory.reorderPoint"
-                  label="Reorder Point"
-                  type="number"
-                  variant="outlined"
-                  hint="Automatically reorder when stock reaches this level"
-                ></v-text-field>
-              </v-col>
-              <v-col cols="12">
-                <v-switch
-                  v-model="settings.inventory.autoReorderEnabled"
-                  label="Enable Auto Reorder"
-                  color="primary"
-                ></v-switch>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
-
-        <!-- Orders Settings -->
-        <v-card v-if="activeSection === 'orders'" class="dashboard-card pa-6">
-          <v-card-title class="pb-4">
-            <h2 class="text-h6 font-weight-bold">Order Settings</h2>
-          </v-card-title>
-          <v-card-text>
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="settings.orders.defaultStatus"
-                  :items="orderStatuses"
-                  label="Default Order Status"
-                  variant="outlined"
-                  hint="Status assigned to new orders"
-                ></v-select>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-switch
-                  v-model="settings.orders.autoFulfillDigital"
-                  label="Auto-fulfill Digital Products"
-                  color="primary"
-                  hint="Automatically mark digital products as fulfilled"
-                ></v-switch>
-              </v-col>
-              <v-col cols="12">
-                <v-switch
-                  v-model="settings.orders.requireShippingAddress"
-                  label="Require Shipping Address"
-                  color="primary"
-                  hint="Require shipping address for all orders"
-                ></v-switch>
-              </v-col>
-            </v-row>
-          </v-card-text>
-        </v-card>
+          <v-card v-show="active === 'system'" class="dashboard-card pa-6">
+            <v-card-title><h2 class="text-h6 font-weight-bold">System</h2></v-card-title>
+            <v-card-text>
+              <v-row>
+                <v-col cols="12" md="6">
+                  <v-list density="compact">
+                    <v-list-item title="Application version" :subtitle="system?.version" />
+                    <v-list-item title="Node.js" :subtitle="system?.nodeVersion" />
+                    <v-list-item title="Uptime" :subtitle="system ? `${Math.round(system.uptimeSeconds / 3600)} h` : ''" />
+                    <v-list-item title="Database size" :subtitle="database?.database.size" />
+                  </v-list>
+                </v-col>
+                <v-col cols="12" md="6">
+                  <h3 class="text-subtitle-2 font-weight-bold mb-2">Database migrations</h3>
+                  <div v-for="m in system?.migrations ?? []" :key="m.version" class="text-body-2">
+                    {{ m.name }} <span class="text-medium-emphasis">· {{ business.date(m.applied_at) }}</span>
+                  </div>
+                </v-col>
+              </v-row>
+              <v-alert type="info" variant="tonal" density="compact" class="mt-4">
+                Backups are made on the server with <code>scripts/backup.sh</code>, not from the dashboard.
+              </v-alert>
+            </v-card-text>
+          </v-card>
+        </v-form>
       </v-col>
     </v-row>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
+import { api, ApiError, errorMessage } from '@/api/client'
+import { useBusinessStore } from '@/stores/business'
+
+interface Settings {
+  general: { siteName: string; siteUrl: string; siteDescription: string; contactEmail: string; timezone: string; language: 'en' | 'fr'; currency: string }
+  orders: { defaultTaxRate: number; taxLabel: string }
+  inventory: { defaultLowStockThreshold: number }
+  notifications: { lowStockAlerts: boolean; orderNotifications: boolean }
+}
 
 const toast = useToast()
-const isSaving = ref(false)
-const activeSection = ref('general')
+const business = useBusinessStore()
 
-const settings = reactive({
-  general: {
-    siteName: 'Hongfa Admin',
-    siteUrl: 'https://hongfagmbh.de',
-    contactEmail: 'info@hongfagmbh.de',
-    contactPhone: '+49 123 456 789',
-    siteDescription: 'Admin dashboard for Hongfa Factory Germany GmbH',
-    timezone: 'Europe/Berlin',
-    language: 'en',
-    currency: 'EUR',
-    weightUnit: 'kg',
-    dimensionUnit: 'cm',
-    enableTaxes: true,
-    defaultTaxRate: 19
-  },
-  security: {
-    sessionTimeout: 24,
-    passwordMinLength: 6,
-    requireSpecialChars: false,
-    requireNumbers: false,
-    maxLoginAttempts: 5,
-    lockoutDuration: 30
-  },
-  notifications: {
-    emailNotifications: true,
-    lowStockAlerts: true,
-    orderNotifications: true,
-    errorAlerts: true
-  },
-  inventory: {
-    defaultLowStockThreshold: 10,
-    autoReorderEnabled: false,
-    reorderPoint: 5,
-    weightUnit: 'kg',
-    dimensionUnit: 'cm',
-    enableTaxes: true,
-    defaultTaxRate: 19
-  },
-  orders: {
-    defaultStatus: 'pending',
-    autoFulfillDigital: true,
-    requireShippingAddress: true
-  }
-})
-
-const settingsSections = ref([
-  { key: 'general', title: 'General', icon: 'mdi-cog' },
-  { key: 'store', title: 'Store', icon: 'mdi-store' },
-  { key: 'security', title: 'Security', icon: 'mdi-shield' },
+const sections = [
+  { key: 'general', title: 'General', icon: 'mdi-store' },
+  { key: 'store', title: 'Currency & region', icon: 'mdi-earth' },
+  { key: 'orders', title: 'Orders & tax', icon: 'mdi-receipt' },
+  { key: 'inventory', title: 'Inventory', icon: 'mdi-warehouse' },
   { key: 'notifications', title: 'Notifications', icon: 'mdi-bell' },
-  { key: 'inventory', title: 'Inventory', icon: 'mdi-package-variant' },
-  { key: 'orders', title: 'Orders', icon: 'mdi-cart' }
-])
+  { key: 'security', title: 'Security', icon: 'mdi-shield-check' },
+  { key: 'system', title: 'System', icon: 'mdi-server' },
+]
+const active = ref('general')
+const settings = ref<Settings | null>(null)
+const system = ref<any>(null)
+const database = ref<any>(null)
+const isSaving = ref(false)
+const formValid = ref(true)
+const loadError = ref('')
+const fieldErrors = ref<{ field: string; message: string }[]>([])
 
-const currencies = ref([
-  { title: 'Euro (€)', value: 'EUR' },
-  { title: 'US Dollar ($)', value: 'USD' },
-  { title: 'British Pound (£)', value: 'GBP' }
-])
-
-const orderStatuses = ref([
-  { title: 'Pending', value: 'pending' },
-  { title: 'Confirmed', value: 'confirmed' },
-  { title: 'Processing', value: 'processing' },
-  { title: 'Shipped', value: 'shipped' }
-])
-
-const saveSettings = async () => {
+const currencies = ['XAF', 'XOF', 'EUR', 'USD', 'GBP', 'NGN', 'GHS', 'KES', 'ZAR', 'MAD', 'CAD', 'CHF']
+const languages = [
+  { title: 'English', value: 'en' },
+  { title: 'Français', value: 'fr' },
+]
+const timezones: string[] = (() => {
   try {
-    isSaving.value = true
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch('/api/settings', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      body: JSON.stringify(settings)
-    })
+    return (Intl as any).supportedValuesOf('timeZone') as string[]
+  } catch {
+    return ['UTC', 'Africa/Douala', 'Africa/Lagos', 'Europe/Brussels', 'Europe/Berlin', 'Europe/Paris', 'America/New_York']
+  }
+})()
 
-    const data = await response.json()
+const required = (v: string) => !!v?.trim() || 'Required'
+const max = (n: number) => (v: string) => !v || v.length <= n || `At most ${n} characters`
+const optionalEmail = (v: string) => !v || /.+@.+\..+/.test(v) || 'Enter a valid e-mail'
+const optionalUrl = (v: string) => !v || /^https?:\/\/.+/.test(v) || 'Start with https://'
 
-    if (data.success) {
-      toast.success('Settings saved successfully!')
-    } else {
-      throw new Error(data.message)
-    }
-  } catch (error: any) {
-    console.error('Failed to save settings:', error)
-    toast.error(error.message || 'Failed to save settings')
+async function load() {
+  try {
+    settings.value = await api.get<Settings>('/settings')
+    const [sys, db] = await Promise.all([api.get<any>('/settings/system'), api.get<any>('/settings/database')])
+    system.value = sys
+    database.value = db
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load settings')
+  }
+}
+
+async function save() {
+  if (!settings.value) return
+  isSaving.value = true
+  fieldErrors.value = []
+  try {
+    const res = await api.put<Settings>('/settings', settings.value)
+    settings.value = res.data
+    await business.load(true)
+    toast.success('Settings saved')
+  } catch (e) {
+    if (e instanceof ApiError && Array.isArray(e.details)) fieldErrors.value = e.details as any
+    toast.error(errorMessage(e, 'Could not save settings'))
   } finally {
     isSaving.value = false
   }
 }
 
-const toggleBrowserNotifications = async () => {
-  // Placeholder for future browser notification implementation
-  console.log('Browser notifications toggled')
-}
-
-const loadSettings = async () => {
-  try {
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch('/api/settings', {
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json'
-      }
-    })
-    const data = await response.json()
-
-    if (data.success) {
-      Object.assign(settings, data.data)
-    }
-  } catch (error) {
-    console.error('Failed to load settings:', error)
-  }
-}
-
-onMounted(() => {
-  loadSettings()
-})
+onMounted(load)
 </script>
 
 <style scoped>

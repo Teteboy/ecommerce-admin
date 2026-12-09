@@ -1,25 +1,25 @@
 {
-  "name": "hongfa-admin-dashboard",
-  "version": "1.0.0",
-  "description": "Admin dashboard for Hongfa Factory Germany GmbH",
+  "name": "schemackozo-ecommerce-manager-dashboard",
+  "version": "1.1.0",
+  "description": "SCHEMACKOZO E-Commerce Manager \u2014 administration dashboard",
   "type": "module",
   "scripts": {
-    "build": "run-p type-check \"build-only {@}\" --",
-    "build-only": "vite build",
     "dev": "vite",
-    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix --ignore-path .gitignore",
-    "format": "prettier --write src/",
+    "build": "npm run type-check && vite build",
+    "build-only": "vite build",
     "preview": "vite preview",
-    "type-check": "vue-tsc --build --force"
+    "type-check": "vue-tsc --noEmit -p tsconfig.app.json",
+    "test": "vitest run",
+    "lint": "eslint \"src/**/*.{ts,vue}\""
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
-    "axios": "^1.6.0",
+    "axios": "^1.22.0",
     "chart.js": "^4.4.0",
     "date-fns": "^3.0.6",
     "pinia": "^2.1.7",
-    "socket.io-client": "^4.7.4",
-    "vue": "^3.4.0",
+    "socket.io-client": "^4.8.4",
+    "vue": "^3.5.47",
     "vue-chartjs": "^5.3.0",
     "vue-router": "^4.2.5",
     "vue-toastification": "^2.0.0-rc.5",
@@ -28,17 +28,24 @@
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.3.3",
     "@tsconfig/node20": "^20.1.2",
-    "@types/node": "^20.8.10",
-    "@vitejs/plugin-vue": "^4.4.1",
+    "@types/node": "^20.19.43",
+    "@vitejs/plugin-vue": "^5.2.4",
     "@vue/eslint-config-prettier": "^8.0.0",
     "@vue/eslint-config-typescript": "^12.0.0",
-    "@vue/tsconfig": "^0.4.0",
+    "@vue/test-utils": "^2.6.0",
+    "@vue/tsconfig": "^0.7.0",
     "eslint": "^8.49.0",
     "eslint-plugin-vue": "^9.17.0",
+    "jsdom": "^31.0.1",
     "npm-run-all2": "^6.1.1",
     "prettier": "^3.0.3",
-    "typescript": "~5.2.0",
-    "vite": "^5.0.0",
-    "vue-tsc": "^1.8.19"
-  }
+    "typescript": "~5.8",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7",
+    "vue-tsc": "^2.2.12"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
+  },
+  "private": true
 }

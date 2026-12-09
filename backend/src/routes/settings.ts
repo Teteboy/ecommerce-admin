@@ -12,6 +12,29 @@ import { userActor, writeAudit } from '../lib/audit';
 import { getSettings, updateSettings } from '../services/settingsService';
 
 const router = express.Router();
+
+/**
+ * Display settings every staff member needs (store name, currency, time zone, language).
+ * Declared before the admin guard on purpose; it exposes nothing sensitive.
+ */
+router.get(
+  '/business',
+  asyncHandler(async (_req, res) => {
+    const s = await getSettings();
+    res.json({
+      success: true,
+      data: {
+        siteName: s.general.siteName,
+        currency: s.general.currency,
+        timezone: s.general.timezone,
+        language: s.general.language,
+        taxLabel: s.orders.taxLabel,
+        defaultTaxRate: s.orders.defaultTaxRate,
+      },
+    });
+  }),
+);
+
 router.use(requireAdmin);
 
 router.get(

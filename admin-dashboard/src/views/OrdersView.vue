@@ -1,215 +1,149 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
-        <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div>
             <h1 class="text-h4 font-weight-bold mb-2">Orders</h1>
-            <p class="text-body-1 text-medium-emphasis">
-              Manage customer orders and track fulfillment
-            </p>
+            <p class="text-body-1 text-medium-emphasis">Manage customer orders and track fulfilment</p>
           </div>
-          <v-btn
-            color="primary"
-            prepend-icon="mdi-plus"
-            @click="createOrder"
-            :disabled="!authStore.hasPermission('admin')"
-          >
-            New Order
-          </v-btn>
+          <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreate">New order</v-btn>
         </div>
       </v-col>
     </v-row>
 
-    <!-- Filters and Search -->
-    <v-row class="mb-6">
+    <v-row class="mb-2">
       <v-col cols="12" md="4">
-        <v-text-field
-          v-model="searchQuery"
-          label="Search orders"
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          clearable
-          @input="debouncedSearch"
-        ></v-text-field>
+        <v-text-field v-model="filters.search" label="Search order number, customer" prepend-inner-icon="mdi-magnify" clearable @update:model-value="debouncedReload" />
       </v-col>
-      <v-col cols="12" md="3">
-        <v-select
-          v-model="selectedStatus"
-          :items="statusOptions"
-          label="Status"
-          variant="outlined"
-          clearable
-          @update:model-value="filterOrders"
-        ></v-select>
+      <v-col cols="6" md="2">
+        <v-select v-model="filters.status" :items="statusOptions" label="Status" clearable @update:model-value="reload" />
       </v-col>
-      <v-col cols="12" md="3">
-        <v-menu
-          v-model="dateMenu"
-          :close-on-content-click="false"
-          transition="scale-transition"
-          offset-y
-          min-width="auto"
-        >
-          <template v-slot:activator="{ props }">
-            <v-text-field
-              v-model="dateRangeText"
-              label="Date range"
-              prepend-inner-icon="mdi-calendar"
-              variant="outlined"
-              readonly
-              v-bind="props"
-            ></v-text-field>
-          </template>
-          <v-date-picker
-            v-model="dates"
-            range
-            @update:model-value="handleDateChange"
-          ></v-date-picker>
-        </v-menu>
+      <v-col cols="6" md="2">
+        <v-select v-model="filters.paymentStatus" :items="paymentOptions" label="Payment" clearable @update:model-value="reload" />
       </v-col>
-      <v-col cols="12" md="2">
-        <v-btn
-          color="secondary"
-          variant="outlined"
-          block
-          @click="clearFilters"
-        >
-          Clear Filters
-        </v-btn>
+      <v-col cols="6" md="2">
+        <v-text-field v-model="filters.dateFrom" label="From" type="date" @update:model-value="reload" />
+      </v-col>
+      <v-col cols="6" md="2">
+        <v-text-field v-model="filters.dateTo" label="To" type="date" @update:model-value="reload" />
       </v-col>
     </v-row>
 
-    <!-- Orders Table -->
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-4">{{ loadError }}</v-alert>
+
     <v-card class="dashboard-card">
       <v-card-text>
-        <v-data-table
+        <v-data-table-server
+          v-model:items-per-page="limit"
+          v-model:page="page"
+          v-model:sort-by="sortBy"
           :headers="headers"
-          :items="filteredOrders"
-          :items-per-page="itemsPerPage"
+          :items="orders"
+          :items-length="total"
           :loading="isLoading"
           density="compact"
           class="transparent-table"
-          :sort-by="sortBy"
-          :sort-desc="sortDesc"
-          @update:options="handleSort"
+          @update:options="load"
         >
-          <template v-slot:item.order_number="{ item }">
-            <div class="font-weight-medium text-primary">
-              #{{ item.order_number }}
+          <template #item.order_number="{ item }">
+            <router-link :to="`/orders/${item.id}`" class="font-weight-medium text-primary text-decoration-none">{{ item.order_number }}</router-link>
+          </template>
+          <template #item.customer="{ item }">
+            <div v-if="item.customer">
+              <div class="font-weight-medium">{{ fullName(item.customer.firstName, item.customer.lastName, item.customer.email) }}</div>
+              <div class="text-caption text-medium-emphasis">{{ item.customer.email }}</div>
             </div>
+            <span v-else class="text-medium-emphasis">No customer</span>
           </template>
-
-          <template v-slot:item.customer_email="{ item }">
-            <div>
-              <div class="font-weight-medium">{{ item.customer_name }}</div>
-              <div class="text-caption text-medium-emphasis">{{ item.customer_email }}</div>
-            </div>
+          <template #item.status="{ item }">
+            <v-chip :color="STATUS_COLORS[item.status]" size="small" variant="flat">{{ humanize(item.status) }}</v-chip>
           </template>
-
-          <template v-slot:item.status="{ item }">
-            <v-chip
-              :color="getStatusColor(item.status)"
-              size="small"
-              variant="flat"
-              @click="showStatusMenu(item)"
-            >
-              {{ item.status }}
-            </v-chip>
+          <template #item.payment_status="{ item }">
+            <v-chip :color="STATUS_COLORS[item.payment_status]" size="small" variant="tonal">{{ humanize(item.payment_status) }}</v-chip>
           </template>
-
-          <template v-slot:item.total="{ item }">
-            <span class="font-weight-medium">€{{ item.total.toFixed(2) }}</span>
+          <template #item.total="{ item }">
+            <span class="font-weight-medium">{{ business.money(item.total, item.currency) }}</span>
           </template>
-
-          <template v-slot:item.created_at="{ item }">
-            {{ formatDate(item.created_at) }}
-          </template>
-
-          <template v-slot:item.actions="{ item }">
+          <template #item.created_at="{ item }">{{ business.date(item.created_at, true) }}</template>
+          <template #item.actions="{ item }">
             <v-menu>
-              <template v-slot:activator="{ props }">
-                <v-btn icon size="small" variant="text" v-bind="props">
-                  <v-icon>mdi-dots-vertical</v-icon>
-                </v-btn>
+              <template #activator="{ props }">
+                <v-btn icon size="small" variant="text" v-bind="props" aria-label="Order actions"><v-icon>mdi-dots-vertical</v-icon></v-btn>
               </template>
-              <v-list>
-                <v-list-item @click="$router.push(`/orders/${item.id}`)">
-                  <template v-slot:prepend>
-                    <v-icon>mdi-eye</v-icon>
-                  </template>
-                  <v-list-item-title>View Details</v-list-item-title>
-                </v-list-item>
-                <v-list-item
-                  @click="printOrder(item)"
-                  :disabled="!authStore.hasPermission('manager')"
-                >
-                  <template v-slot:prepend>
-                    <v-icon>mdi-printer</v-icon>
-                  </template>
-                  <v-list-item-title>Print Invoice</v-list-item-title>
-                </v-list-item>
-                <v-list-item
-                  @click="sendEmail(item)"
-                  :disabled="!authStore.hasPermission('manager')"
-                >
-                  <template v-slot:prepend>
-                    <v-icon>mdi-email</v-icon>
-                  </template>
-                  <v-list-item-title>Send Email</v-list-item-title>
-                </v-list-item>
-                <v-divider></v-divider>
-                <v-list-item
-                  @click="cancelOrder(item)"
-                  :disabled="!authStore.hasPermission('admin') || item.status === 'cancelled'"
-                  class="error--text"
-                >
-                  <template v-slot:prepend>
-                    <v-icon color="error">mdi-cancel</v-icon>
-                  </template>
-                  <v-list-item-title>Cancel Order</v-list-item-title>
-                </v-list-item>
+              <v-list density="compact">
+                <v-list-item prepend-icon="mdi-eye" title="View details" :to="`/orders/${item.id}`" />
+                <v-divider v-if="ORDER_TRANSITIONS[item.status].length" />
+                <v-list-subheader v-if="ORDER_TRANSITIONS[item.status].length">Change status to</v-list-subheader>
+                <v-list-item v-for="s in ORDER_TRANSITIONS[item.status]" :key="s" :title="humanize(s)" @click="askStatus(item, s)" />
               </v-list>
             </v-menu>
           </template>
-        </v-data-table>
+        </v-data-table-server>
       </v-card-text>
     </v-card>
 
-    <!-- Status Update Menu -->
-    <v-menu
-      v-model="statusMenu"
-      :position-x="statusMenuX"
-      :position-y="statusMenuY"
-      absolute
-      offset-y
-    >
-      <v-list>
-        <v-list-item
-          v-for="status in statusOptions"
-          :key="status.value"
-          @click="updateOrderStatus(selectedOrder, status.value)"
-        >
-          <v-list-item-title>{{ status.title }}</v-list-item-title>
-        </v-list-item>
-      </v-list>
-    </v-menu>
-
-    <!-- Cancel Order Dialog -->
-    <v-dialog v-model="cancelDialog" max-width="400">
+    <!-- Status confirmation -->
+    <v-dialog v-model="statusDialog" max-width="440">
       <v-card>
-        <v-card-title class="text-h6">Cancel Order</v-card-title>
+        <v-card-title class="text-h6">Change order status</v-card-title>
         <v-card-text>
-          Are you sure you want to cancel order #{{ selectedOrder?.order_number }}?
-          This action cannot be undone.
+          <p class="mb-4">
+            Move order <strong>{{ statusTarget?.order_number }}</strong> from
+            <strong>{{ humanize(statusTarget?.status || '') }}</strong> to <strong>{{ humanize(newStatus) }}</strong>?
+          </p>
+          <v-alert v-if="newStatus === 'cancelled'" type="warning" variant="tonal" density="compact" class="mb-4">
+            Reserved stock is returned to inventory when an order that has not shipped is cancelled. This cannot be undone.
+          </v-alert>
+          <v-textarea v-model="statusNote" label="Note (optional)" rows="2" counter="1000" />
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn variant="text" @click="cancelDialog = false">Keep Order</v-btn>
-          <v-btn color="error" variant="text" @click="confirmCancel" :loading="isCancelling">
-            Cancel Order
-          </v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="statusDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :loading="saving" @click="confirmStatus">Confirm</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Manual order -->
+    <v-dialog v-model="createDialog" max-width="720">
+      <v-card>
+        <v-card-title class="text-h6">New order</v-card-title>
+        <v-card-text>
+          <v-alert type="info" variant="tonal" density="compact" class="mb-4">
+            The order is created as <strong>pending</strong> and <strong>unpaid</strong>. Stock is reserved immediately.
+            {{ business.settings?.defaultTaxRate ? `${business.settings.taxLabel} of ${business.settings.defaultTaxRate}% is added.` : 'No tax is added (see Settings).' }}
+          </v-alert>
+          <v-form v-model="createValid">
+            <v-row>
+              <v-col cols="12" md="6"><v-text-field v-model="draft.customerEmail" label="Customer e-mail" type="email" :rules="[optionalEmail]" /></v-col>
+              <v-col cols="6" md="3"><v-text-field v-model="draft.customerFirstName" label="First name" /></v-col>
+              <v-col cols="6" md="3"><v-text-field v-model="draft.customerLastName" label="Last name" /></v-col>
+            </v-row>
+            <div v-for="(line, i) in draft.items" :key="i" class="d-flex ga-2 align-start">
+              <v-autocomplete
+                v-model="line.product"
+                :items="productOptions"
+                item-title="label"
+                return-object
+                label="Product"
+                class="flex-grow-1"
+                :loading="searchingProducts"
+                no-filter
+                :rules="[(v: unknown) => !!v || 'Choose a product']"
+                @update:search="searchProducts"
+              />
+              <v-text-field v-model.number="line.quantity" label="Qty" type="number" min="1" style="max-width: 110px" :rules="[(v: number) => (Number.isInteger(v) && v > 0) || '≥ 1']" />
+              <v-btn icon variant="text" class="mt-2" :disabled="draft.items.length === 1" aria-label="Remove line" @click="draft.items.splice(i, 1)"><v-icon>mdi-close</v-icon></v-btn>
+            </div>
+            <v-btn variant="text" prepend-icon="mdi-plus" @click="draft.items.push({ product: null, quantity: 1 })">Add line</v-btn>
+            <v-textarea v-model="draft.notes" label="Notes" rows="2" counter="1000" class="mt-4" />
+          </v-form>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="createDialog = false">Cancel</v-btn>
+          <v-btn color="primary" variant="flat" :disabled="!createValid" :loading="saving" @click="createOrder">Create order</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -217,211 +151,171 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { format } from 'date-fns'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useToast } from 'vue-toastification'
+import { api, errorMessage } from '@/api/client'
+import { ORDER_TRANSITIONS, type OrderStatus, type OrderSummary, type Pagination, type Product } from '@/api/types'
+import { useBusinessStore } from '@/stores/business'
+import { useNotificationStore } from '@/stores/notifications'
+import { fullName, humanize, STATUS_COLORS } from '@/utils/format'
 
-const authStore = useAuthStore()
+const toast = useToast()
+const router = useRouter()
+const business = useBusinessStore()
+const notifications = useNotificationStore()
 
+const orders = ref<OrderSummary[]>([])
+const total = ref(0)
+const page = ref(1)
+const limit = ref(20)
+const sortBy = ref<{ key: string; order: 'asc' | 'desc' }[]>([{ key: 'created_at', order: 'desc' }])
+const filters = reactive({ search: '', status: null as string | null, paymentStatus: null as string | null, dateFrom: '', dateTo: '' })
 const isLoading = ref(false)
-const isCancelling = ref(false)
-const searchQuery = ref('')
-const selectedStatus = ref('')
-const dates = ref([])
-const dateMenu = ref(false)
-const itemsPerPage = ref(10)
-const sortBy = ref([{ key: 'created_at', order: 'desc' }])
-const sortDesc = ref([true])
-const statusMenu = ref(false)
-const statusMenuX = ref(0)
-const statusMenuY = ref(0)
-const selectedOrder = ref(null)
-const cancelDialog = ref(false)
+const loadError = ref('')
+const saving = ref(false)
 
-const orders = ref([])
-const statusOptions = ref([
-  { title: 'Pending', value: 'pending' },
-  { title: 'Processing', value: 'processing' },
-  { title: 'Shipped', value: 'shipped' },
-  { title: 'Delivered', value: 'delivered' },
-  { title: 'Cancelled', value: 'cancelled' }
-])
+const statusOptions = Object.keys(ORDER_TRANSITIONS).map((s) => ({ title: humanize(s), value: s }))
+const paymentOptions = ['pending', 'paid', 'failed', 'refunded', 'partially_refunded'].map((s) => ({ title: humanize(s), value: s }))
 
 const headers = [
-  { title: 'Order #', key: 'order_number', width: '120px' },
-  { title: 'Customer', key: 'customer_email', width: '200px' },
-  { title: 'Status', key: 'status', width: '120px' },
-  { title: 'Total', key: 'total', width: '100px' },
-  { title: 'Items', key: 'item_count', width: '80px' },
-  { title: 'Date', key: 'created_at', width: '120px' },
-  { title: 'Actions', key: 'actions', width: '80px', sortable: false }
+  { title: 'Order', key: 'order_number' },
+  { title: 'Customer', key: 'customer', sortable: false },
+  { title: 'Status', key: 'status', sortable: false },
+  { title: 'Payment', key: 'payment_status', sortable: false },
+  { title: 'Items', key: 'item_count', sortable: false },
+  { title: 'Total', key: 'total' },
+  { title: 'Date', key: 'created_at' },
+  { title: '', key: 'actions', sortable: false, width: '56px' },
 ]
 
-const filteredOrders = computed(() => {
-  let filtered = orders.value
-
-  if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
-    filtered = filtered.filter(order =>
-      order.order_number.toLowerCase().includes(query) ||
-      order.customer_email.toLowerCase().includes(query) ||
-      order.customer_name.toLowerCase().includes(query)
-    )
-  }
-
-  if (selectedStatus.value) {
-    filtered = filtered.filter(order => order.status === selectedStatus.value)
-  }
-
-  if (dates.value.length === 2) {
-    const [startDate, endDate] = dates.value
-    filtered = filtered.filter(order => {
-      const orderDate = new Date(order.created_at).toISOString().split('T')[0]
-      return orderDate >= startDate && orderDate <= endDate
-    })
-  }
-
-  return filtered
-})
-
-const dateRangeText = computed(() => {
-  if (dates.value.length === 2) {
-    return dates.value.map(date => format(new Date(date), 'MMM dd, yyyy')).join(' - ')
-  }
-  return 'Select dates'
-})
-
-const getStatusColor = (status: string) => {
-  const colors: Record<string, string> = {
-    pending: 'warning',
-    processing: 'info',
-    shipped: 'primary',
-    delivered: 'success',
-    cancelled: 'error'
-  }
-  return colors[status] || 'grey'
-}
-
-const formatDate = (date: string) => {
-  return format(new Date(date), 'MMM dd, yyyy')
-}
-
-const debouncedSearch = (() => {
-  let timeout: NodeJS.Timeout
-  return () => {
-    clearTimeout(timeout)
-    timeout = setTimeout(() => {
-      filterOrders()
-    }, 300)
-  }
-})()
-
-const filterOrders = () => {
-  // Trigger computed property recalculation
-}
-
-const clearFilters = () => {
-  searchQuery.value = ''
-  selectedStatus.value = ''
-  dates.value = []
-}
-
-const handleDateChange = () => {
-  dateMenu.value = false
-  filterOrders()
-}
-
-const handleSort = (options: any) => {
-  sortBy.value = options.sortBy
-  sortDesc.value = options.sortDesc
-}
-
-const showStatusMenu = (order: any, event: MouseEvent) => {
-  selectedOrder.value = order
-  statusMenuX.value = event.clientX
-  statusMenuY.value = event.clientY
-  statusMenu.value = true
-}
-
-const updateOrderStatus = async (order: any, newStatus: string) => {
+async function load() {
+  isLoading.value = true
+  loadError.value = ''
   try {
-    const response = await fetch(`/api/orders/${order.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus })
+    const s = sortBy.value[0]
+    const data = await api.get<{ orders: OrderSummary[]; pagination: Pagination }>('/orders', {
+      page: page.value,
+      limit: limit.value,
+      search: filters.search || undefined,
+      status: filters.status,
+      paymentStatus: filters.paymentStatus,
+      dateFrom: filters.dateFrom || undefined,
+      dateTo: filters.dateTo || undefined,
+      sortBy: s?.key,
+      sortOrder: s?.order,
     })
-    const data = await response.json()
-
-    if (data.success) {
-      order.status = newStatus
-      statusMenu.value = false
-    }
-  } catch (error) {
-    console.error('Failed to update order status:', error)
-  }
-}
-
-const createOrder = () => {
-  // Navigate to order creation page or open modal
-  console.log('Create new order')
-}
-
-const printOrder = (order: any) => {
-  // Open print dialog or generate PDF
-  window.open(`/api/orders/${order.id}/invoice`, '_blank')
-}
-
-const sendEmail = (order: any) => {
-  // Send order confirmation or status update email
-  console.log('Send email for order:', order.id)
-}
-
-const cancelOrder = (order: any) => {
-  selectedOrder.value = order
-  cancelDialog.value = true
-}
-
-const confirmCancel = async () => {
-  if (!selectedOrder.value) return
-
-  try {
-    isCancelling.value = true
-    const response = await fetch(`/api/orders/${selectedOrder.value.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'cancelled' })
-    })
-
-    if (response.ok) {
-      selectedOrder.value.status = 'cancelled'
-      cancelDialog.value = false
-      selectedOrder.value = null
-    }
-  } catch (error) {
-    console.error('Failed to cancel order:', error)
-  } finally {
-    isCancelling.value = false
-  }
-}
-
-const loadOrders = async () => {
-  try {
-    isLoading.value = true
-    const response = await fetch('/api/orders')
-    const data = await response.json()
-
-    if (data.success) {
-      orders.value = data.data
-    }
-  } catch (error) {
-    console.error('Failed to load orders:', error)
+    orders.value = data.orders
+    total.value = data.pagination.total
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load orders')
   } finally {
     isLoading.value = false
   }
 }
 
-onMounted(() => {
-  loadOrders()
+function reload() {
+  page.value = 1
+  load()
+}
+let timer: ReturnType<typeof setTimeout> | undefined
+function debouncedReload() {
+  clearTimeout(timer)
+  timer = setTimeout(reload, 300)
+}
+
+// Status change
+const statusDialog = ref(false)
+const statusTarget = ref<OrderSummary | null>(null)
+const newStatus = ref<OrderStatus>('pending')
+const statusNote = ref('')
+
+function askStatus(o: OrderSummary, s: OrderStatus) {
+  statusTarget.value = o
+  newStatus.value = s
+  statusNote.value = ''
+  statusDialog.value = true
+}
+
+async function confirmStatus() {
+  if (!statusTarget.value) return
+  saving.value = true
+  try {
+    await api.put(`/orders/${statusTarget.value.id}/status`, {
+      status: newStatus.value,
+      expectedCurrentStatus: statusTarget.value.status,
+      ...(statusNote.value.trim() ? { notes: statusNote.value.trim() } : {}),
+    })
+    toast.success(`Order ${statusTarget.value.order_number} is now ${humanize(newStatus.value)}`)
+    statusDialog.value = false
+    await load()
+  } catch (e) {
+    toast.error(errorMessage(e))
+  } finally {
+    saving.value = false
+  }
+}
+
+// Manual order
+interface Line { product: { id: string; label: string } | null; quantity: number }
+const createDialog = ref(false)
+const createValid = ref(false)
+const draft = reactive({ customerEmail: '', customerFirstName: '', customerLastName: '', notes: '', items: [] as Line[] })
+const productOptions = ref<{ id: string; label: string }[]>([])
+const searchingProducts = ref(false)
+const optionalEmail = (v: string) => !v || /.+@.+\..+/.test(v) || 'Enter a valid e-mail'
+
+function openCreate() {
+  Object.assign(draft, { customerEmail: '', customerFirstName: '', customerLastName: '', notes: '', items: [{ product: null, quantity: 1 }] })
+  createDialog.value = true
+  searchProducts('')
+}
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+function searchProducts(term: string) {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(async () => {
+    searchingProducts.value = true
+    try {
+      const data = await api.get<{ products: Product[] }>('/products', { search: term || undefined, status: 'active', limit: 20, sortBy: 'name', sortOrder: 'asc' })
+      productOptions.value = data.products.map((p) => ({
+        id: p.id,
+        label: `${p.name} · ${p.sku} · ${business.money(p.price)} · ${p.stock_quantity} in stock`,
+      }))
+    } finally {
+      searchingProducts.value = false
+    }
+  }, 250)
+}
+
+async function createOrder() {
+  saving.value = true
+  try {
+    const res = await api.post<{ orderId: string; orderNumber: string }>('/orders', {
+      ...(draft.customerEmail ? { customerEmail: draft.customerEmail.trim() } : {}),
+      ...(draft.customerFirstName ? { customerFirstName: draft.customerFirstName.trim() } : {}),
+      ...(draft.customerLastName ? { customerLastName: draft.customerLastName.trim() } : {}),
+      ...(draft.notes.trim() ? { notes: draft.notes.trim() } : {}),
+      items: draft.items.filter((l) => l.product).map((l) => ({ productId: l.product!.id, quantity: Number(l.quantity) })),
+    })
+    toast.success(`Order ${res.data.orderNumber} created`)
+    createDialog.value = false
+    router.push(`/orders/${res.data.orderId}`)
+  } catch (e) {
+    toast.error(errorMessage(e, 'Could not create the order'))
+  } finally {
+    saving.value = false
+  }
+}
+
+const unsubscribe = notifications.subscribe((event) => {
+  if (event.startsWith('order:') && !isLoading.value) load()
+})
+onMounted(() => business.load().catch(() => undefined))
+onBeforeUnmount(() => {
+  unsubscribe()
+  clearTimeout(timer)
+  clearTimeout(searchTimer)
 })
 </script>
 

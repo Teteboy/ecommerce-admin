@@ -14,6 +14,7 @@ import '@mdi/font/css/materialdesignicons.css'
 
 import App from './App.vue'
 import routes from './router'
+import { useAuthStore } from './stores/auth'
 import './style.css'
 
 const router = createRouter({
@@ -21,17 +22,21 @@ const router = createRouter({
   routes
 })
 
-// Navigation guard for authentication
-router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('auth_token')
-
-  if (to.meta.requiresAuth && !token) {
-    next('/login')
-  } else if (to.path === '/login' && token) {
-    next('/')
-  } else {
-    next()
+// Navigation guard. The API enforces every rule again; this only keeps the UI consistent.
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  if (to.meta.requiresAuth !== false && to.matched.some((r) => r.meta.requiresAuth) && !auth.isAuthenticated) {
+    return { path: '/login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} }
   }
+  if (to.path === '/login' && auth.isAuthenticated) return '/'
+  if (auth.isAuthenticated && auth.mustChangePassword && to.name !== 'ChangePassword') return '/change-password'
+  const role = [...to.matched].reverse().find((r) => r.meta.role)?.meta.role
+  if (role && !auth.hasPermission(role)) return '/'
+  return true
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · E-Commerce Manager` : 'E-Commerce Manager'
 })
 
 const vuetify = createVuetify({

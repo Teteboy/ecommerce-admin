@@ -1,6 +1,5 @@
 <template>
   <v-app class="admin-layout">
-    <!-- Sidebar -->
     <v-navigation-drawer
       v-model="drawer"
       :permanent="$vuetify.display.mdAndUp"
@@ -9,54 +8,39 @@
       width="280"
     >
       <v-list density="compact" class="pa-2">
-        <!-- Logo -->
-        <v-list-item class="mb-4">
-          <v-list-item-avatar size="48">
-            <v-img src="/logo-placeholder.png" alt="Hongfa Logo"></v-img>
-          </v-list-item-avatar>
-          <v-list-item-content>
-            <v-list-item-title class="text-h6 font-weight-bold white--text">
-              Hongfa Admin
-            </v-list-item-title>
-            <v-list-item-subtitle class="caption white--text opacity-8">
-              Dashboard
-            </v-list-item-subtitle>
-          </v-list-item-content>
+        <v-list-item class="mb-4" :title="business.settings?.siteName || 'E-Commerce Manager'" subtitle="Dashboard">
+          <template #prepend>
+            <v-avatar size="40" color="white">
+              <v-icon color="primary">mdi-storefront-outline</v-icon>
+            </v-avatar>
+          </template>
         </v-list-item>
 
-        <!-- Navigation Items -->
         <v-list-item
-          v-for="item in navItems"
+          v-for="item in visibleNav"
           :key="item.path"
           :to="item.path"
-          :active="$route.path === item.path"
+          :active="isActive(item.path)"
           class="admin-nav-item"
-          :class="{ 'admin-nav-item--active': $route.path === item.path }"
+          :class="{ 'admin-nav-item--active': isActive(item.path) }"
         >
-          <template v-slot:prepend>
+          <template #prepend>
             <v-icon :icon="item.icon" size="20"></v-icon>
           </template>
           <v-list-item-title>{{ item.title }}</v-list-item-title>
         </v-list-item>
       </v-list>
 
-      <!-- User Info -->
-      <template v-slot:append>
+      <template #append>
         <v-divider class="mb-2"></v-divider>
-        <v-list-item class="mb-2">
-          <v-list-item-avatar size="32" class="admin-avatar">
-            <v-img :src="user?.avatar || '/default-avatar.png'" alt="User Avatar"></v-img>
-          </v-list-item-avatar>
-          <v-list-item-content>
-            <v-list-item-title class="text-body-2 white--text">
-              {{ user?.firstName }} {{ user?.lastName }}
-            </v-list-item-title>
-            <v-list-item-subtitle class="caption white--text opacity-7">
-              {{ user?.role }}
-            </v-list-item-subtitle>
-          </v-list-item-content>
-          <template v-slot:append>
-            <v-btn icon size="small" @click="logout" color="white">
+        <v-list-item class="mb-2" :title="displayName" :subtitle="roleLabel">
+          <template #prepend>
+            <v-avatar size="32" color="white" class="admin-avatar">
+              <span class="text-primary text-caption font-weight-bold">{{ initials }}</span>
+            </v-avatar>
+          </template>
+          <template #append>
+            <v-btn icon size="small" variant="text" color="white" aria-label="Sign out" @click="logout">
               <v-icon>mdi-logout</v-icon>
             </v-btn>
           </template>
@@ -64,60 +48,70 @@
       </template>
     </v-navigation-drawer>
 
-    <!-- Main Content -->
     <v-main>
-      <!-- Header -->
-      <v-app-bar
-        class="admin-header px-6"
-        height="64"
-        elevation="0"
-      >
-        <v-app-bar-nav-icon
-          v-if="$vuetify.display.smAndDown"
-          @click="drawer = !drawer"
-        ></v-app-bar-nav-icon>
-
+      <v-app-bar class="admin-header px-6" height="64" elevation="0">
+        <v-app-bar-nav-icon v-if="$vuetify.display.smAndDown" @click="drawer = !drawer"></v-app-bar-nav-icon>
         <v-spacer></v-spacer>
 
-        <!-- Notifications -->
-        <v-btn icon class="mr-2">
-          <v-badge
-            :content="notifications.length"
-            :value="notifications.length > 0"
-            color="error"
-            overlap
-          >
-            <v-icon>mdi-bell</v-icon>
-          </v-badge>
-        </v-btn>
+        <v-tooltip :text="notifications.isConnected ? 'Live updates connected' : 'Live updates offline'" location="bottom">
+          <template #activator="{ props }">
+            <v-icon v-bind="props" size="small" class="mr-3" :color="notifications.isConnected ? 'success' : 'grey'">
+              mdi-access-point
+            </v-icon>
+          </template>
+        </v-tooltip>
 
-        <!-- User Menu -->
+        <v-menu :close-on-content-click="false" max-width="380">
+          <template #activator="{ props }">
+            <v-btn icon class="mr-2" v-bind="props" aria-label="Notifications">
+              <v-badge :content="notifications.unreadCount" :model-value="notifications.unreadCount > 0" color="error">
+                <v-icon>mdi-bell</v-icon>
+              </v-badge>
+            </v-btn>
+          </template>
+          <v-card min-width="320">
+            <v-card-title class="d-flex align-center">
+              Notifications
+              <v-spacer></v-spacer>
+              <v-btn size="small" variant="text" :disabled="!notifications.notifications.length" @click="notifications.markAllAsRead()">
+                Mark all read
+              </v-btn>
+            </v-card-title>
+            <v-divider></v-divider>
+            <v-list v-if="notifications.notifications.length" density="compact" max-height="360" class="overflow-y-auto">
+              <v-list-item
+                v-for="n in notifications.notifications"
+                :key="n.id"
+                :title="n.title"
+                :subtitle="n.message"
+                :class="{ 'font-weight-bold': !n.read }"
+                @click="openNotification(n)"
+              >
+                <template #prepend>
+                  <v-icon :color="n.type">{{ n.type === 'warning' ? 'mdi-alert' : 'mdi-information' }}</v-icon>
+                </template>
+              </v-list-item>
+            </v-list>
+            <v-card-text v-else class="text-medium-emphasis">No notifications yet.</v-card-text>
+          </v-card>
+        </v-menu>
+
         <v-menu>
-          <template v-slot:activator="{ props }">
-            <v-btn icon v-bind="props">
-              <v-avatar size="32">
-                <v-img :src="user?.avatar || '/default-avatar.png'" alt="User Avatar"></v-img>
+          <template #activator="{ props }">
+            <v-btn icon v-bind="props" aria-label="Account">
+              <v-avatar size="32" color="primary">
+                <span class="text-white text-caption font-weight-bold">{{ initials }}</span>
               </v-avatar>
             </v-btn>
           </template>
           <v-list>
-            <v-list-item @click="$router.push('/settings')">
-              <template v-slot:prepend>
-                <v-icon>mdi-cog</v-icon>
-              </template>
-              <v-list-item-title>Settings</v-list-item-title>
-            </v-list-item>
-            <v-list-item @click="logout">
-              <template v-slot:prepend>
-                <v-icon>mdi-logout</v-icon>
-              </template>
-              <v-list-item-title>Logout</v-list-item-title>
-            </v-list-item>
+            <v-list-item prepend-icon="mdi-account-key" title="Change password" to="/change-password"></v-list-item>
+            <v-list-item v-if="authStore.isAdmin" prepend-icon="mdi-cog" title="Settings" to="/settings"></v-list-item>
+            <v-list-item prepend-icon="mdi-logout" title="Sign out" @click="logout"></v-list-item>
           </v-list>
         </v-menu>
       </v-app-bar>
 
-      <!-- Page Content -->
       <v-container fluid class="pa-6">
         <router-view />
       </v-container>
@@ -126,43 +120,55 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useNotificationStore } from '@/stores/notifications'
+import { useBusinessStore } from '@/stores/business'
+import { useNotificationStore, type Notification } from '@/stores/notifications'
+import type { Role } from '@/api/types'
+import { humanize } from '@/utils/format'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
-const notificationStore = useNotificationStore()
+const business = useBusinessStore()
+const notifications = useNotificationStore()
 
 const drawer = ref(true)
-const user = computed(() => authStore.user)
-const notifications = computed(() => notificationStore.notifications)
 
-const navItems = [
-  { path: '/', title: 'Dashboard', icon: 'mdi-view-dashboard' },
-  { path: '/products', title: 'Products', icon: 'mdi-package-variant' },
-  { path: '/orders', title: 'Orders', icon: 'mdi-shopping' },
-  { path: '/customers', title: 'Customers', icon: 'mdi-account-group' },
-  { path: '/users', title: 'Users', icon: 'mdi-account-cog' },
-  { path: '/analytics', title: 'Analytics', icon: 'mdi-chart-line' },
-  { path: '/inventory', title: 'Inventory', icon: 'mdi-warehouse' },
-  { path: '/settings', title: 'Settings', icon: 'mdi-cog' }
+const navItems: { path: string; title: string; icon: string; role: Role }[] = [
+  { path: '/', title: 'Dashboard', icon: 'mdi-view-dashboard', role: 'manager' },
+  { path: '/products', title: 'Products', icon: 'mdi-package-variant', role: 'manager' },
+  { path: '/orders', title: 'Orders', icon: 'mdi-shopping', role: 'manager' },
+  { path: '/customers', title: 'Customers', icon: 'mdi-account-group', role: 'manager' },
+  { path: '/inventory', title: 'Inventory', icon: 'mdi-warehouse', role: 'manager' },
+  { path: '/analytics', title: 'Analytics', icon: 'mdi-chart-line', role: 'manager' },
+  { path: '/users', title: 'Users', icon: 'mdi-account-cog', role: 'admin' },
+  { path: '/settings', title: 'Settings', icon: 'mdi-cog', role: 'admin' },
 ]
 
-const logout = async () => {
-  try {
-    await authStore.logout()
-    router.push('/login')
-  } catch (error) {
-    console.error('Logout error:', error)
-  }
+const visibleNav = computed(() => navItems.filter((i) => authStore.hasPermission(i.role)))
+const isActive = (path: string) => (path === '/' ? route.path === '/' : route.path.startsWith(path))
+const displayName = computed(() => [authStore.user?.firstName, authStore.user?.lastName].filter(Boolean).join(' ') || authStore.user?.email || '')
+const initials = computed(() => (displayName.value.match(/\b\w/g) || ['?']).slice(0, 2).join('').toUpperCase())
+const roleLabel = computed(() => humanize(authStore.user?.role ?? ''))
+
+function openNotification(n: Notification) {
+  notifications.markAsRead(n.id)
+  if (n.link) router.push(n.link)
+}
+
+async function logout() {
+  notifications.disconnect()
+  await authStore.logout()
+  router.push('/login')
 }
 
 onMounted(() => {
-  // Initialize notifications
-  notificationStore.initialize()
+  business.load().catch(() => undefined)
+  notifications.initialize()
 })
+onBeforeUnmount(() => notifications.disconnect())
 </script>
 
 <style scoped>

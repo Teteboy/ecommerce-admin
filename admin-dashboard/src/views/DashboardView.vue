@@ -1,46 +1,39 @@
 <template>
   <div>
-    <!-- Page Header -->
     <v-row class="mb-6">
       <v-col cols="12">
-        <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2">
           <div>
             <h1 class="text-h4 font-weight-bold mb-2">Dashboard</h1>
             <p class="text-body-1 text-medium-emphasis">
-              Welcome back, {{ user?.firstName }}! Here's what's happening with your business.
+              Welcome back, {{ authStore.user?.firstName }}. Figures cover the last 30 days ({{ period }}).
             </p>
           </div>
-          <v-btn
-            color="primary"
-            prepend-icon="mdi-refresh"
-            @click="refreshData"
-            :loading="isLoading"
-          >
-            Refresh
-          </v-btn>
+          <v-btn color="primary" prepend-icon="mdi-refresh" :loading="isLoading" @click="load">Refresh</v-btn>
         </div>
       </v-col>
     </v-row>
 
-    <!-- Stats Cards -->
+    <v-alert v-if="loadError" type="error" variant="tonal" class="mb-6">{{ loadError }}</v-alert>
+    <v-alert v-if="excluded.length" type="info" variant="tonal" density="compact" class="mb-6">
+      Revenue is shown in {{ currency }}. Orders in other currencies are not added in:
+      {{ excluded.map((e) => `${e.orders} in ${e.currency}`).join(', ') }}.
+    </v-alert>
+
     <v-row class="mb-6">
       <v-col cols="12" sm="6" md="3">
         <v-card class="dashboard-card stats-gradient-primary pa-6" elevation="0">
           <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-shopping</v-icon>
-            </div>
+            <v-icon size="48" color="white" class="mr-4">mdi-shopping</v-icon>
             <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.orders.total }}
-              </div>
-              <div class="text-caption white--text opacity-8">Total Orders</div>
+              <div class="text-h4 font-weight-bold text-white mb-1">{{ formatNumber(stats.orders.total) }}</div>
+              <div class="text-caption text-white opacity-8">Orders</div>
             </div>
           </div>
           <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined" class="white--text">
-              <v-icon size="16" class="mr-1">mdi-trending-up</v-icon>
-              +12% this month
+            <v-chip size="small" color="white" variant="outlined">
+              <v-icon size="16" class="mr-1">mdi-clock-outline</v-icon>
+              {{ stats.orders.pending }} pending
             </v-chip>
           </div>
         </v-card>
@@ -49,20 +42,15 @@
       <v-col cols="12" sm="6" md="3">
         <v-card class="dashboard-card stats-gradient-success pa-6" elevation="0">
           <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-currency-eur</v-icon>
-            </div>
+            <v-icon size="48" color="white" class="mr-4">mdi-cash-multiple</v-icon>
             <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                €{{ stats.orders.totalRevenue.toLocaleString() }}
-              </div>
-              <div class="text-caption white--text opacity-8">Total Revenue</div>
+              <div class="text-h5 font-weight-bold text-white mb-1">{{ business.money(stats.orders.revenue30Days, currency) }}</div>
+              <div class="text-caption text-white opacity-8">Revenue (paid orders)</div>
             </div>
           </div>
           <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined" class="white--text">
-              <v-icon size="16" class="mr-1">mdi-trending-up</v-icon>
-              +8% this month
+            <v-chip size="small" color="white" variant="outlined">
+              Avg. {{ business.money(stats.orders.averageOrderValue, currency) }}
             </v-chip>
           </div>
         </v-card>
@@ -71,20 +59,16 @@
       <v-col cols="12" sm="6" md="3">
         <v-card class="dashboard-card stats-gradient-warning pa-6" elevation="0">
           <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-package-variant</v-icon>
-            </div>
+            <v-icon size="48" color="white" class="mr-4">mdi-package-variant</v-icon>
             <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.products.total }}
-              </div>
-              <div class="text-caption white--text opacity-8">Total Products</div>
+              <div class="text-h4 font-weight-bold text-white mb-1">{{ formatNumber(stats.products.total) }}</div>
+              <div class="text-caption text-white opacity-8">Products</div>
             </div>
           </div>
-          <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined" class="white--text">
-              <v-icon size="16" class="mr-1">mdi-package-variant-closed</v-icon>
-              {{ stats.products.active }} active
+          <div class="mt-4 d-flex ga-1 flex-wrap">
+            <v-chip size="small" color="white" variant="outlined">{{ stats.products.active }} active</v-chip>
+            <v-chip v-if="stats.products.lowStock + stats.products.outOfStock" size="small" color="white" variant="outlined" to="/inventory">
+              {{ stats.products.lowStock + stats.products.outOfStock }} need stock
             </v-chip>
           </div>
         </v-card>
@@ -93,174 +77,95 @@
       <v-col cols="12" sm="6" md="3">
         <v-card class="dashboard-card stats-gradient-info pa-6" elevation="0">
           <div class="d-flex align-center">
-            <div class="mr-4">
-              <v-icon size="48" color="white">mdi-account-group</v-icon>
-            </div>
+            <v-icon size="48" color="white" class="mr-4">mdi-account-group</v-icon>
             <div>
-              <div class="text-h4 font-weight-bold white--text mb-1">
-                {{ stats.customers.total }}
-              </div>
-              <div class="text-caption white--text opacity-8">Total Customers</div>
+              <div class="text-h4 font-weight-bold text-white mb-1">{{ formatNumber(stats.customers.total) }}</div>
+              <div class="text-caption text-white opacity-8">Customers</div>
             </div>
           </div>
           <div class="mt-4">
-            <v-chip size="small" color="white" variant="outlined" class="white--text">
+            <v-chip size="small" color="white" variant="outlined">
               <v-icon size="16" class="mr-1">mdi-account-plus</v-icon>
-              +{{ stats.customers.new30Days }} new
+              {{ stats.customers.new30Days }} new
             </v-chip>
           </div>
         </v-card>
       </v-col>
     </v-row>
 
-    <!-- Charts and Recent Activity -->
     <v-row>
-      <!-- Sales Chart -->
       <v-col cols="12" lg="8">
         <v-card class="dashboard-card pa-6 mb-6">
-          <v-card-title class="d-flex align-center justify-space-between">
+          <v-card-title class="d-flex align-center justify-space-between flex-wrap">
             <div>
-              <h2 class="text-h5 font-weight-bold mb-1">Sales Overview</h2>
-              <p class="text-body-2 text-medium-emphasis mb-0">Revenue trends over the last 30 days</p>
+              <h2 class="text-h5 font-weight-bold mb-1">Sales overview</h2>
+              <p class="text-body-2 text-medium-emphasis mb-0">Daily revenue from paid orders</p>
             </div>
-            <v-select
-              v-model="chartPeriod"
-              :items="['7d', '30d', '90d']"
-              density="compact"
-              variant="outlined"
-              class="w-auto"
-              @update:model-value="loadChartData"
-            ></v-select>
+            <v-btn-toggle v-model="chartDays" density="compact" mandatory variant="outlined" @update:model-value="loadChart">
+              <v-btn :value="7">7d</v-btn>
+              <v-btn :value="30">30d</v-btn>
+              <v-btn :value="90">90d</v-btn>
+            </v-btn-toggle>
           </v-card-title>
           <v-card-text>
             <div class="chart-container">
-              <Line :data="chartData" :options="chartOptions" />
+              <Line v-if="chartData.labels.length" :data="chartData" :options="chartOptions" />
+              <div v-else class="text-medium-emphasis text-center pa-12">No paid orders in this period.</div>
             </div>
           </v-card-text>
         </v-card>
 
-        <!-- Recent Orders -->
         <v-card class="dashboard-card pa-6">
           <v-card-title class="d-flex align-center justify-space-between">
             <div>
-              <h2 class="text-h5 font-weight-bold mb-1">Recent Orders</h2>
-              <p class="text-body-2 text-medium-emphasis mb-0">Latest customer orders</p>
+              <h2 class="text-h5 font-weight-bold mb-1">Recent orders</h2>
+              <p class="text-body-2 text-medium-emphasis mb-0">Latest orders, all statuses</p>
             </div>
-            <v-btn text color="primary" to="/orders">
-              View All
-              <v-icon right>mdi-arrow-right</v-icon>
-            </v-btn>
+            <v-btn variant="text" color="primary" to="/orders" append-icon="mdi-arrow-right">View all</v-btn>
           </v-card-title>
           <v-card-text>
-            <v-data-table
-              :headers="orderHeaders"
-              :items="recentOrders"
-              :items-per-page="5"
-              density="compact"
-              class="transparent-table"
-            >
-              <template v-slot:item.status="{ item }">
-                <v-chip
-                  :color="getStatusColor(item.status)"
-                  size="small"
-                  variant="flat"
-                >
-                  {{ item.status }}
-                </v-chip>
+            <v-data-table :headers="orderHeaders" :items="recentOrders" :items-per-page="5" density="compact" class="transparent-table">
+              <template #item.customer="{ item }">{{ fullName(item.first_name, item.last_name, item.customer_email || '—') }}</template>
+              <template #item.status="{ item }">
+                <v-chip :color="STATUS_COLORS[item.status] || 'grey'" size="small" variant="flat">{{ humanize(item.status) }}</v-chip>
               </template>
-              <template v-slot:item.total="{ item }">
-                €{{ item.total.toFixed(2) }}
-              </template>
-              <template v-slot:item.created_at="{ item }">
-                {{ formatDate(item.created_at) }}
-              </template>
-              <template v-slot:item.actions="{ item }">
-                <v-btn
-                  icon
-                  size="small"
-                  variant="text"
-                  :to="`/orders/${item.id}`"
-                >
-                  <v-icon>mdi-eye</v-icon>
-                </v-btn>
+              <template #item.total="{ item }">{{ business.money(item.total, item.currency) }}</template>
+              <template #item.created_at="{ item }">{{ business.date(item.created_at) }}</template>
+              <template #item.actions="{ item }">
+                <v-btn icon size="small" variant="text" :to="`/orders/${item.id}`" aria-label="Open order"><v-icon>mdi-eye</v-icon></v-btn>
               </template>
             </v-data-table>
           </v-card-text>
         </v-card>
       </v-col>
 
-      <!-- Sidebar -->
       <v-col cols="12" lg="4">
-        <!-- Top Products -->
         <v-card class="dashboard-card pa-6 mb-6">
           <v-card-title>
-            <h2 class="text-h6 font-weight-bold mb-1">Top Products</h2>
-            <p class="text-caption text-medium-emphasis mb-0">Best performing items</p>
+            <h2 class="text-h6 font-weight-bold mb-1">Top products</h2>
+            <p class="text-caption text-medium-emphasis mb-0">By revenue, last 30 days</p>
           </v-card-title>
           <v-card-text>
-            <div v-for="product in topProducts.slice(0, 5)" :key="product.name" class="mb-4">
+            <div v-if="!topProducts.length" class="text-medium-emphasis">No sales yet in this period.</div>
+            <div v-for="product in topProducts" :key="product.id || product.sku" class="mb-4">
               <div class="d-flex align-center justify-space-between">
                 <div class="flex-grow-1">
                   <div class="text-body-2 font-weight-medium">{{ product.name }}</div>
                   <div class="text-caption text-medium-emphasis">{{ product.quantity_sold }} sold</div>
                 </div>
-                <div class="text-right">
-                  <div class="text-body-2 font-weight-bold">€{{ product.revenue.toFixed(0) }}</div>
-                </div>
+                <div class="text-body-2 font-weight-bold">{{ business.money(product.revenue, currency) }}</div>
               </div>
-              <v-progress-linear
-                :value="topProducts.length > 0 ? (product.quantity_sold / Math.max(...topProducts.map(p => p.quantity_sold))) * 100 : 0"
-                color="primary"
-                height="4"
-                class="mt-2"
-              ></v-progress-linear>
+              <v-progress-linear :model-value="topShare(product.revenue)" color="primary" height="4" rounded class="mt-2"></v-progress-linear>
             </div>
           </v-card-text>
         </v-card>
 
-        <!-- Quick Actions -->
         <v-card class="dashboard-card pa-6">
-          <v-card-title>
-            <h2 class="text-h6 font-weight-bold mb-1">Quick Actions</h2>
-            <p class="text-caption text-medium-emphasis mb-0">Common tasks</p>
-          </v-card-title>
-          <v-card-text>
-            <v-btn
-              block
-              color="primary"
-              class="mb-3"
-              to="/products/create"
-              prepend-icon="mdi-plus"
-            >
-              Add Product
-            </v-btn>
-            <v-btn
-              block
-              color="success"
-              class="mb-3"
-              to="/orders"
-              prepend-icon="mdi-shopping"
-            >
-              View Orders
-            </v-btn>
-            <v-btn
-              block
-              color="info"
-              class="mb-3"
-              to="/analytics"
-              prepend-icon="mdi-chart-line"
-            >
-              View Analytics
-            </v-btn>
-            <v-btn
-              block
-              color="warning"
-              variant="outlined"
-              to="/inventory"
-              prepend-icon="mdi-warehouse"
-            >
-              Check Inventory
-            </v-btn>
+          <v-card-title><h2 class="text-h6 font-weight-bold">Quick actions</h2></v-card-title>
+          <v-card-text class="d-flex flex-column ga-2">
+            <v-btn variant="tonal" prepend-icon="mdi-plus" to="/products/create">Add product</v-btn>
+            <v-btn variant="tonal" prepend-icon="mdi-warehouse" to="/inventory">Review stock</v-btn>
+            <v-btn variant="tonal" prepend-icon="mdi-chart-line" to="/analytics">Open analytics</v-btn>
           </v-card-text>
         </v-card>
       </v-col>
@@ -269,185 +174,102 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Line } from 'vue-chartjs'
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend
-} from 'chart.js'
-import { format } from 'date-fns'
+import { CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Title, Tooltip } from 'chart.js'
+import { api, errorMessage } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
+import { useBusinessStore } from '@/stores/business'
+import { useNotificationStore } from '@/stores/notifications'
+import { formatNumber, fullName, humanize, lastNDays, STATUS_COLORS, toNumber } from '@/utils/format'
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend
-)
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
 const authStore = useAuthStore()
-const user = computed(() => authStore.user)
+const business = useBusinessStore()
+const notifications = useNotificationStore()
 
 const isLoading = ref(false)
-const chartPeriod = ref('30d')
+const loadError = ref('')
+const chartDays = ref(30)
+const currency = ref<string | undefined>()
+const period = ref('')
+const excluded = ref<{ currency: string; orders: number }[]>([])
 
 const stats = reactive({
-  orders: {
-    total: 0,
-    completed: 0,
-    pending: 0,
-    paid: 0,
-    revenue30Days: 0,
-    totalRevenue: 0,
-    averageOrderValue: 0
-  },
-  products: {
-    total: 0,
-    active: 0,
-    lowStock: 0,
-    outOfStock: 0
-  },
-  customers: {
-    total: 0,
-    new30Days: 0,
-    averageValue: 0
-  }
+  orders: { total: 0, pending: 0, completed: 0, paid: 0, revenue30Days: 0, averageOrderValue: 0 },
+  products: { total: 0, active: 0, lowStock: 0, outOfStock: 0, totalStock: 0 },
+  customers: { total: 0, new30Days: 0 },
 })
-
 const recentOrders = ref<any[]>([])
 const topProducts = ref<any[]>([])
-const chartData = ref({
-  labels: [],
-  datasets: [{
-    label: 'Revenue',
-    data: [],
-    borderColor: '#3b82f6',
-    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-    tension: 0.4,
-    fill: true
-  }]
-})
+const series = ref<{ period: string; revenue: number }[]>([])
 
-const chartOptions = {
+const chartData = computed(() => ({
+  labels: series.value.map((s) => business.date(s.period)),
+  datasets: [
+    { label: 'Revenue', data: series.value.map((s) => s.revenue), borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.4, fill: true },
+  ],
+}))
+
+const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
-  plugins: {
-    legend: {
-      display: false
-    },
-    tooltip: {
-      callbacks: {
-        label: (context: any) => `€${context.parsed.y.toLocaleString()}`
-      }
-    }
-  },
-  scales: {
-    y: {
-      beginAtZero: true,
-      ticks: {
-        callback: (value: any) => `€${value.toLocaleString()}`
-      }
-    }
-  }
-}
+  plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c: any) => business.money(c.parsed.y, currency.value) } } },
+  scales: { y: { beginAtZero: true, ticks: { callback: (v: any) => business.money(v, currency.value) } } },
+}))
 
 const orderHeaders = [
-  { title: 'Order #', key: 'order_number', width: '120px' },
-  { title: 'Customer', key: 'customer_email' },
-  { title: 'Status', key: 'status', width: '100px' },
-  { title: 'Total', key: 'total', width: '100px' },
-  { title: 'Date', key: 'created_at', width: '120px' },
-  { title: 'Actions', key: 'actions', width: '80px', sortable: false }
+  { title: 'Order #', key: 'order_number' },
+  { title: 'Customer', key: 'customer', sortable: false },
+  { title: 'Status', key: 'status' },
+  { title: 'Total', key: 'total' },
+  { title: 'Date', key: 'created_at' },
+  { title: '', key: 'actions', sortable: false },
 ]
 
-const getStatusColor = (status: string) => {
-  const colors: Record<string, string> = {
-    pending: 'warning',
-    processing: 'info',
-    shipped: 'primary',
-    delivered: 'success',
-    cancelled: 'error'
-  }
-  return colors[status] || 'grey'
+const topShare = (revenue: unknown) => {
+  const max = Math.max(...topProducts.value.map((p) => toNumber(p.revenue)), 0)
+  return max ? (toNumber(revenue) / max) * 100 : 0
 }
 
-const formatDate = (date: string) => {
-  return format(new Date(date), 'MMM dd, yyyy')
-}
-
-const refreshData = async (): Promise<void> => {
-  await loadDashboardData()
-  await loadChartData()
-}
-
-const loadDashboardData = async (): Promise<void> => {
+async function load() {
+  isLoading.value = true
+  loadError.value = ''
   try {
-    isLoading.value = true
-    console.log('Dashboard: Making request to /api/analytics/dashboard/overview')
-    const token = localStorage.getItem('auth_token')
-    console.log('Dashboard: Token from localStorage:', token ? token.substring(0, 20) + '...' : 'null')
-
-    const response = await fetch('/api/analytics/dashboard/overview', {
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json'
-      }
-    })
-    console.log('Dashboard: Response status:', response.status)
-    const data = await response.json()
-
-    if (data.success) {
-      Object.assign(stats, data.data.overview)
-      recentOrders.value = data.data.recentOrders
-      topProducts.value = data.data.topProducts
-    }
-  } catch (error) {
-    console.error('Failed to load dashboard data:', error)
+    await business.load()
+    const d = await api.get<any>('/analytics/dashboard/overview')
+    Object.assign(stats.orders, d.overview.orders)
+    Object.assign(stats.products, d.overview.products)
+    Object.assign(stats.customers, d.overview.customers)
+    currency.value = d.currency
+    excluded.value = d.excludedCurrencies ?? []
+    period.value = `${business.date(d.period.start)} – ${business.date(d.period.end)}`
+    recentOrders.value = d.recentOrders
+    topProducts.value = d.topProducts
+    if (chartDays.value === 30) series.value = d.salesByDate
+    else await loadChart()
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load the dashboard')
   } finally {
     isLoading.value = false
   }
 }
 
-const loadChartData = async (): Promise<void> => {
+async function loadChart() {
   try {
-    const token = localStorage.getItem('auth_token')
-    const response = await fetch(`/api/analytics/sales?groupBy=day&startDate=${getStartDate()}&endDate=${new Date().toISOString().split('T')[0]}`, {
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-        'Content-Type': 'application/json'
-      }
-    })
-    const data = await response.json()
-
-    if (data.success) {
-      chartData.value.labels = data.data.sales.map((item: any) => format(new Date(item.period), 'MMM dd'))
-      chartData.value.datasets[0].data = data.data.sales.map((item: any) => item.revenue)
-    }
-  } catch (error) {
-    console.error('Failed to load chart data:', error)
+    const d = await api.get<any>('/analytics/sales', { ...lastNDays(chartDays.value), groupBy: 'day' })
+    series.value = d.sales
+  } catch (e) {
+    loadError.value = errorMessage(e, 'Could not load the chart')
   }
 }
 
-const getStartDate = () => {
-  const days = chartPeriod.value === '7d' ? 7 : chartPeriod.value === '90d' ? 90 : 30
-  const date = new Date()
-  date.setDate(date.getDate() - days)
-  return date.toISOString().split('T')[0]
-}
-
-onMounted(() => {
-  loadDashboardData()
-  loadChartData()
+const unsubscribe = notifications.subscribe((event) => {
+  if (event.startsWith('order:')) load()
 })
+onMounted(load)
+onBeforeUnmount(unsubscribe)
 </script>
 
 <style scoped>

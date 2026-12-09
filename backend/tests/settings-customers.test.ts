@@ -29,8 +29,13 @@ describe('settings persistence (BUG-14)', () => {
     expect((await api().post('/api/settings/cache/clear').set(auth(admin))).status).toBe(501);
   });
 
-  it('is restricted to administrators', async () => {
+  it('is restricted to administrators, except the display subset', async () => {
     expect((await api().get('/api/settings').set(auth(manager))).status).toBe(403);
+    await api().put('/api/settings').set(auth(admin)).send({ general: { currency: 'XAF' } });
+    const b = await api().get('/api/settings/business').set(auth(manager));
+    expect(b.status).toBe(200);
+    expect(Object.keys(b.body.data).sort()).toEqual(['currency', 'defaultTaxRate', 'language', 'siteName', 'taxLabel', 'timezone']);
+    expect(b.body.data.currency).toBe('XAF');
   });
 });
 
