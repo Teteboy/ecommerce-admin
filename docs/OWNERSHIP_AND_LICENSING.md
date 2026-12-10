@@ -32,11 +32,11 @@ from; it would not change who owns it.
 
 ## 3. What this means for each product
 
-### The Agensi skill, standalone edition (v2.0.0): what is submitted
+### The Agensi skill, standalone edition (v2.0.1): what is submitted
 
-- Its contents were **written new, from scratch, for this edition** on 2026-12-10: SKILL.md, the
-  five scripts, the references, the fictional sample data, the README, the changelog and the
-  licence.
+- Its contents were **written new, from scratch, for this edition** on 2026-12-10 (version 2.0.0,
+  then 2.0.1 the same day): SKILL.md, the five scripts, the references, the fictional sample
+  data, the README, the changelog and the licence.
 - It contains **no code, text or data from the original Hongfa application**, and it does not
   need the application to work.
 - It bundles **no third-party code**. The scripts use only Node.js built-in modules.
@@ -44,7 +44,7 @@ from; it would not change who owns it.
   or ownership of, any application.
 
 **No Hongfa-related blocker applies to this package.** One item remains for the owner to confirm:
-by listing, the creator warrants to Agensi that they are the original author or hold all
+by listing, the creator warrants to Agensi (Terms of Service last updated 3 December 2026) that they are the original author or hold all
 necessary distribution rights (Agensi Terms 6.3). The package was produced with an AI assistant
 at the owner's direction. The owner should be satisfied that this meets the warranty in their
 jurisdiction. This report does not decide that question.

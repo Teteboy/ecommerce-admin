@@ -497,7 +497,7 @@ products sold outside Agensi.
 
 Decisions:
 
-- **Submitted package:** a new standalone edition (v2.0.0). It analyses the buyer's own exports
+- **Submitted package:** a new standalone edition (v2.0.0, then v2.0.1 after the buyer test on unseen exports). It analyses the buyer's own exports
   with five read-only scripts, and has no network access, no environment variables and no store
   connection.
 - **Connector skill (v1.1.0):** moved to `agensi-skill/connector-edition/`, outside the

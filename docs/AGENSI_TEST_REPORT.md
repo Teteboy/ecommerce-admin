@@ -7,7 +7,10 @@ workspace. The environment:
 - PostgreSQL 16 for the backend tests and the live API;
 - Python 3 with PyYAML, for the independent cross-checks.
 
-The changes are not committed or pushed, as agreed, so **GitHub CI has not run on them yet**.
+**CI:** merged into `master` through PR #12 and PR #13. GitHub Actions run 48529399405 on
+`master` (`c70926f9`) passed all six checks (backend, dashboard, skill, docker, secrets,
+GitGuardian). The `skill` job built the same package (SHA-256 `3287414636cd7cde…b185`), and ran
+the script tests on Node.js 18.
 
 ## 1. Results
 

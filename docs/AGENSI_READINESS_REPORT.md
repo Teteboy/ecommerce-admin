@@ -1,17 +1,22 @@
 # Agensi readiness report: SCHEMACKOZO E-Commerce Manager AI
 
-- **Prepared:** 2026-12-10, on branch `agensi-readiness`. The work is not committed or pushed, as
-  instructed.
+- **Prepared:** 2026-12-10. Merged into `master` through PR #12 (readiness) and PR #13 (skill
+  2.0.1). CI is green on `master` at `c70926f9` (GitHub Actions run 48529399405: backend,
+  dashboard, skill, docker, secrets and GitGuardian all passed).
 - **Creator:** SCHEMACKOZO.
 - **Project owner (declared):** TAMA EUGENE LEGRAND, CEO.
-- **Package:** `dist/agensi/schemackozo-ecommerce-manager-ai.zip`, version 2.0.1, 16 files, 67,096
-  bytes. SHA-256 `3287414636cd7cde320bde2cb366a2d0dabef752079aa6375d5683b772b0b185`.
+- **Package:** `dist/agensi/schemackozo-ecommerce-manager-ai.zip`, version 2.0.1, 16 files,
+  69,089 bytes. SHA-256 `3287414636cd7cde320bde2cb366a2d0dabef752079aa6375d5683b772b0b185`, identical in CI and in a local build from `master`.
+  - The CI artifact `agensi-skill-package` downloads as a 68,595-byte ZIP. That is GitHub's
+    wrapper around the package and its `.sha256` file; the package inside is the 69,089-byte file
+    above.
+  - Check the file you upload with `sha256sum -c schemackozo-ecommerce-manager-ai.zip.sha256`.
 
 ## Status
 
 | Part | Status | Why |
 |---|---|---|
-| **Standalone edition (v2.0.1): the package to submit** | **READY WITH CONDITIONS** | Its functionality matches its claims, it passes all local validation and tests, and it complies with Agensi's published rules without needing an exception. Conditions: CI must run green after you authorise the commit and push, you must test it in your own agent, you must confirm the authorship warranty, and you must set up payouts (checklist §F) |
+| **Standalone edition (v2.0.1): the package to submit** | **READY WITH CONDITIONS** | Its functionality matches its claims, it passes all validation and tests, and it complies with Agensi's published rules without needing an exception. CI is green. Remaining conditions are owner actions: confirm the authorship warranty, set up payouts, and check the name on the form (checklist §F) |
 | **Connector edition (customer-owned installation)** | **BLOCKED** | Agensi's published rules do not settle whether a skill may depend on software the buyer installs from the creator, and the package would trip a scan pattern Agensi describes. Kept out of the ZIP until Agensi confirms in writing (§B) |
 | Self-hosted application, sold separately | NOT READY for commercial distribution | Not part of the Agensi listing. Ownership: the owner states the Hongfa branding was test content only (D1 resolved). Its licence and third-party notices are still open, for Stage 8 (`OWNERSHIP_AND_LICENSING.md`) |
 
@@ -21,7 +26,7 @@ Conditions for marking the standalone edition **READY**:
 |---|---|
 | Functionality matches the listing claims | ✓ The listing draft (§D) claims only what the five scripts do, and every example figure is checked against script output by `clean-package.test.js` |
 | The package passes all local validation | ✓ 17 of 17 checks, and each check is itself tested (`validator.test.js`) |
-| CI is green | **Pending.** All suites pass locally (`AGENSI_TEST_REPORT.md`), but CI runs only after you authorise the commit and push |
+| CI is green | ✓ All six checks pass on `master` at `c70926f9` (run 48529399405), and on PRs #12 and #13 |
 | Security checks pass | ✓ Locally, against our reading of Agensi's 8-point scan (`AGENSI_SECURITY_REVIEW.md`). The real scan runs on upload |
 | Ownership has no unresolved commercialisation blocker | ✓ For the skill: it is new content with no Hongfa code and no third-party material. You still need to confirm you can give the Terms 6.3 warranty for AI-assisted content |
 | Delivery architecture complies with published rules | ✓ No network, no creator-run service, no account, no access code; text-only scripts that run alone. No exception needed |
@@ -37,7 +42,7 @@ The official pages were read on 2026-12-10:
 - Tools in skills
 - Submit on the website
 - Security
-- Terms of Service (last updated 2 July 2026)
+- Terms of Service (effective 2 March 2026; last updated 3 December 2026, rechecked on 2026-12-10)
 
 | Agensi rule (paraphrased) | Source | How the package meets it |
 |---|---|---|
@@ -137,6 +142,9 @@ The audit covered the application, the AI API, the existing skill v1.1.0 and the
 ## E. Pricing
 
 - **$10 one-time:** allowed (minimum $1).
+- **Credits:** buyers can pay for one-time skills with Agensi credits (Terms 4.1, 4.2, 5.1);
+  skills under $5 can only be bought with credits. **Subscriptions cannot be bought with
+  credits**, only by card.
 - **$5/month subscription:** allowed, since it is exactly the minimum.
   - While a subscription is active, the skill must keep working as described, and every update is
     included (Terms 5.5).
@@ -145,17 +153,18 @@ The audit covered the application, the AI API, the existing skill v1.1.0 and the
 - **Revenue share:** you receive 70% of the net sale price, excluding VAT (Terms 6.4 and 7.1).
   - Agensi keeps 30%, and affiliate commission comes out of Agensi's share.
   - Agensi may change the split with 30 days' notice.
-  - Refunds under the 30-day guarantee and chargebacks reverse your share.
+  - Refunds under the 30-day guarantee (for subscriptions, 30 days from the payment concerned;
+    Terms 5.5) and chargebacks reverse your share.
   - You earn nothing from Agensi tool charges; this skill uses none.
 
 ## F. Submission checklist
 
 | # | Item | Who | State |
 |---|---|---|---|
-| 1 | Authorise the commit and push of branch `agensi-readiness`; open the PR | Owner | To do |
-| 2 | CI green on the PR, including the `skill` job and its Node 18 run | CI | After 1 |
+| 1 | Commit, push and merge (PRs #12, #13) | Owner | Done |
+| 2 | CI green, including the `skill` job and its Node 18 run | CI | Done |
 | 3 | Download the CI artifact or rebuild with `node agensi-skill/build.js`; check the SHA-256 matches the `.sha256` file | Owner | After 2 |
-| 4 | Test the skill in your own agent with `examples/` and one real export of your own; try scenarios 7–12 of the test report | Owner | To do |
+| 4 | Test the skill in an agent with `examples/` and real-world exports | Agent session | Done on 2026-12-10 (test report §3b); a test on one of your own store exports is still recommended |
 | 5 | Confirm the authorship and rights warranty (Terms 6.3) for AI-assisted content | Owner | To do |
 | 6 | Agensi account with Creator Mode; payout method connected. Stripe Connect, or Zoneless (USDC) if Stripe does not support Cameroon | Owner | To do |
 | 7 | Check that the name is free (the form refuses duplicates and file-name style names) | Owner | To do |
@@ -169,7 +178,6 @@ The audit covered the application, the AI API, the existing skill v1.1.0 and the
 
 | Issue | Needs | Blocks |
 |---|---|---|
-| CI has not run on these changes | Your authorisation to commit and push | READY status |
 | Test in your own agent | You | Submission (Agensi asks for it) |
 | Terms 6.3 warranty for AI-assisted skill content | Your confirmation; legal advice if in doubt | Submission |
 | Payout method (Stripe or Zoneless) | You | Paid listing |
