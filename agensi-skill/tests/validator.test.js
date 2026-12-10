@@ -16,6 +16,8 @@ const { buildZip, tmp } = require('./support/lib');
 const realZip = buildZip();
 const base = readZip(fs.readFileSync(realZip)).entries.filter((e) => !e.dir);
 const dir = tmp('skz-mut-');
+const VERSION = /\nversion: (\S+)\n/.exec(base.find((e) => e.name === 'SKILL.md').data.toString('utf8'))[1];
+const V = `version: ${VERSION}`;
 let n = 0;
 
 /** Builds a mutated package and returns the ids of the failing checks. */
@@ -58,15 +60,15 @@ test('2. SKILL.md not at the root, or a second SKILL.md', () => {
 });
 
 test('3. invalid YAML frontmatter', () => {
-  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace('version: 2.0.0', 'version:\t2.0.0'))).includes(3));
-  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace('version: 2.0.0', 'version: 2.0.0\nversion: 2.0.1'))).includes(3));
+  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace(V, V.replace(' ', '\t')))).includes(3));
+  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace(V, `${V}\n${V}`))).includes(3));
   assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace('---\n\n# SCHEMACKOZO', '\n# SCHEMACKOZO'))).includes(3));
 });
 
 test('4. missing or weak metadata', () => {
   assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace(/description: >-\n(?: {2}.*\n)+/, 'description: Store helper.\n'))).includes(4));
-  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace('version: 2.0.0', 'version: two'))).includes(4));
-  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace('version: 2.0.0', 'version: 2.1.0'))).includes(4)); // no CHANGELOG entry
+  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace(V, 'version: two'))).includes(4));
+  assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace(V, 'version: 9.9.9'))).includes(4)); // no CHANGELOG entry
   assert.ok(failing((e) => edit(e, 'SKILL.md', (s) => s.replace(/use_cases:\n(?: {2}- .*\n)+/, 'use_cases:\n  - List low stock\n'))).includes(4));
 });
 

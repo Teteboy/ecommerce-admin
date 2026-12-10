@@ -120,26 +120,25 @@ function readTable(file) {
   }
   if (!st.isFile()) throw new InputError('NOT_A_FILE', `"${file}" is not a file.`);
   if (!st.size) throw new InputError('EMPTY_FILE', `"${file}" is empty.`);
-  if (st.size > 20 * 1024 * 1024) throw new InputError('FILE_TOO_LARGE', `"${file}" is over 20 MB. Split it, for example by month.`);
+  if (st.size > 20 * 1024 * 1024) throw new InputError('FILE_TOO_LARGE', `"${file}" is over 20 MB. Split it, e.g. by month.`);
   const buf = fs.readFileSync(file);
-  if (buf[0] === 0x50 && buf[1] === 0x4b) throw new InputError('NOT_TEXT', `"${file}" is a spreadsheet (.xlsx) or ZIP. Export it as CSV first.`);
-  if (buf.includes(0)) throw new InputError('NOT_TEXT', `"${file}" is not a text file. Export it as CSV or JSON.`);
+  if ((buf[0] === 0x50 && buf[1] === 0x4b) || buf.includes(0)) throw new InputError('NOT_TEXT', `"${file}" is not CSV or JSON text (a spreadsheet must be saved as CSV first).`);
   let text = buf.toString('utf8');
   const notes = [];
   if (text.includes('\ufffd')) (text = buf.toString('latin1')), notes.push('The file is not UTF-8 and was read as Latin-1; check accented names.');
   text = text.replace(/^\ufeff/, '');
   const t = /^\s*[[{]/.test(text) ? parseJson(text) : parseCsv(text);
   if (!t.records.length) throw new InputError('NO_ROWS', `"${file}" has no data rows.`);
-  if (t.records.length > 200000) throw new InputError('TOO_MANY_ROWS', `"${file}" has over 200,000 rows. Split it, for example by month.`);
+  if (t.records.length > 200000) throw new InputError('TOO_MANY_ROWS', `"${file}" has over 200,000 rows. Split it, e.g. by month.`);
   return Object.assign(t, { notes });
 }
 
-/** Finds the file's column for each field from accepted names (English and French). */
+/** Finds the file's column for each field; accepted names are tried in their order of priority. */
 function mapColumns(headers, aliases) {
   const map = {};
   const used = new Set();
   for (const [field, names] of Object.entries(aliases)) {
-    const hit = headers.find((h) => !used.has(h) && names.includes(norm(h)));
+    const hit = names.map((n) => headers.find((h) => !used.has(h) && norm(h) === n)).find(Boolean);
     if (hit) (map[field] = hit), used.add(hit);
   }
   return { map, ignored: headers.filter((h) => !used.has(h)) };
@@ -199,13 +198,13 @@ function run(main) {
 // ==== END SHARED INPUT BLOCK ======================================================================
 
 const ALIASES = {
-  sku: ['sku', 'reference', 'ref', 'product_code', 'code', 'item_code', 'article', 'code_article'],
-  name: ['name', 'product', 'product_name', 'title', 'nom', 'produit', 'designation', 'libelle'],
-  price: ['price', 'unit_price', 'selling_price', 'sale_price', 'prix', 'prix_de_vente', 'prix_unitaire', 'pu'],
-  cost: ['cost', 'cost_price', 'purchase_price', 'buying_price', 'cout', 'prix_d_achat', 'prix_achat', 'cout_unitaire'],
-  stock: ['stock', 'stock_quantity', 'quantity', 'qty', 'on_hand', 'quantity_on_hand', 'inventory', 'quantite', 'qte', 'stock_disponible'],
+  sku: ['sku', 'variant_sku', 'reference', 'ref', 'product_code', 'item_code', 'code', 'code_article', 'article', 'handle'],
+  name: ['name', 'product_name', 'title', 'product', 'nom', 'nom_du_produit', 'produit', 'designation', 'libelle'],
+  price: ['price', 'variant_price', 'regular_price', 'unit_price', 'selling_price', 'sale_price', 'prix', 'prix_de_vente', 'prix_unitaire', 'pu'],
+  cost: ['cost', 'cost_per_item', 'cost_price', 'unit_cost', 'purchase_price', 'buying_price', 'cout', 'prix_d_achat', 'prix_achat', 'cout_unitaire'],
+  stock: ['stock', 'stock_quantity', 'variant_inventory_qty', 'inventory_quantity', 'quantity_on_hand', 'on_hand', 'available', 'quantity', 'qty', 'inventory', 'quantite', 'qte', 'stock_disponible'],
   threshold: ['low_stock_threshold', 'reorder_level', 'reorder_point', 'min_stock', 'minimum_stock', 'alert_level', 'seuil', 'seuil_d_alerte', 'stock_minimum'],
-  category: ['category', 'category_name', 'categorie', 'famille', 'rayon'],
+  category: ['category', 'categories', 'product_category', 'product_type', 'type', 'category_name', 'categorie', 'famille', 'rayon'],
   status: ['status', 'state', 'active', 'is_active', 'statut', 'etat', 'actif'],
   currency: ['currency', 'devise', 'monnaie'],
 };

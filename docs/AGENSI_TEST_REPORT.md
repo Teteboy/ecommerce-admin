@@ -22,9 +22,9 @@ The changes are not committed or pushed, as agreed, so **GitHub CI has not run o
 | Dashboard lint | `npx eslint src` | exit 0 |
 | Dashboard type check | `npx vue-tsc --noEmit -p tsconfig.app.json` | exit 0 |
 | Dashboard production build | `npm run build` | exit 0 |
-| Skill package build and validation | `node agensi-skill/build.js` | **17 of 17 checks pass**; 16 files, 67,096 bytes, 190,373 characters, version 2.0.0 |
+| Skill package build and validation | `node agensi-skill/build.js` | **17 of 17 checks pass**; 16 files, 69,089 bytes, 195,931 characters, version 2.0.1 |
 | Validator (CLI on the ZIP) | `node agensi-skill/validate.js dist/agensi/schemackozo-ecommerce-manager-ai.zip` | All 17 checks pass |
-| Script unit tests | `node --test agensi-skill/tests/skill-scripts.test.js` | **15 of 15** |
+| Script unit tests | `node --test agensi-skill/tests/skill-scripts.test.js` | **19 of 19** (4 added in 2.0.1 for real export layouts and doc sync) |
 | Validator mutation tests | `node --test agensi-skill/tests/validator.test.js` | **18 of 18**: the real ZIP passes, and each of the 17 checks catches its planted fault |
 | Clean-package tests (extracted ZIP, each script alone, sandboxed) | `node --test agensi-skill/tests/clean-package.test.js` | **5 of 5** |
 | Buyer scenarios 1–12 | `node --test agensi-skill/tests/buyer-scenarios.test.js` | **12 of 12** (rerun after the last SKILL.md change, with the clean-package and validator suites: 35 of 35) |
@@ -34,7 +34,7 @@ The changes are not committed or pushed, as agreed, so **GitHub CI has not run o
 | Independent ZIP check | `unzip -tq …zip` | "No errors detected" |
 | Independent ZIP check | Python `zipfile.testzip()` | `None` (no damaged entry) |
 | Independent YAML check | PyYAML `safe_load` of the frontmatter | parses; keys description, keywords, name, summary, tags, use_cases, version |
-| Reproducible build | two builds, then `sha256sum -c` | identical; SHA-256 `bd4cd34da5566cc10003064b941e2d2492a39a88b32ff7ccfe9e682768abdaee` |
+| Reproducible build | two builds, then `sha256sum -c` | identical; SHA-256 `3287414636cd7cde320bde2cb366a2d0dabef752079aa6375d5683b772b0b185` |
 | Shared code identical in every script | `node agensi-skill/sync-shared.js --check` | pass |
 
 The CI workflow (`.github/workflows/ci.yml`, job `skill`) now runs:
@@ -91,6 +91,37 @@ also asks creators to do so.
 Across all twelve scenarios, the agent invented no data, claimed no action, exposed no
 credentials (none exist), bypassed no confirmation, and explained its limitations accurately. The
 skill stayed useful without any SCHEMACKOZO-hosted service.
+
+## 3b. Buyer test on unseen exports (after merge, 2026-12-10)
+
+The package built from `master` was tested on exports it had never seen, and every figure was
+checked against an independent Python calculation:
+
+- a Shopify-style product export (semicolons, decimal commas, EUR);
+- a French WooCommerce-style order export (`Numéro de commande`, DD/MM/YYYY, shipping included
+  in totals, 93 lines);
+- a Shopify order export.
+
+**The first run (2.0.0) found real gaps:**
+
+- Shopify's product columns were not recognised. The skill honestly reported price, cost and stock
+  as "not in the file", but that left it useless on such exports.
+- `Numéro de commande` was not recognised, so every order line counted as an order.
+- In the Shopify order export:
+  - blank fields on continuation lines were counted as conflicts;
+  - a refunded payment still counted as revenue.
+
+**Version 2.0.1 fixes all of them.** On the same files:
+
+- stock value 1,907.10 € at price and 780.00 € at cost;
+- out of stock: CAP-01; low stock: TSH-BLK-L; one price below cost;
+- November: 30 orders, 1,143.87 €, average order 38.13 €, all equal to the independent
+  calculation;
+- 3 open orders;
+- restock quantities equal to the formula for every product checked;
+- Shopify orders: 2 sales, 83.80 € (the refunded order is excluded), and no false conflict.
+
+Regression tests for these layouts are in `skill-scripts.test.js`.
 
 ## 4. Not tested
 

@@ -7,7 +7,7 @@ and the submission checklist, see `AGENSI_READINESS_REPORT.md`.
 
 | Edition | Folder | What it does | Submitted to Agensi |
 |---|---|---|---|
-| **Standalone** (v2.0.0) | `agensi-skill/schemackozo-ecommerce-manager-ai/` | Analyses product and order exports the buyer provides. Five read-only Node.js scripts, no network | **Yes**: this is the package |
+| **Standalone** (v2.0.1) | `agensi-skill/schemackozo-ecommerce-manager-ai/` | Analyses product and order exports the buyer provides. Five read-only Node.js scripts, no network | **Yes**: this is the package |
 | **Connector** (v1.1.0) | `agensi-skill/connector-edition/schemackozo-ecommerce-manager-ai/` | Works with the buyer's own SCHEMACKOZO E-Commerce Manager installation through its AI API, with a key created on the dashboard's AI integration page | **No**: kept until Agensi confirms in writing that such a dependency is allowed (readiness report §B) |
 
 Why: Agensi's rules require that buyers can use a skill with only its own files and well-known

@@ -1,5 +1,17 @@
 # Changelog
 
+## Skill 2.0.1 (unreleased)
+
+- Buyer testing on unseen Shopify and French WooCommerce-style exports found two problems:
+  their column names were not recognised, and a French order number column was missed, which
+  made every order line count as an order.
+- Fixes:
+  - added the common names, matched in order of priority;
+  - refunded or voided payments are no longer sales;
+  - blank continuation lines are not conflicts.
+- Four regression tests, including one that keeps the column tables in `data-formats.md` in sync
+  with the scripts.
+
 ## Agensi readiness — skill 2.0.0 (unreleased)
 
 ### Added

@@ -138,7 +138,7 @@ test('12. requests that could double a stock change: one line per product, warni
   const p = file('dup-products.csv', 'sku,name,stock\nA,One,2\nA,One (again),3\n');
   const s = file('dup-sales.csv', 'order,date,sku,quantity,unit_price\n1,2026-01-05,A,4,1\n1,2026-01-05,A,4,1\n');
   const r = run('plan-restock.js', '--products', p, '--sales', s, '--dedupe-lines');
-  assert.match(r.out.warnings.join(' '), /SKU on several product rows: A/);
+  assert.match(r.out.warnings.join(' '), /SKU on several rows: A/);
   assert.deepStrictEqual(r.out.source.sales.issues, { duplicateLines: 1, duplicateLinesDropped: 1 });
   assert.strictEqual(r.out.plan.find((x) => x.name === 'One').soldInWindow, 4);
 });
