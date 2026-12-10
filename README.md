@@ -57,9 +57,17 @@ See [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md) and [docs/API_REFERENCE.md]
 
 ### Agent skill
 
-`agensi-skill/` contains the **SCHEMACKOZO E-Commerce Manager AI** skill for AI agents (sold on
-Agensi). It lets an agent work with the store through the AI API, confirming every change with the
-user first. Building and publishing it: [docs/AGENSI_SKILL.md](docs/AGENSI_SKILL.md).
+`agensi-skill/` contains the **SCHEMACKOZO E-Commerce Manager AI** skill for AI agents, in two
+editions:
+
+- **Standalone edition:** the one submitted to Agensi. It analyses the buyer's own product and
+  order exports (stock alerts, restocking, revenue, comparisons, open orders, catalogue errors)
+  with read-only scripts, and needs no connection.
+- **Connector edition:** works with this application through the AI API. It is kept out of the
+  submission until Agensi confirms the design in writing.
+
+How to build and publish it: [docs/AGENSI_SKILL.md](docs/AGENSI_SKILL.md). Readiness and the
+submission checklist: [docs/AGENSI_READINESS_REPORT.md](docs/AGENSI_READINESS_REPORT.md).
 
 ## 🛠 Tech Stack
 
@@ -275,9 +283,16 @@ API. `deploy/nginx/` holds a tested Nginx configuration with the security header
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📝 License
+## 📝 Ownership and license
 
-© SCHEMACKOZO. Licensing terms for distribution are being finalised; see `docs/IMPLEMENTATION_PLAN.md` (decision D1).
+- **Project owner (declared):** Tama Eugene Legrand, CEO of SCHEMACKOZO.
+- **History:** the first commit carried "Hongfa Admin" / Hongfa Factory Germany GmbH branding.
+  The owner states this was test content only; the application was not built for that company.
+- **Status:** licensing terms for distributing the application are being finalised (decision D1 in
+  `docs/IMPLEMENTATION_PLAN.md`).
+- **The Agensi skill (standalone edition):** new content, with its own licence.
+
+Details: [docs/OWNERSHIP_AND_LICENSING.md](docs/OWNERSHIP_AND_LICENSING.md).
 
 ## 📞 Support
 

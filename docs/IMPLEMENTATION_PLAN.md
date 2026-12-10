@@ -487,3 +487,31 @@ Verification:
   - no console errors besides the deliberate failed sign-in.
 
 Next: Stage 8 — commercial packaging.
+
+### Agensi readiness review, 2026-12-10 (branch `agensi-readiness`, not committed)
+
+Done at the owner's request, before Stage 8. Agensi's current rules were read on 2026-12-10. They
+say that a skill must work with only its own files and well-known software the buyer already uses,
+that it must not depend on a service or app the creator runs, and that a package must not promote
+products sold outside Agensi.
+
+Decisions:
+
+- **Submitted package:** a new standalone edition (v2.0.0). It analyses the buyer's own exports
+  with five read-only scripts, and has no network access, no environment variables and no store
+  connection.
+- **Connector skill (v1.1.0):** moved to `agensi-skill/connector-edition/`, outside the
+  submission. It is marked BLOCKED until Agensi confirms in writing that it may depend on the
+  buyer's own installation.
+- **Tests:** the flaky API-key test was fixed by parsing the key with its documented format, and
+  the low-stock analytics operation got its missing test.
+
+Status: READY WITH CONDITIONS. See `docs/AGENSI_READINESS_REPORT.md`.
+
+Next: Stage 8, commercial packaging (application licence, `THIRD_PARTY_NOTICES`, source package),
+once the owner approves.
+
+Owner decision D1 (2026-12-10): the owner states that the Hongfa branding in the first commit was
+test content only, and that the application was not built for Hongfa Factory Germany GmbH. The
+historical references stay in the audit documents. The application's licence and third-party
+notices are left for Stage 8.

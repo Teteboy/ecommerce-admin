@@ -1,12 +1,20 @@
 SCHEMACKOZO E-Commerce Manager AI — agent skill
-Copyright (c) 2026 SCHEMACKOZO (https://www.schemackozo.com). All rights reserved.
+Copyright (c) 2026 SCHEMACKOZO. All rights reserved.
 
-You may use this skill with SCHEMACKOZO E-Commerce Manager installations you are entitled to use,
-under the terms of the marketplace or agreement through which you obtained it. No other rights are
-granted. In particular, you may not resell, redistribute or publish this skill or modified copies
-of it without written permission from SCHEMACKOZO.
+This licence covers the contents of this skill package: SKILL.md, the reference documents, the
+scripts in scripts/, the example files and this README. It does not cover any other software,
+and it does not grant any right to, or ownership of, any application.
+
+You may use this skill through your AI agent under the terms of the marketplace through which you
+obtained it. In particular, you may not copy, save, export, resell, sublicense, publish or share
+the skill or modified copies of it, unless those terms or SCHEMACKOZO in writing allow it.
+
+The example files contain fictional data. Any resemblance to real businesses or people is
+coincidental.
 
 THE SKILL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
 LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NON-INFRINGEMENT. YOU REMAIN RESPONSIBLE FOR CONFIRMING EVERY CHANGE THE AGENT PROPOSES TO YOUR
-STORE.
+NON-INFRINGEMENT. ITS REPORTS AND SUGGESTIONS ARE BASED ONLY ON THE FILES YOU PROVIDE; YOU REMAIN
+RESPONSIBLE FOR CHECKING THEM AND FOR ANY DECISION OR CHANGE YOU MAKE IN YOUR OWN SYSTEMS. THIS
+DOES NOT LIMIT ANY RIGHT YOU HAVE UNDER THE MARKETPLACE'S TERMS OR UNDER LAW THAT CANNOT BE
+EXCLUDED.

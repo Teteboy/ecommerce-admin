@@ -1,0 +1,28 @@
+sku,name,category,price,cost,stock,low_stock_threshold,status,currency
+RIZ-25,Riz parfumé 25 kg,Épicerie,18500,15200,6,10,active,XAF
+RIZ-5,Riz parfumé 5 kg,Épicerie,4200,3300,22,15,active,XAF
+HUI-1,Huile végétale 1 L,Épicerie,1350,1050,0,24,active,XAF
+HUI-5,Huile végétale 5 L,Épicerie,6200,4900,9,8,active,XAF
+SUC-1,Sucre en poudre 1 kg,Épicerie,900,700,48,20,active,XAF
+LAI-400,Lait en poudre 400 g,Épicerie,2600,2050,14,12,active,XAF
+CAF-250,Café moulu 250 g,Épicerie,2900,2100,11,6,active,XAF
+SPA-500,Spaghetti 500 g,Épicerie,650,480,80,30,active,XAF
+TOM-400,Concentré de tomate 400 g,Épicerie,750,560,35,24,active,XAF
+EAU-15,"Eau minérale 1,5 L (pack de 6)",Boissons,2400,1800,40,20,active,XAF
+JUS-1,Jus d'ananas 1 L,Boissons,1500,1100,3,10,active,XAF
+SOD-33,Soda 33 cl (pack de 6),Boissons,2700,2050,26,12,active,XAF
+SAV-200,Savon de ménage 200 g,Hygiène,300,210,120,40,active,XAF
+DET-1,Détergent en poudre 1 kg,Hygiène,1800,1350,17,15,active,XAF
+DEN-75,Dentifrice 75 ml,Hygiène,1100,760,30,15,active,XAF
+PAP-4,Papier toilette (4 rouleaux),Hygiène,1200,1250,25,15,active,XAF
+COU-M,Couches bébé taille M (30),Bébé,6500,5100,7,6,active,XAF
+LIN-M,Lingettes bébé (72),Bébé,1900,1400,0,10,active,XAF
+PIL-AA,Piles AA (lot de 4),Maison,1600,1000,18,10,active,XAF
+BOU-6,Bougies (lot de 6),Maison,800,520,-2,10,active,XAF
+ALL-50,Allumettes (lot de 10 boîtes),Maison,500,320,60,20,active,XAF
+SEA-10,Seau plastique 10 L,Maison,2500,1700,12,5,active,XAF
+GAZ-6,Recharge de gaz 6 kg,Maison,7500,6400,4,5,active,XAF
+RIZ-25B,Riz parfumé 25 kg,Épicerie,18500,15200,2,10,active,XAF
+THE-25,Thé vert (25 sachets),Épicerie,1000,,19,10,active,XAF
+OLD-RAD,Radio portable (ancien modèle),Maison,9900,7200,3,2,archived,XAF
+SUC-1,Sucre en morceaux 1 kg,Épicerie,n/c,780,10,10,active,XAF

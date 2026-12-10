@@ -14,7 +14,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
-const SCRIPTS = path.join(__dirname, '..', 'schemackozo-ecommerce-manager-ai', 'scripts');
+const SCRIPTS = path.join(__dirname, '..', 'connector-edition', 'schemackozo-ecommerce-manager-ai', 'scripts');
 
 // Test keys are generated per run, in the real format; nothing here is a real credential.
 const b64url = (n) => crypto.randomBytes(n).toString('base64url');
