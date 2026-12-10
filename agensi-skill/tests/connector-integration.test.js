@@ -16,7 +16,7 @@ const { spawn } = require('node:child_process');
 
 const ORIGIN = process.env.SKZ_IT_ORIGIN;
 const skip = !ORIGIN || !process.env.SKZ_IT_EMAIL || !process.env.SKZ_IT_PASSWORD ? 'set SKZ_IT_ORIGIN, SKZ_IT_EMAIL and SKZ_IT_PASSWORD to run' : false;
-const SCRIPTS = path.join(__dirname, '..', 'schemackozo-ecommerce-manager-ai', 'scripts');
+const SCRIPTS = path.join(__dirname, '..', 'connector-edition', 'schemackozo-ecommerce-manager-ai', 'scripts');
 const API_URL = `${ORIGIN}/api/v1/ai`;
 const SKU = `SKILL-IT-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 

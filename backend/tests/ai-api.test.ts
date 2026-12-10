@@ -1,5 +1,6 @@
 import { OPERATIONS } from '../src/ai/operations';
 import { ALL_SCOPES, Scope } from '../src/ai/scopes';
+import { hashKey, KEY_PATTERN } from '../src/services/apiKeyService';
 import { query } from '../src/config/database';
 import { api, auth, closeDb, createProduct, resetDb, setSettings, userWithToken } from './helpers';
 
@@ -24,15 +25,53 @@ afterAll(closeDb);
 describe('API key management (dashboard)', () => {
   it('creates a key that is shown once and stored only as a hash', async () => {
     const { key, id, body } = await newKey(['products:read']);
-    expect(key).toMatch(/^skz_[0-9a-f]{12}_[A-Za-z0-9_-]{43}$/);
+    // Parse with the documented format. The secret is base64url and may itself contain "_",
+    // so splitting the key on "_" would cut it at the wrong place.
+    const parts = KEY_PATTERN.exec(key);
+    expect(parts).not.toBeNull();
+    const [, prefix, secret] = parts!;
+    expect(secret).toHaveLength(43);
     expect(body.message).toMatch(/will not be shown again/);
-    const row = (await query('SELECT key_hash, prefix FROM api_keys WHERE id = $1', [id])).rows[0];
-    expect(row.key_hash).not.toContain(key.split('_')[2]);
-    expect(row.key_hash).toHaveLength(64);
+    expect(JSON.stringify(body)).not.toMatch(/key_hash|keyHash/);
+
+    // Only a SHA-256 hash of the whole key is stored, never the key or its secret part.
+    const row = (await query('SELECT * FROM api_keys WHERE id = $1', [id])).rows[0];
+    expect(row.key_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(row.key_hash).toBe(hashKey(key));
+    expect(row.prefix).toContain(prefix);
+    for (const value of Object.values(row)) {
+      const text = typeof value === 'string' ? value : JSON.stringify(value);
+      expect(text ?? '').not.toContain(secret);
+    }
+
+    // Later reads never return the key or its hash.
     const list = await api().get('/api/ai-keys').set(auth(admin.token));
-    expect(JSON.stringify(list.body)).not.toContain(key);
+    expect(JSON.stringify(list.body)).not.toContain(secret);
     expect(JSON.stringify(list.body)).not.toContain(row.key_hash);
+    const one = await api().get(`/api/ai-keys/${id}`).set(auth(admin.token));
+    expect(one.status).toBe(200);
+    expect(JSON.stringify(one.body)).not.toContain(secret);
+    expect(JSON.stringify(one.body)).not.toContain(row.key_hash);
     expect(list.body.data[0]).toMatchObject({ id, prefix: row.prefix, scopes: ['products:read'], status: 'active' });
+  });
+
+  it('parses keys whose secret contains underscores and dashes', () => {
+    const secret = '_ab_cd-ef_' + 'x'.repeat(33); // 43 characters, starts with "_"
+    const key = `skz_0123456789ab_${secret}`;
+    const m = KEY_PATTERN.exec(key);
+    expect(m && m[1]).toBe('0123456789ab');
+    expect(m && m[2]).toBe(secret);
+    expect(key.split('_')[2]).toBe(''); // what the old test did: an empty "secret"
+    expect(KEY_PATTERN.test(`skz_0123456789ab_${secret}x`)).toBe(false);
+    expect(KEY_PATTERN.test(`skz_0123456789AB_${secret}`)).toBe(false);
+  });
+
+  it('returns a different key on each creation and never repeats it', async () => {
+    const a = await newKey(['products:read']);
+    const b = await newKey(['products:read']);
+    expect(a.key).not.toBe(b.key);
+    const list = await api().get('/api/ai-keys').set(auth(admin.token));
+    for (const k of [a.key, b.key]) expect(JSON.stringify(list.body)).not.toContain(KEY_PATTERN.exec(k)![2]);
   });
 
   it('describes the API for the AI Integration page (admins only)', async () => {
@@ -443,6 +482,20 @@ describe('analytics and reports', () => {
     const csv = await api().get(`${AI}/reports/sales?period=monthly&startDate=2026-01-01&endDate=2026-03-31&format=csv`).set(bearer(key));
     expect(csv.headers['content-type']).toMatch(/text\/csv/);
     expect(csv.text.split('\r\n')[0]).toBe('"period","orders","revenue","averageOrderValue","uniqueCustomers"');
+  });
+
+  it('low-stock analytics: alert levels with units sold in the period, analytics:read only', async () => {
+    const low = await createProduct({ name: 'Beans', sku: 'BEANS', stock: 1 });
+    await query('UPDATE products SET low_stock_threshold = 5 WHERE id = $1', [low]);
+    const o = (await query(`INSERT INTO orders (order_number, status, payment_status, total, currency, created_at) VALUES ('T-BEANS', 'delivered', 'paid', 300, 'XAF', '2026-03-08T12:00:00Z') RETURNING id`)).rows[0].id;
+    await query(`INSERT INTO order_items (order_id, product_id, product_name, sku, quantity, price, total) VALUES ($1, $2, 'Beans', 'BEANS', 3, 100, 300)`, [o, low]);
+    const { key } = await newKey(['analytics:read']);
+    const res = await api().get(`${AI}/analytics/low-stock?startDate=2026-03-01&endDate=2026-03-31`).set(bearer(key));
+    expect(res.status).toBe(200);
+    const row = res.body.data.find((r: any) => r.sku === 'BEANS');
+    expect(row).toMatchObject({ name: 'Beans', stockQuantity: 1, lowStockThreshold: 5, unitsSoldInPeriod: 3 });
+    const denied = await api().get(`${AI}/analytics/low-stock`).set(bearer((await newKey(['inventory:read'])).key));
+    expect(denied.status).toBe(403);
   });
 
   it('rejects malformed dates', async () => {

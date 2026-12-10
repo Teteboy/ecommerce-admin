@@ -1,62 +1,55 @@
 # SCHEMACKOZO E-Commerce Manager AI
 
-An agent skill that connects your AI assistant to **your own SCHEMACKOZO E-Commerce Manager store**.
-Ask questions and give instructions in plain language. The assistant works through the store's
-secure, permission-controlled API, and asks you before it changes anything.
-
-Made by **SCHEMACKOZO**: https://www.schemackozo.com
-
-## What you can ask
-
-- "What's running low, and how many days of stock do we have left?"
-- "24 bags of rice arrived, invoice 4411."
-- "Which orders are waiting to be shipped? Mark ORD-… as shipped with tracking 1Z999…"
-- "How did November go compared with October? What sold best?"
-- "Raise the shirts by 10 %." (You see every new price before anything changes.)
-- "Give me the inventory report as a CSV file."
+An agent skill by SCHEMACKOZO that turns your shop's product and order exports into clear
+answers: what is running out, what to reorder and how much, what sold, how this month compares
+with last month, which orders are waiting, and what is wrong in your catalogue.
 
 ## What you need
 
-1. **A running SCHEMACKOZO E-Commerce Manager installation**, version 1.2 or later, reachable from
-   where your agent runs. HTTPS is recommended.
-2. **An API key** from the **AI integration** page of your store dashboard. Give it only the
-   permissions the assistant needs.
-3. **The two settings in your agent's environment** (see `references/installation.md`):
-   ```
-   SCHEMACKOZO_API_URL=https://your-store.example.com/api/v1/ai
-   SCHEMACKOZO_API_KEY=<the key from the dashboard>
-   ```
-4. **Optional: Node.js 18 or later** for the bundled helper scripts. Without Node.js, the assistant
-   can use curl or its own HTTP tool.
+- An AI agent that can run Node.js 18 or later (most coding and desktop agents can).
+- Your own exports, as CSV or JSON: a product list (with stock) and/or an order list. Any shop
+  system, point of sale or spreadsheet works. Column names in English or French are recognised.
 
-## Safety by design
+You need no account, API key, subscription or other software. The skill reads only the files you
+give it, never connects to a website, and never changes anything in your shop.
 
-- **Your store enforces the permissions.** A read-only key cannot change anything.
-- **The assistant confirms every change with you first.** It shows old and new values, the effect
-  on stock, and the currency.
-- **The key stays secret.** The skill sends it only to your store's address and never displays it.
-  The scripts refuse plain HTTP on public addresses and refuse redirects.
-- **No data goes anywhere else.** The skill contacts no server other than your store.
-- **Everything is recorded.** Every change and every refused attempt appears in the dashboard
-  (**AI integration → Activity**).
-- **Some things are out of the skill's reach:** payment status, user accounts and API keys. These
-  stay in the dashboard.
+## What you can ask
+
+- "Show me all products that are running out of stock."
+- "Help me identify products that need restocking, and how many to order."
+- "Analyze my sales for the last 30 days."
+- "Which products generated the highest revenue in November?"
+- "Compare this month's sales with last month."
+- "Give me a summary of pending orders."
+- "Find inconsistencies in my product catalogue."
+- "Generate a business performance report."
+
+Every figure is computed from your file by the scripts in `scripts/`. The agent states the period,
+the assumptions and any data problems it found. Recommendations are labelled as such.
+
+## Try it
+
+`examples/sample-products.csv` and `examples/sample-orders.csv` describe a fictional shop selling
+in XAF. Some mistakes are planted in them on purpose so the checks have something to find: a
+duplicate SKU, a price below cost, a negative stock, an invalid price and a duplicated order line.
+Ask your agent to analyse them before using your own data.
 
 ## Contents
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `SKILL.md` | Instructions the agent follows |
-| `references/` | Installation, permissions, products, inventory, orders, customers, analytics and reports, security, troubleshooting, full API reference |
-| `examples/` | Example conversations |
-| `scripts/check-configuration.js` | Checks your two settings locally, without contacting any server |
-| `scripts/validate-connection.js` | Connects to your store and lists what the key may do |
-| `scripts/call-api.js` | Makes one API request without exposing the key |
-| `.env.example` | The settings to provide, with placeholders |
+| `SKILL.md` | Instructions for the agent |
+| `scripts/` | Five read-only analysis scripts (Node.js, no dependencies) |
+| `references/` | Capabilities, data formats, examples, security, troubleshooting |
+| `examples/` | Sample product and order exports (fictional data) |
+| `CHANGELOG.md` | Version history |
+| `LICENSE.txt` | Terms of use |
 
-## Support
+## Limits
 
-Questions about the store software, or about this skill: https://www.schemackozo.com
-
-When reporting a problem, include the `requestId` from the error message. Never include your API
-key.
+- The skill analyses exports; it does not update stock, orders, payments or products.
+- Figures are as recent as your export.
+- Restock suggestions use recent average sales and do not model seasonality, promotions or
+  supplier minimums.
+- Currencies are reported separately, never converted.
+- Not accounting or tax advice.

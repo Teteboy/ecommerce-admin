@@ -72,8 +72,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   skill:
-    # The Agensi skill package: packaging rules, script tests against a mock API, and the scripts
-    # against a real API built from this commit. See agensi-skill/ and docs/AGENSI_SKILL.md.
+    # The Agensi submission package (standalone analysis skill): build the ZIP, run the 17 checks
+    # on it, test the scripts, run each script alone from the extracted ZIP in a sandbox, and the
+    # 12 buyer scenarios. Then the connector edition (kept out of the submission until Agensi
+    # confirms it in writing): its checks, mock-API tests and tests against a real API built from
+    # this commit. See agensi-skill/ and docs/AGENSI_READINESS_REPORT.md.
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -92,10 +95,16 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - name: Package checks
-        run: node agensi-skill/build.js --check
-      - name: Script and package tests (Node 22)
-        run: node --test agensi-skill/tests/scripts.test.js agensi-skill/tests/package.test.js
+      - name: Build and validate the submission ZIP (17 checks)
+        run: node agensi-skill/build.js
+      - name: Submission package tests (Node 22)
+        run: >-
+          node --test agensi-skill/tests/skill-scripts.test.js agensi-skill/tests/validator.test.js
+          agensi-skill/tests/clean-package.test.js agensi-skill/tests/buyer-scenarios.test.js
+      - name: Connector edition checks and mock-API tests (not submitted)
+        run: |
+          node agensi-skill/connector-edition/check.js --check
+          node --test agensi-skill/tests/connector-scripts.test.js agensi-skill/tests/connector-package.test.js
       - name: Start an API from this commit
         working-directory: backend
         env:
@@ -119,17 +128,17 @@ jobs:
         env:
           SKZ_IT_ORIGIN: http://127.0.0.1:5000
           SKZ_IT_EMAIL: skill-it@example.com
-        run: node --test agensi-skill/tests/integration.test.js
+        run: node --test agensi-skill/tests/connector-integration.test.js
       - name: Scripts on the oldest supported Node.js (18)
         uses: actions/setup-node@v4
         with:
           node-version: 18
-      - run: node --test agensi-skill/tests/scripts.test.js
-      - name: Build the ZIP
+      - run: node --test agensi-skill/tests/skill-scripts.test.js agensi-skill/tests/connector-scripts.test.js
+      - name: Rebuild the ZIP for the artifact
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node agensi-skill/build.js
+      - run: node agensi-skill/build.js && (cd dist/agensi && sha256sum -c --strict schemackozo-ecommerce-manager-ai.zip.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: agensi-skill-package

@@ -1,0 +1,291 @@
+order_number,order_date,status,payment_status,customer_email,sku,product_name,quantity,unit_price,line_total,order_total,currency
+CMD-1001,2026-09-01,delivered,paid,h.fotso@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,2500,XAF
+CMD-1002,2026-09-01,delivered,paid,e.kouassi@example.com,SOD-33,Soda 33 cl (pack de 6),1,2700,2700,2700,XAF
+CMD-1003,2026-09-02,cancelled,unpaid,l.abena@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,1100,XAF
+CMD-1004,2026-09-02,delivered,paid,k.mensah@example.com,SPA-500,Spaghetti 500 g,6,650,3900,3900,XAF
+CMD-1005,2026-09-02,delivered,paid,g.ndiaye@example.com,RIZ-25,Riz parfumé 25 kg,2,18500,37000,38200,XAF
+CMD-1005,2026-09-02,delivered,paid,g.ndiaye@example.com,SAV-200,Savon de ménage 200 g,4,300,1200,38200,XAF
+CMD-1006,2026-09-03,delivered,paid,g.ndiaye@example.com,PIL-AA,Piles AA (lot de 4),1,1600,1600,2500,XAF
+CMD-1006,2026-09-03,delivered,paid,g.ndiaye@example.com,SAV-200,Savon de ménage 200 g,3,300,900,2500,XAF
+CMD-1007,2026-09-04,delivered,paid,d.mbarga@example.com,HUI-5,Huile végétale 5 L,1,6200,6200,6200,XAF
+CMD-1008,2026-09-04,delivered,paid,f.traore@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,750,XAF
+CMD-1009,2026-09-05,delivered,paid,h.fotso@example.com,DET-1,Détergent en poudre 1 kg,2,1800,3600,4700,XAF
+CMD-1009,2026-09-05,delivered,paid,h.fotso@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,4700,XAF
+CMD-1010,2026-09-05,delivered,paid,l.abena@example.com,PAP-4,Papier toilette (4 rouleaux),2,1200,2400,2400,XAF
+CMD-1010,2026-09-05,delivered,paid,l.abena@example.com,PAP-4,Papier toilette (4 rouleaux),2,1200,2400,2400,XAF
+CMD-1011,2026-09-07,delivered,paid,f.traore@example.com,PAP-4,Papier toilette (4 rouleaux),1,1200,1200,1200,XAF
+CMD-1012,2026-09-07,delivered,paid,b.essomba@example.com,JUS-1,Jus d'ananas 1 L,1,1500,1500,1500,XAF
+CMD-1013,2026-09-08,delivered,paid,awa.n@example.com,SUC-1,Sucre en poudre 1 kg,2,900,1800,1800,XAF
+CMD-1014,2026-09-08,delivered,paid,c.diallo@example.com,HUI-5,Huile végétale 5 L,2,6200,12400,17800,XAF
+CMD-1014,2026-09-08,delivered,paid,c.diallo@example.com,SUC-1,Sucre en poudre 1 kg,6,900,5400,17800,XAF
+CMD-1015,2026-09-08,delivered,paid,d.mbarga@example.com,SPA-500,Spaghetti 500 g,2,650,1300,1300,XAF
+CMD-1016,2026-09-09,delivered,paid,f.traore@example.com,SAV-200,Savon de ménage 200 g,2,300,600,600,XAF
+CMD-1017,2026-09-09,delivered,paid,f.traore@example.com,RIZ-25,Riz parfumé 25 kg,2,18500,37000,42400,XAF
+CMD-1017,2026-09-09,delivered,paid,f.traore@example.com,SOD-33,Soda 33 cl (pack de 6),2,2700,5400,42400,XAF
+CMD-1018,2026-09-10,delivered,paid,h.fotso@example.com,HUI-5,Huile végétale 5 L,1,6200,6200,6200,XAF
+CMD-1019,2026-09-11,delivered,paid,g.ndiaye@example.com,HUI-1,Huile végétale 1 L,6,1350,8100,13500,XAF
+CMD-1019,2026-09-11,delivered,paid,g.ndiaye@example.com,SOD-33,Soda 33 cl (pack de 6),2,2700,5400,13500,XAF
+CMD-1020,2026-09-11,delivered,paid,f.traore@example.com,HUI-1,Huile végétale 1 L,1,1350,1350,4250,XAF
+CMD-1020,2026-09-11,delivered,paid,f.traore@example.com,CAF-250,Café moulu 250 g,1,2900,2900,4250,XAF
+CMD-1021,2026-09-11,delivered,paid,k.mensah@example.com,HUI-1,Huile végétale 1 L,6,1350,8100,8850,XAF
+CMD-1021,2026-09-11,delivered,paid,k.mensah@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,8850,XAF
+CMD-1022,2026-09-12,delivered,paid,j.ateba@example.com,PIL-AA,Piles AA (lot de 4),4,1600,6400,8300,XAF
+CMD-1022,2026-09-12,delivered,paid,j.ateba@example.com,LIN-M,Lingettes bébé (72),1,1900,1900,8300,XAF
+CMD-1023,2026-09-12,cancelled,unpaid,c.diallo@example.com,COU-M,Couches bébé taille M (30),1,6500,6500,23900,XAF
+CMD-1023,2026-09-12,cancelled,unpaid,c.diallo@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",1,2400,2400,23900,XAF
+CMD-1023,2026-09-12,cancelled,unpaid,c.diallo@example.com,GAZ-6,Recharge de gaz 6 kg,2,7500,15000,23900,XAF
+CMD-1024,2026-09-12,delivered,paid,e.kouassi@example.com,PIL-AA,Piles AA (lot de 4),1,1600,1600,2700,XAF
+CMD-1024,2026-09-12,delivered,paid,e.kouassi@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,2700,XAF
+CMD-1025,2026-09-14,delivered,paid,i.bello@example.com,DET-1,Détergent en poudre 1 kg,1,1800,1800,8000,XAF
+CMD-1025,2026-09-14,delivered,paid,i.bello@example.com,HUI-5,Huile végétale 5 L,1,6200,6200,8000,XAF
+CMD-1026,2026-09-15,delivered,paid,c.diallo@example.com,BOU-6,Bougies (lot de 6),1,800,800,800,XAF
+CMD-1027,2026-09-15,delivered,paid,k.mensah@example.com,SUC-1,Sucre en poudre 1 kg,3,900,2700,7650,XAF
+CMD-1027,2026-09-15,delivered,paid,k.mensah@example.com,TOM-400,Concentré de tomate 400 g,3,750,2250,7650,XAF
+CMD-1027,2026-09-15,delivered,paid,k.mensah@example.com,HUI-1,Huile végétale 1 L,2,1350,2700,7650,XAF
+CMD-1028,2026-09-16,delivered,paid,e.kouassi@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,3500,XAF
+CMD-1028,2026-09-16,delivered,paid,e.kouassi@example.com,PAP-4,Papier toilette (4 rouleaux),2,1200,2400,3500,XAF
+CMD-1029,2026-09-16,cancelled,unpaid,k.mensah@example.com,JUS-1,Jus d'ananas 1 L,1,1500,1500,1500,XAF
+CMD-1030,2026-09-17,delivered,paid,b.essomba@example.com,SPA-500,Spaghetti 500 g,6,650,3900,5500,XAF
+CMD-1030,2026-09-17,delivered,paid,b.essomba@example.com,BOU-6,Bougies (lot de 6),2,800,1600,5500,XAF
+CMD-1031,2026-09-18,delivered,paid,l.abena@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,21200,XAF
+CMD-1031,2026-09-18,delivered,paid,l.abena@example.com,SOD-33,Soda 33 cl (pack de 6),1,2700,2700,21200,XAF
+CMD-1032,2026-09-19,delivered,paid,awa.n@example.com,RIZ-5,Riz parfumé 5 kg,2,4200,8400,8400,XAF
+CMD-1033,2026-09-20,delivered,paid,b.essomba@example.com,LIN-M,Lingettes bébé (72),4,1900,7600,17200,XAF
+CMD-1033,2026-09-20,delivered,paid,b.essomba@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",4,2400,9600,17200,XAF
+CMD-1034,2026-09-22,delivered,paid,b.essomba@example.com,HUI-5,Huile végétale 5 L,2,6200,12400,12900,XAF
+CMD-1034,2026-09-22,delivered,paid,b.essomba@example.com,ALL-50,Allumettes (lot de 10 boîtes),1,500,500,12900,XAF
+CMD-1035,2026-09-22,delivered,paid,awa.n@example.com,CAF-250,Café moulu 250 g,6,2900,17400,22800,XAF
+CMD-1035,2026-09-22,delivered,paid,awa.n@example.com,SUC-1,Sucre en poudre 1 kg,6,900,5400,22800,XAF
+CMD-1036,2026-09-22,delivered,paid,d.mbarga@example.com,ALL-50,Allumettes (lot de 10 boîtes),6,500,3000,3000,XAF
+CMD-1037,2026-09-23,delivered,paid,f.traore@example.com,COU-M,Couches bébé taille M (30),2,6500,13000,28000,XAF
+CMD-1037,2026-09-23,delivered,paid,f.traore@example.com,GAZ-6,Recharge de gaz 6 kg,2,7500,15000,28000,XAF
+CMD-1038,2026-09-24,delivered,paid,i.bello@example.com,DEN-75,Dentifrice 75 ml,2,1100,2200,2200,XAF
+CMD-1039,2026-09-24,delivered,paid,g.ndiaye@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",2,2400,4800,4800,XAF
+CMD-1040,2026-09-24,delivered,paid,b.essomba@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,1100,XAF
+CMD-1041,2026-09-26,delivered,paid,f.traore@example.com,DET-1,Détergent en poudre 1 kg,3,1800,5400,6150,XAF
+CMD-1041,2026-09-26,delivered,paid,f.traore@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,6150,XAF
+CMD-1042,2026-09-27,delivered,paid,g.ndiaye@example.com,COU-M,Couches bébé taille M (30),1,6500,6500,6500,XAF
+CMD-1043,2026-09-27,delivered,paid,b.essomba@example.com,THE-25,Thé vert (25 sachets),2,1000,2000,2000,XAF
+CMD-1044,2026-09-28,delivered,paid,awa.n@example.com,SEA-10,Seau plastique 10 L,6,2500,15000,15000,XAF
+CMD-1045,2026-09-29,delivered,paid,c.diallo@example.com,HUI-5,Huile végétale 5 L,2,6200,12400,28500,XAF
+CMD-1045,2026-09-29,delivered,paid,c.diallo@example.com,CAF-250,Café moulu 250 g,4,2900,11600,28500,XAF
+CMD-1045,2026-09-29,delivered,paid,c.diallo@example.com,JUS-1,Jus d'ananas 1 L,3,1500,4500,28500,XAF
+CMD-1046,2026-09-29,delivered,paid,d.mbarga@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,12500,XAF
+CMD-1046,2026-09-29,delivered,paid,d.mbarga@example.com,LIN-M,Lingettes bébé (72),6,1900,11400,12500,XAF
+CMD-1047,2026-09-30,delivered,paid,f.traore@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,2500,XAF
+CMD-1048,2026-10-01,delivered,paid,awa.n@example.com,DET-1,Détergent en poudre 1 kg,6,1800,10800,13200,XAF
+CMD-1048,2026-10-01,delivered,paid,awa.n@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",1,2400,2400,13200,XAF
+CMD-1049,2026-10-02,delivered,paid,i.bello@example.com,ALL-50,Allumettes (lot de 10 boîtes),2,500,1000,10400,XAF
+CMD-1049,2026-10-02,delivered,paid,i.bello@example.com,HUI-5,Huile végétale 5 L,1,6200,6200,10400,XAF
+CMD-1049,2026-10-02,delivered,paid,i.bello@example.com,PIL-AA,Piles AA (lot de 4),2,1600,3200,10400,XAF
+CMD-1050,2026-10-03,delivered,paid,awa.n@example.com,SOD-33,Soda 33 cl (pack de 6),3,2700,8100,13000,XAF
+CMD-1050,2026-10-03,delivered,paid,awa.n@example.com,SUC-1,Sucre en poudre 1 kg,4,900,3600,13000,XAF
+CMD-1050,2026-10-03,delivered,paid,awa.n@example.com,SPA-500,Spaghetti 500 g,2,650,1300,13000,XAF
+CMD-1051,2026-10-04,refunded,refunded,j.ateba@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,750,XAF
+CMD-1052,2026-10-04,delivered,paid,j.ateba@example.com,PIL-AA,Piles AA (lot de 4),4,1600,6400,9400,XAF
+CMD-1052,2026-10-04,delivered,paid,j.ateba@example.com,TOM-400,Concentré de tomate 400 g,4,750,3000,9400,XAF
+CMD-1053,2026-10-04,delivered,paid,b.essomba@example.com,HUI-1,Huile végétale 1 L,4,1350,5400,18400,XAF
+CMD-1053,2026-10-04,delivered,paid,b.essomba@example.com,COU-M,Couches bébé taille M (30),2,6500,13000,18400,XAF
+CMD-1054,2026-10-05,delivered,paid,j.ateba@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,3350,XAF
+CMD-1054,2026-10-05,delivered,paid,j.ateba@example.com,LAI-400,Lait en poudre 400 g,1,2600,2600,3350,XAF
+CMD-1055,2026-10-06,cancelled,unpaid,f.traore@example.com,JUS-1,Jus d'ananas 1 L,3,1500,4500,23100,XAF
+CMD-1055,2026-10-06,cancelled,unpaid,f.traore@example.com,PAP-4,Papier toilette (4 rouleaux),3,1200,3600,23100,XAF
+CMD-1055,2026-10-06,cancelled,unpaid,f.traore@example.com,SEA-10,Seau plastique 10 L,6,2500,15000,23100,XAF
+CMD-1056,2026-10-06,delivered,paid,l.abena@example.com,RIZ-5,Riz parfumé 5 kg,1,4200,4200,4200,XAF
+CMD-1057,2026-10-07,delivered,paid,f.traore@example.com,RIZ-25,Riz parfumé 25 kg,2,18500,37000,41400,XAF
+CMD-1057,2026-10-07,delivered,paid,f.traore@example.com,DEN-75,Dentifrice 75 ml,4,1100,4400,41400,XAF
+CMD-1058,2026-10-07,delivered,paid,d.mbarga@example.com,LAI-400,Lait en poudre 400 g,3,2600,7800,7800,XAF
+CMD-1059,2026-10-08,delivered,paid,c.diallo@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,1100,XAF
+CMD-1060,2026-10-08,delivered,paid,h.fotso@example.com,SUC-1,Sucre en poudre 1 kg,4,900,3600,3600,XAF
+CMD-1061,2026-10-11,delivered,paid,awa.n@example.com,TOM-400,Concentré de tomate 400 g,2,750,1500,1500,XAF
+CMD-1062,2026-10-12,delivered,paid,l.abena@example.com,DET-1,Détergent en poudre 1 kg,1,1800,1800,1800,XAF
+CMD-1063,2026-10-13,delivered,paid,i.bello@example.com,DET-1,Détergent en poudre 1 kg,2,1800,3600,8400,XAF
+CMD-1063,2026-10-13,delivered,paid,i.bello@example.com,PIL-AA,Piles AA (lot de 4),3,1600,4800,8400,XAF
+CMD-1064,2026-10-14,delivered,paid,c.diallo@example.com,CAF-250,Café moulu 250 g,1,2900,2900,6050,XAF
+CMD-1064,2026-10-14,delivered,paid,c.diallo@example.com,HUI-1,Huile végétale 1 L,1,1350,1350,6050,XAF
+CMD-1064,2026-10-14,delivered,paid,c.diallo@example.com,SUC-1,Sucre en poudre 1 kg,2,900,1800,6050,XAF
+CMD-1065,2026-10-14,delivered,paid,e.kouassi@example.com,JUS-1,Jus d'ananas 1 L,3,1500,4500,4500,XAF
+CMD-1066,2026-10-14,delivered,paid,f.traore@example.com,JUS-1,Jus d'ananas 1 L,2,1500,3000,4800,XAF
+CMD-1066,2026-10-14,delivered,paid,f.traore@example.com,DET-1,Détergent en poudre 1 kg,1,1800,1800,4800,XAF
+CMD-1067,2026-10-15,delivered,paid,e.kouassi@example.com,PAP-4,Papier toilette (4 rouleaux),1,1200,1200,1200,XAF
+CMD-1068,2026-10-15,delivered,paid,l.abena@example.com,JUS-1,Jus d'ananas 1 L,1,1500,1500,2250,XAF
+CMD-1068,2026-10-15,delivered,paid,l.abena@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,2250,XAF
+CMD-1069,2026-10-15,delivered,paid,g.ndiaye@example.com,SPA-500,Spaghetti 500 g,1,650,650,1750,XAF
+CMD-1069,2026-10-15,delivered,paid,g.ndiaye@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,1750,XAF
+CMD-1070,2026-10-16,delivered,paid,h.fotso@example.com,BOU-6,Bougies (lot de 6),1,800,800,6600,XAF
+CMD-1070,2026-10-16,delivered,paid,h.fotso@example.com,THE-25,Thé vert (25 sachets),4,1000,4000,6600,XAF
+CMD-1070,2026-10-16,delivered,paid,h.fotso@example.com,SUC-1,Sucre en poudre 1 kg,2,900,1800,6600,XAF
+CMD-1071,2026-10-16,delivered,paid,f.traore@example.com,BOU-6,Bougies (lot de 6),1,800,800,2600,XAF
+CMD-1071,2026-10-16,delivered,paid,f.traore@example.com,SAV-200,Savon de ménage 200 g,6,300,1800,2600,XAF
+CMD-1072,2026-10-16,delivered,paid,i.bello@example.com,SOD-33,Soda 33 cl (pack de 6),3,2700,8100,8100,XAF
+CMD-1073,2026-10-17,delivered,paid,h.fotso@example.com,SEA-10,Seau plastique 10 L,2,2500,5000,5000,XAF
+CMD-1074,2026-10-17,delivered,paid,b.essomba@example.com,COU-M,Couches bébé taille M (30),1,6500,6500,8900,XAF
+CMD-1074,2026-10-17,delivered,paid,b.essomba@example.com,PAP-4,Papier toilette (4 rouleaux),2,1200,2400,8900,XAF
+CMD-1075,2026-10-18,delivered,paid,f.traore@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",1,2400,2400,3300,XAF
+CMD-1075,2026-10-18,delivered,paid,f.traore@example.com,SUC-1,Sucre en poudre 1 kg,1,900,900,3300,XAF
+CMD-1076,2026-10-18,delivered,paid,h.fotso@example.com,DET-1,Détergent en poudre 1 kg,2,1800,3600,3600,XAF
+CMD-1077,2026-10-19,delivered,paid,c.diallo@example.com,RIZ-25,Riz parfumé 25 kg,2,18500,37000,37000,XAF
+CMD-1078,2026-10-19,delivered,paid,k.mensah@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,1100,XAF
+CMD-1079,2026-10-20,delivered,paid,k.mensah@example.com,LIN-M,Lingettes bébé (72),1,1900,1900,11200,XAF
+CMD-1079,2026-10-20,delivered,paid,k.mensah@example.com,SAV-200,Savon de ménage 200 g,2,300,600,11200,XAF
+CMD-1079,2026-10-20,delivered,paid,k.mensah@example.com,CAF-250,Café moulu 250 g,3,2900,8700,11200,XAF
+CMD-1080,2026-10-20,delivered,paid,d.mbarga@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,2500,XAF
+CMD-1081,2026-10-21,delivered,paid,i.bello@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,5000,XAF
+CMD-1081,2026-10-21,delivered,paid,i.bello@example.com,THE-25,Thé vert (25 sachets),1,1000,1000,5000,XAF
+CMD-1081,2026-10-21,delivered,paid,i.bello@example.com,JUS-1,Jus d'ananas 1 L,1,1500,1500,5000,XAF
+CMD-1082,2026-10-21,delivered,paid,c.diallo@example.com,HUI-1,Huile végétale 1 L,1,1350,1350,13650,XAF
+CMD-1082,2026-10-21,delivered,paid,c.diallo@example.com,GAZ-6,Recharge de gaz 6 kg,1,7500,7500,13650,XAF
+CMD-1082,2026-10-21,delivered,paid,c.diallo@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",2,2400,4800,13650,XAF
+CMD-1083,2026-10-22,delivered,paid,h.fotso@example.com,JUS-1,Jus d'ananas 1 L,1,1500,1500,2400,XAF
+CMD-1083,2026-10-22,delivered,paid,h.fotso@example.com,SUC-1,Sucre en poudre 1 kg,1,900,900,2400,XAF
+CMD-1084,2026-10-22,delivered,paid,f.traore@example.com,SPA-500,Spaghetti 500 g,3,650,1950,1950,XAF
+CMD-1085,2026-10-22,delivered,paid,d.mbarga@example.com,HUI-1,Huile végétale 1 L,4,1350,5400,8600,XAF
+CMD-1085,2026-10-22,delivered,paid,d.mbarga@example.com,BOU-6,Bougies (lot de 6),4,800,3200,8600,XAF
+CMD-1086,2026-10-23,delivered,paid,awa.n@example.com,ALL-50,Allumettes (lot de 10 boîtes),1,500,500,4400,XAF
+CMD-1086,2026-10-23,delivered,paid,awa.n@example.com,SPA-500,Spaghetti 500 g,6,650,3900,4400,XAF
+CMD-1087,2026-10-23,refunded,refunded,j.ateba@example.com,BOU-6,Bougies (lot de 6),4,800,3200,15600,XAF
+CMD-1087,2026-10-23,refunded,refunded,j.ateba@example.com,HUI-5,Huile végétale 5 L,2,6200,12400,15600,XAF
+CMD-1088,2026-10-23,delivered,paid,g.ndiaye@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,750,XAF
+CMD-1089,2026-10-24,delivered,paid,g.ndiaye@example.com,SUC-1,Sucre en poudre 1 kg,4,900,3600,11000,XAF
+CMD-1089,2026-10-24,delivered,paid,g.ndiaye@example.com,DEN-75,Dentifrice 75 ml,2,1100,2200,11000,XAF
+CMD-1089,2026-10-24,delivered,paid,g.ndiaye@example.com,LAI-400,Lait en poudre 400 g,2,2600,5200,11000,XAF
+CMD-1090,2026-10-24,delivered,paid,i.bello@example.com,DEN-75,Dentifrice 75 ml,3,1100,3300,5800,XAF
+CMD-1090,2026-10-24,delivered,paid,i.bello@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,5800,XAF
+CMD-1091,2026-10-25,delivered,paid,j.ateba@example.com,PIL-AA,Piles AA (lot de 4),1,1600,1600,1600,XAF
+CMD-1092,2026-10-26,delivered,paid,g.ndiaye@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,21750,XAF
+CMD-1092,2026-10-26,delivered,paid,g.ndiaye@example.com,LAI-400,Lait en poudre 400 g,1,2600,2600,21750,XAF
+CMD-1092,2026-10-26,delivered,paid,g.ndiaye@example.com,SPA-500,Spaghetti 500 g,1,650,650,21750,XAF
+CMD-1093,2026-10-26,delivered,paid,f.traore@example.com,SPA-500,Spaghetti 500 g,4,650,2600,2600,XAF
+CMD-1094,2026-10-27,delivered,paid,d.mbarga@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",1,2400,2400,8600,XAF
+CMD-1094,2026-10-27,delivered,paid,d.mbarga@example.com,HUI-5,Huile végétale 5 L,1,6200,6200,8600,XAF
+CMD-1095,2026-10-27,delivered,paid,awa.n@example.com,THE-25,Thé vert (25 sachets),4,1000,4000,4000,XAF
+CMD-1096,2026-10-27,delivered,paid,f.traore@example.com,JUS-1,Jus d'ananas 1 L,2,1500,3000,3000,XAF
+CMD-1097,2026-10-28,delivered,paid,g.ndiaye@example.com,SAV-200,Savon de ménage 200 g,2,300,600,600,XAF
+CMD-1098,2026-10-28,delivered,paid,b.essomba@example.com,LAI-400,Lait en poudre 400 g,1,2600,2600,3100,XAF
+CMD-1098,2026-10-28,delivered,paid,b.essomba@example.com,ALL-50,Allumettes (lot de 10 boîtes),1,500,500,3100,XAF
+CMD-1099,2026-10-29,cancelled,unpaid,c.diallo@example.com,SOD-33,Soda 33 cl (pack de 6),3,2700,8100,23100,XAF
+CMD-1099,2026-10-29,cancelled,unpaid,c.diallo@example.com,GAZ-6,Recharge de gaz 6 kg,2,7500,15000,23100,XAF
+CMD-1100,2026-10-31,delivered,paid,b.essomba@example.com,DET-1,Détergent en poudre 1 kg,4,1800,7200,14400,XAF
+CMD-1100,2026-10-31,delivered,paid,b.essomba@example.com,PAP-4,Papier toilette (4 rouleaux),6,1200,7200,14400,XAF
+CMD-1101,2026-10-31,delivered,paid,e.kouassi@example.com,HUI-1,Huile végétale 1 L,3,1350,4050,4850,XAF
+CMD-1101,2026-10-31,delivered,paid,e.kouassi@example.com,BOU-6,Bougies (lot de 6),1,800,800,4850,XAF
+CMD-1102,2026-11-01,delivered,paid,i.bello@example.com,PIL-AA,Piles AA (lot de 4),6,1600,9600,13100,XAF
+CMD-1102,2026-11-01,delivered,paid,i.bello@example.com,SPA-500,Spaghetti 500 g,2,650,1300,13100,XAF
+CMD-1102,2026-11-01,delivered,paid,i.bello@example.com,DEN-75,Dentifrice 75 ml,2,1100,2200,13100,XAF
+CMD-1103,2026-11-01,delivered,paid,d.mbarga@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,30900,XAF
+CMD-1103,2026-11-01,delivered,paid,d.mbarga@example.com,HUI-5,Huile végétale 5 L,2,6200,12400,30900,XAF
+CMD-1104,2026-11-02,delivered,paid,b.essomba@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,2950,XAF
+CMD-1104,2026-11-02,delivered,paid,b.essomba@example.com,DEN-75,Dentifrice 75 ml,2,1100,2200,2950,XAF
+CMD-1105,2026-11-02,delivered,paid,f.traore@example.com,SEA-10,Seau plastique 10 L,4,2500,10000,23000,XAF
+CMD-1105,2026-11-02,delivered,paid,f.traore@example.com,COU-M,Couches bébé taille M (30),2,6500,13000,23000,XAF
+CMD-1106,2026-11-03,delivered,paid,f.traore@example.com,JUS-1,Jus d'ananas 1 L,6,1500,9000,9900,XAF
+CMD-1106,2026-11-03,delivered,paid,f.traore@example.com,SUC-1,Sucre en poudre 1 kg,1,900,900,9900,XAF
+CMD-1107,2026-11-03,delivered,paid,k.mensah@example.com,SUC-1,Sucre en poudre 1 kg,2,900,1800,31100,XAF
+CMD-1107,2026-11-03,delivered,paid,k.mensah@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,31100,XAF
+CMD-1107,2026-11-03,delivered,paid,k.mensah@example.com,DET-1,Détergent en poudre 1 kg,6,1800,10800,31100,XAF
+CMD-1108,2026-11-05,delivered,paid,h.fotso@example.com,PIL-AA,Piles AA (lot de 4),2,1600,3200,13600,XAF
+CMD-1108,2026-11-05,delivered,paid,h.fotso@example.com,LAI-400,Lait en poudre 400 g,4,2600,10400,13600,XAF
+CMD-1109,2026-11-06,delivered,paid,b.essomba@example.com,PAP-4,Papier toilette (4 rouleaux),4,1200,4800,10200,XAF
+CMD-1109,2026-11-06,delivered,paid,b.essomba@example.com,DET-1,Détergent en poudre 1 kg,3,1800,5400,10200,XAF
+CMD-1110,2026-11-08,delivered,paid,awa.n@example.com,HUI-1,Huile végétale 1 L,1,1350,1350,17450,XAF
+CMD-1110,2026-11-08,delivered,paid,awa.n@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,17450,XAF
+CMD-1110,2026-11-08,delivered,paid,awa.n@example.com,GAZ-6,Recharge de gaz 6 kg,2,7500,15000,17450,XAF
+CMD-1111,2026-11-09,delivered,paid,c.diallo@example.com,HUI-1,Huile végétale 1 L,1,1350,1350,10050,XAF
+CMD-1111,2026-11-09,delivered,paid,c.diallo@example.com,CAF-250,Café moulu 250 g,3,2900,8700,10050,XAF
+CMD-1112,2026-11-09,delivered,paid,k.mensah@example.com,COU-M,Couches bébé taille M (30),1,6500,6500,6500,XAF
+CMD-1113,2026-11-09,delivered,paid,i.bello@example.com,SAV-200,Savon de ménage 200 g,2,300,600,6000,XAF
+CMD-1113,2026-11-09,delivered,paid,i.bello@example.com,SOD-33,Soda 33 cl (pack de 6),2,2700,5400,6000,XAF
+CMD-1114,2026-11-10,cancelled,unpaid,g.ndiaye@example.com,BOU-6,Bougies (lot de 6),2,800,1600,1600,XAF
+CMD-1115,2026-11-11,delivered,paid,f.traore@example.com,DET-1,Détergent en poudre 1 kg,6,1800,10800,11800,XAF
+CMD-1115,2026-11-11,delivered,paid,f.traore@example.com,THE-25,Thé vert (25 sachets),1,1000,1000,11800,XAF
+CMD-1116,2026-11-11,delivered,paid,awa.n@example.com,PAP-4,Papier toilette (4 rouleaux),1,1200,1200,1200,XAF
+CMD-1117,2026-11-12,delivered,paid,j.ateba@example.com,TOM-400,Concentré de tomate 400 g,2,750,1500,38500,XAF
+CMD-1117,2026-11-12,delivered,paid,j.ateba@example.com,RIZ-25,Riz parfumé 25 kg,2,18500,37000,38500,XAF
+CMD-1118,2026-11-12,delivered,paid,awa.n@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,17400,XAF
+CMD-1118,2026-11-12,delivered,paid,awa.n@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",6,2400,14400,17400,XAF
+CMD-1118,2026-11-12,delivered,paid,awa.n@example.com,ALL-50,Allumettes (lot de 10 boîtes),1,500,500,17400,XAF
+CMD-1119,2026-11-13,delivered,paid,e.kouassi@example.com,LAI-400,Lait en poudre 400 g,1,2600,2600,2600,XAF
+CMD-1120,2026-11-14,delivered,paid,d.mbarga@example.com,PAP-4,Papier toilette (4 rouleaux),6,1200,7200,7200,XAF
+CMD-1121,2026-11-14,cancelled,unpaid,d.mbarga@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",4,2400,9600,9600,XAF
+CMD-1122,2026-11-16,delivered,paid,e.kouassi@example.com,LAI-400,Lait en poudre 400 g,4,2600,10400,11500,XAF
+CMD-1122,2026-11-16,delivered,paid,e.kouassi@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,11500,XAF
+CMD-1123,2026-11-18,delivered,paid,k.mensah@example.com,THE-25,Thé vert (25 sachets),1,1000,1000,1000,XAF
+CMD-1124,2026-11-18,delivered,paid,b.essomba@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,10900,XAF
+CMD-1124,2026-11-18,delivered,paid,b.essomba@example.com,SAV-200,Savon de ménage 200 g,2,300,600,10900,XAF
+CMD-1124,2026-11-18,delivered,paid,b.essomba@example.com,LAI-400,Lait en poudre 400 g,3,2600,7800,10900,XAF
+CMD-1125,2026-11-18,delivered,paid,h.fotso@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,18500,XAF
+CMD-1126,2026-11-19,delivered,paid,awa.n@example.com,SOD-33,Soda 33 cl (pack de 6),3,2700,8100,15600,XAF
+CMD-1126,2026-11-19,delivered,paid,awa.n@example.com,GAZ-6,Recharge de gaz 6 kg,1,7500,7500,15600,XAF
+CMD-1127,2026-11-19,delivered,paid,l.abena@example.com,TOM-400,Concentré de tomate 400 g,4,750,3000,5600,XAF
+CMD-1127,2026-11-19,delivered,paid,l.abena@example.com,LAI-400,Lait en poudre 400 g,1,2600,2600,5600,XAF
+CMD-1128,2026-11-20,refunded,refunded,i.bello@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",4,2400,9600,18000,XAF
+CMD-1128,2026-11-20,refunded,refunded,i.bello@example.com,RIZ-5,Riz parfumé 5 kg,2,4200,8400,18000,XAF
+CMD-1129,2026-11-20,delivered,paid,g.ndiaye@example.com,HUI-5,Huile végétale 5 L,2,6200,12400,12400,XAF
+CMD-1130,2026-11-21,delivered,paid,c.diallo@example.com,DEN-75,Dentifrice 75 ml,1,1100,1100,1100,XAF
+CMD-1131,2026-11-22,delivered,paid,k.mensah@example.com,CAF-250,Café moulu 250 g,6,2900,17400,61900,XAF
+CMD-1131,2026-11-22,delivered,paid,k.mensah@example.com,RIZ-25,Riz parfumé 25 kg,2,18500,37000,61900,XAF
+CMD-1131,2026-11-22,delivered,paid,k.mensah@example.com,GAZ-6,Recharge de gaz 6 kg,1,7500,7500,61900,XAF
+CMD-1132,2026-11-23,delivered,paid,d.mbarga@example.com,RIZ-5,Riz parfumé 5 kg,1,4200,4200,4200,XAF
+CMD-1133,2026-11-23,delivered,paid,j.ateba@example.com,CAF-250,Café moulu 250 g,1,2900,2900,2900,XAF
+CMD-1134,2026-11-25,delivered,paid,l.abena@example.com,CAF-250,Café moulu 250 g,6,2900,17400,25200,XAF
+CMD-1134,2026-11-25,delivered,paid,l.abena@example.com,LAI-400,Lait en poudre 400 g,3,2600,7800,25200,XAF
+CMD-1135,2026-11-25,delivered,paid,g.ndiaye@example.com,JUS-1,Jus d'ananas 1 L,2,1500,3000,6800,XAF
+CMD-1135,2026-11-25,delivered,paid,g.ndiaye@example.com,LIN-M,Lingettes bébé (72),2,1900,3800,6800,XAF
+CMD-1136,2026-11-26,delivered,paid,c.diallo@example.com,HUI-1,Huile végétale 1 L,6,1350,8100,8100,XAF
+CMD-1137,2026-11-27,cancelled,unpaid,l.abena@example.com,PAP-4,Papier toilette (4 rouleaux),2,1200,2400,2400,XAF
+CMD-1138,2026-11-28,delivered,paid,j.ateba@example.com,JUS-1,Jus d'ananas 1 L,2,1500,3000,9200,XAF
+CMD-1138,2026-11-28,delivered,paid,j.ateba@example.com,HUI-5,Huile végétale 5 L,1,6200,6200,9200,XAF
+CMD-1139,2026-11-28,delivered,paid,c.diallo@example.com,LAI-400,Lait en poudre 400 g,2,2600,5200,7100,XAF
+CMD-1139,2026-11-28,delivered,paid,c.diallo@example.com,LIN-M,Lingettes bébé (72),1,1900,1900,7100,XAF
+CMD-1140,2026-11-28,delivered,paid,b.essomba@example.com,LIN-M,Lingettes bébé (72),1,1900,1900,22200,XAF
+CMD-1140,2026-11-28,delivered,paid,b.essomba@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,22200,XAF
+CMD-1140,2026-11-28,delivered,paid,b.essomba@example.com,SUC-1,Sucre en poudre 1 kg,2,900,1800,22200,XAF
+CMD-1141,2026-11-29,delivered,paid,b.essomba@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",2,2400,4800,15600,XAF
+CMD-1141,2026-11-29,delivered,paid,b.essomba@example.com,SOD-33,Soda 33 cl (pack de 6),4,2700,10800,15600,XAF
+CMD-1142,2026-12-01,delivered,paid,i.bello@example.com,SOD-33,Soda 33 cl (pack de 6),4,2700,10800,26800,XAF
+CMD-1142,2026-12-01,delivered,paid,i.bello@example.com,COU-M,Couches bébé taille M (30),2,6500,13000,26800,XAF
+CMD-1142,2026-12-01,delivered,paid,i.bello@example.com,TOM-400,Concentré de tomate 400 g,4,750,3000,26800,XAF
+CMD-1143,2026-12-01,delivered,paid,l.abena@example.com,GAZ-6,Recharge de gaz 6 kg,1,7500,7500,17100,XAF
+CMD-1143,2026-12-01,delivered,paid,l.abena@example.com,PIL-AA,Piles AA (lot de 4),6,1600,9600,17100,XAF
+CMD-1144,2026-12-02,delivered,paid,l.abena@example.com,SOD-33,Soda 33 cl (pack de 6),3,2700,8100,8100,XAF
+CMD-1145,2026-12-02,delivered,paid,d.mbarga@example.com,SPA-500,Spaghetti 500 g,4,650,2600,2600,XAF
+CMD-1146,2026-12-02,delivered,paid,h.fotso@example.com,TOM-400,Concentré de tomate 400 g,1,750,750,750,XAF
+CMD-1147,2026-12-02,delivered,paid,i.bello@example.com,BOU-6,Bougies (lot de 6),6,800,4800,5700,XAF
+CMD-1147,2026-12-02,delivered,paid,i.bello@example.com,SAV-200,Savon de ménage 200 g,3,300,900,5700,XAF
+CMD-1148,2026-12-03,pending,unpaid,k.mensah@example.com,LIN-M,Lingettes bébé (72),3,1900,5700,15300,XAF
+CMD-1148,2026-12-03,pending,unpaid,k.mensah@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",4,2400,9600,15300,XAF
+CMD-1149,2026-12-03,delivered,paid,f.traore@example.com,PIL-AA,Piles AA (lot de 4),4,1600,6400,6400,XAF
+CMD-1150,2026-12-03,processing,paid,l.abena@example.com,SAV-200,Savon de ménage 200 g,6,300,1800,10600,XAF
+CMD-1150,2026-12-03,processing,paid,l.abena@example.com,EAU-15,"Eau minérale 1,5 L (pack de 6)",2,2400,4800,10600,XAF
+CMD-1150,2026-12-03,processing,paid,l.abena@example.com,THE-25,Thé vert (25 sachets),4,1000,4000,10600,XAF
+CMD-1151,2026-12-03,pending,unpaid,g.ndiaye@example.com,ALL-50,Allumettes (lot de 10 boîtes),1,500,500,500,XAF
+CMD-1152,2026-12-04,pending,unpaid,d.mbarga@example.com,DET-1,Détergent en poudre 1 kg,1,1800,1800,1800,XAF
+CMD-1153,2026-12-04,delivered,paid,b.essomba@example.com,LIN-M,Lingettes bébé (72),1,1900,1900,20400,XAF
+CMD-1153,2026-12-04,delivered,paid,b.essomba@example.com,RIZ-25,Riz parfumé 25 kg,1,18500,18500,20400,XAF
+CMD-1154,2026-12-04,delivered,paid,awa.n@example.com,ALL-50,Allumettes (lot de 10 boîtes),3,500,1500,9500,XAF
+CMD-1154,2026-12-04,delivered,paid,awa.n@example.com,LIN-M,Lingettes bébé (72),2,1900,3800,9500,XAF
+CMD-1154,2026-12-04,delivered,paid,awa.n@example.com,RIZ-5,Riz parfumé 5 kg,1,4200,4200,9500,XAF
+CMD-1155,2026-12-05,pending,unpaid,d.mbarga@example.com,THE-25,Thé vert (25 sachets),4,1000,4000,13600,XAF
+CMD-1155,2026-12-05,pending,unpaid,d.mbarga@example.com,BOU-6,Bougies (lot de 6),6,800,4800,13600,XAF
+CMD-1155,2026-12-05,pending,unpaid,d.mbarga@example.com,PAP-4,Papier toilette (4 rouleaux),4,1200,4800,13600,XAF
+CMD-1156,2026-12-05,shipped,paid,awa.n@example.com,LIN-M,Lingettes bébé (72),1,1900,1900,15400,XAF
+CMD-1156,2026-12-05,shipped,paid,awa.n@example.com,THE-25,Thé vert (25 sachets),6,1000,6000,15400,XAF
+CMD-1156,2026-12-05,shipped,paid,awa.n@example.com,GAZ-6,Recharge de gaz 6 kg,1,7500,7500,15400,XAF
+CMD-1157,2026-12-05,processing,paid,g.ndiaye@example.com,SUC-1,Sucre en poudre 1 kg,2,900,1800,1800,XAF
+CMD-1158,2026-12-06,shipped,paid,f.traore@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,3400,XAF
+CMD-1158,2026-12-06,shipped,paid,f.traore@example.com,SUC-1,Sucre en poudre 1 kg,1,900,900,3400,XAF
+CMD-1159,2026-12-06,shipped,paid,i.bello@example.com,RIZ-5,Riz parfumé 5 kg,1,4200,4200,6800,XAF
+CMD-1159,2026-12-06,shipped,paid,i.bello@example.com,LAI-400,Lait en poudre 400 g,1,2600,2600,6800,XAF
+CMD-1160,2026-12-07,processing,paid,awa.n@example.com,DET-1,Détergent en poudre 1 kg,2,1800,3600,7800,XAF
+CMD-1160,2026-12-07,processing,paid,awa.n@example.com,RIZ-5,Riz parfumé 5 kg,1,4200,4200,7800,XAF
+CMD-1161,2026-12-07,processing,paid,awa.n@example.com,CAF-250,Café moulu 250 g,1,2900,2900,5600,XAF
+CMD-1161,2026-12-07,processing,paid,awa.n@example.com,HUI-1,Huile végétale 1 L,2,1350,2700,5600,XAF
+CMD-1162,2026-12-08,pending,unpaid,awa.n@example.com,SPA-500,Spaghetti 500 g,1,650,650,4250,XAF
+CMD-1162,2026-12-08,pending,unpaid,awa.n@example.com,DET-1,Détergent en poudre 1 kg,2,1800,3600,4250,XAF
+CMD-1163,2026-12-08,processing,paid,awa.n@example.com,SOD-33,Soda 33 cl (pack de 6),2,2700,5400,5400,XAF
+CMD-1164,2026-12-08,processing,paid,j.ateba@example.com,TOM-400,Concentré de tomate 400 g,3,750,2250,4450,XAF
+CMD-1164,2026-12-08,processing,paid,j.ateba@example.com,DEN-75,Dentifrice 75 ml,2,1100,2200,4450,XAF
+CMD-1165,2026-12-09,processing,paid,l.abena@example.com,HUI-1,Huile végétale 1 L,2,1350,2700,5800,XAF
+CMD-1165,2026-12-09,processing,paid,l.abena@example.com,SAV-200,Savon de ménage 200 g,2,300,600,5800,XAF
+CMD-1165,2026-12-09,processing,paid,l.abena@example.com,SEA-10,Seau plastique 10 L,1,2500,2500,5800,XAF
+CMD-1166,2026-12-09,pending,unpaid,k.mensah@example.com,COU-M,Couches bébé taille M (30),1,6500,6500,6500,XAF

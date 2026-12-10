@@ -1,0 +1,12 @@
+SCHEMACKOZO E-Commerce Manager AI — agent skill
+Copyright (c) 2026 SCHEMACKOZO (https://www.schemackozo.com). All rights reserved.
+
+You may use this skill with SCHEMACKOZO E-Commerce Manager installations you are entitled to use,
+under the terms of the marketplace or agreement through which you obtained it. No other rights are
+granted. In particular, you may not resell, redistribute or publish this skill or modified copies
+of it without written permission from SCHEMACKOZO.
+
+THE SKILL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NON-INFRINGEMENT. YOU REMAIN RESPONSIBLE FOR CONFIRMING EVERY CHANGE THE AGENT PROPOSES TO YOUR
+STORE.

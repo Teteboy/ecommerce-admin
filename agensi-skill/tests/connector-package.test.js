@@ -1,5 +1,5 @@
 /*
- * Tests for agensi-skill/build.js: the real package passes, the ZIP is well-formed and
+ * Tests for agensi-skill/connector-edition/check.js (connector edition, not submitted): the real package passes, the ZIP is well-formed and
  * deterministic, and packages that break Agensi's rules are refused.
  * Run: node --test agensi-skill/tests
  */
@@ -13,8 +13,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 
-const BUILD = path.join(__dirname, '..', 'build.js');
-const SKILL = path.join(__dirname, '..', 'schemackozo-ecommerce-manager-ai');
+const BUILD = path.join(__dirname, '..', 'connector-edition', 'check.js');
+const SKILL = path.join(__dirname, '..', 'connector-edition', 'schemackozo-ecommerce-manager-ai');
 
 const build = (...args) => spawnSync(process.execPath, [BUILD, ...args], { encoding: 'utf8' });
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'skz-skill-'));

@@ -1,5 +1,51 @@
 # Changelog
 
+## Agensi readiness — skill 2.0.0 (unreleased)
+
+### Added
+- Standalone edition of the skill (`agensi-skill/schemackozo-ecommerce-manager-ai/`, v2.0.0): the
+  package submitted to Agensi. It analyses the buyer's own product and order exports (CSV or JSON,
+  English or French columns) with five read-only Node.js scripts:
+  - `analyze-catalogue.js`: stock alerts, stock value, margins, catalogue errors;
+  - `analyze-sales.js`: revenue, average order value, best sellers, revenue over time;
+  - `compare-periods.js`: two periods, with product gains and falls;
+  - `review-orders.js`: open orders, orders waiting too long, status mix, data quality;
+  - `plan-restock.js`: days of stock left, suggested reorder quantities.
+
+  The scripts use no network and no environment variables, write no files, and never change a store.
+- `agensi-skill/build.js`: deterministic ZIP, written to
+  `dist/agensi/schemackozo-ecommerce-manager-ai.zip`, with SKILL.md at its root and a `.sha256` file.
+- `agensi-skill/validate.js`: the 17 submission checks, run on the ZIP itself.
+- `agensi-skill/sync-shared.js`: keeps the shared code in the self-contained scripts identical.
+- Tests:
+  - `skill-scripts`: 15 tests;
+  - `validator`: 18 tests (one planted fault per check);
+  - `clean-package`: 5 tests (each script run alone from the extracted ZIP under Node's permission
+    model, with network and environment access trapped);
+  - `buyer-scenarios`: 12 tests.
+- Reports: `docs/AGENSI_READINESS_REPORT.md`, `docs/API_CAPABILITY_MATRIX.md`,
+  `docs/AGENSI_SECURITY_REVIEW.md`, `docs/OWNERSHIP_AND_LICENSING.md`, `docs/AGENSI_TEST_REPORT.md`.
+- Backend test for `GET /api/v1/ai/analytics/low-stock`.
+
+### Changed
+- The connector skill (v1.1.0) moved to `agensi-skill/connector-edition/`. It is not submitted
+  until Agensi confirms in writing that a skill may depend on the buyer's own installation. Its
+  checker is now `connector-edition/check.js`, and its tests are `tests/connector-*.test.js`.
+- CI `skill` job: builds and validates the submission ZIP, runs the four new suites and the
+  connector suites (including against a real API), and runs the scripts on Node 18.
+- README: ownership declaration and history, and the two skill editions.
+
+### Fixed
+- The API-key test parsed the secret by splitting the key on `_`. The secret is base64url and may
+  contain `_`, so about 1 run in 64 failed. It now parses with the service's `KEY_PATTERN` and
+  checks that:
+  - only the SHA-256 hash of the whole key is stored;
+  - no column holds the secret;
+  - neither the list nor the detail responses contain the key or its hash;
+  - each creation returns a new key.
+
+  A deterministic test covers secrets that contain underscores.
+
 ## Skill 1.1.0 — Stage 7a (unreleased)
 
 - Documents `GET /categories`, the store details in `GET /status` (currency decimals, country,
