@@ -42,7 +42,7 @@ Method: code review, Agensi's published 8-point scan criteria (§2), the 17-chec
 
 | Agensi check | Expected result | Why |
 |---|---|---|
-| File structure validation | Pass | SKILL.md at the root with valid YAML frontmatter (also parsed with PyYAML). 16 files, 67 KB, no dependency folders |
+| File structure validation | Pass | SKILL.md at the root with valid YAML frontmatter (also parsed with PyYAML). 16 files, 69 KB, no dependency folders |
 | File type screening | Pass | `.md`, `.js`, `.csv`, `.txt` only. No binaries; mode 0644 for every entry |
 | Dangerous command patterns | Pass | No shell commands, no file deletion, no privilege escalation, no piping of remote scripts |
 | Secrets detection | Pass | None. The sample e-mails use the reserved `example.com` domain |

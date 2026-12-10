@@ -12,7 +12,7 @@ summary: >-
   An e-commerce analyst for your own product and order exports: low stock, restock quantities,
   revenue, best sellers, period comparisons, pending orders and catalogue errors, with exact
   figures computed from your file and nothing invented.
-version: 2.0.0
+version: 2.0.1
 tags:
   - e-commerce
   - inventory

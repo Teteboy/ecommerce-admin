@@ -249,7 +249,7 @@ test('plan-restock: duplicate SKUs and negative stock are reported, not silently
   const p = file('rp2.csv', 'sku,name,stock\nA,One,2\nA,One again,3\nB,Neg,-4\n');
   const s = file('rs2.csv', 'order,date,sku,quantity,unit_price\n1,2026-01-10,A,6,1\n2,2026-01-10,B,3,1\n');
   const r = ok(run('plan-restock.js', '--products', p, '--sales', s, '--days', '30'));
-  assert.match(r.warnings.join(' '), /SKU on several product rows: A/);
+  assert.match(r.warnings.join(' '), /SKU on several rows: A/);
   assert.match(r.warnings.join(' '), /Negative stock/);
   const neg = r.plan.find((x) => x.sku === 'B');
   assert.deepStrictEqual([neg.daysOfStockLeft, neg.status], [0, 'OUT_OF_STOCK']);
@@ -261,5 +261,64 @@ test('every script answers --help and refuses unknown options', () => {
     assert.strictEqual(h.status, 0, s);
     assert.ok(h.stdout.length > 10, s);
     fails(run(s, '--format', 'xml'), 'UNKNOWN_OPTION');
+  }
+});
+
+// ---------------------------------------------------------------- real-world export layouts
+test('Shopify product export: Variant SKU, Variant Price, Cost per item, Variant Inventory Qty', () => {
+  const f = file('shopify-products.csv', 'Handle,Title,Type,Variant SKU,Variant Price,Cost per item,Variant Inventory Qty,Status\ntee,T-shirt,Apparel,TEE-M,19.90,7.50,3,active\ncap,Cap,Accessories,CAP-1,14.50,4.20,0,active\n');
+  const r = ok(run('analyze-catalogue.js', f, '--currency', 'EUR', '--low-stock', '5'));
+  assert.deepStrictEqual(r.source.columns, { sku: 'Variant SKU', name: 'Title', price: 'Variant Price', cost: 'Cost per item', stock: 'Variant Inventory Qty', category: 'Type', status: 'Status' });
+  assert.deepStrictEqual(r.stockValue[0], { currency: 'EUR', units: 3, valueAtPrice: 59.7, valueAtCost: 22.5, unitsWithoutPrice: 0, unitsWithoutCost: 0 });
+  assert.deepStrictEqual(r.outOfStock.items.map((p) => p.sku), ['CAP-1']);
+});
+
+test('French WooCommerce-style orders: "Numéro de commande", DD/MM/YYYY, decimal commas, shipping in totals', () => {
+  const f = file('woo.csv', [
+    'Numéro de commande;Date de commande;Statut;SKU;Produit;Quantité;Prix unitaire;Total;Devise',
+    '#501;03/11/2026;Completed;TEE-M;T-shirt;2;19,90;44,70;EUR',
+    '#502;15/11/2026;Completed;CAP-1;Cap;1;14,50;19,40;EUR',
+    '#502;15/11/2026;Completed;TEE-M;T-shirt;0;19,90;19,40;EUR',
+    '#503;20/11/2026;Cancelled;CAP-1;Cap;1;14,50;19,40;EUR',
+  ].join('\n'));
+  const r = ok(run('analyze-sales.js', f));
+  assert.strictEqual(r.source.columns.order, 'Numéro de commande');
+  assert.strictEqual(r.source.dateFormat, 'DMY');
+  assert.deepStrictEqual(r.period.totals, [{ currency: 'EUR', orders: 2, revenue: 64.1, units: 3, averageOrderValue: 32.05 }]);
+  assert.deepStrictEqual(r.source.issues, { totalMismatch: 3 }); // shipping (4,90) is in every total, including the cancelled order
+});
+
+test('Shopify order export: order number in "Name", blank continuation lines, refunded payments', () => {
+  const f = file('shopify-orders.csv', [
+    'Name,Email,Financial Status,Fulfillment Status,Currency,Total,Created at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku',
+    '#1001,a@example.com,paid,fulfilled,EUR,44.80,2026-11-03 14:22:10 +0100,2,T-shirt,19.90,TEE-M',
+    '#1001,,,,,,2026-11-03 14:22:10 +0100,1,Stickers,4.50,STK',
+    '#1002,b@example.com,paid,unfulfilled,EUR,39.00,2026-11-05 09:00:00 +0100,1,Sweat,39.00,HOO-M',
+    '#1003,c@example.com,refunded,fulfilled,EUR,14.50,2026-11-06 10:00:00 +0100,1,Cap,14.50,CAP-1',
+  ].join('\n'));
+  const r = ok(run('analyze-sales.js', f));
+  assert.strictEqual(r.source.columns.order, 'Name');
+  assert.strictEqual(r.source.columns.product, 'Lineitem name');
+  assert.deepStrictEqual(r.period.totals, [{ currency: 'EUR', orders: 2, revenue: 83.8, units: 4, averageOrderValue: 41.9 }]);
+  assert.deepStrictEqual(r.source.issues, { totalMismatch: 1 }); // blank continuation fields are not conflicts
+  const rev = ok(run('review-orders.js', f));
+  assert.deepStrictEqual(rev.openOrders.oldest.map((x) => x.order), ['#1002']);
+  assert.deepStrictEqual(rev.period.byStatus, { delivered: 1, processing: 1, refunded: 1 });
+});
+
+test('data-formats.md lists every accepted column name the scripts use', () => {
+  const doc = fs.readFileSync(path.join(SCRIPTS, '..', 'references', 'data-formats.md'), 'utf8');
+  const tables = [
+    [fs.readFileSync(path.join(SCRIPTS, 'analyze-catalogue.js'), 'utf8'), 'ALIASES'],
+    [fs.readFileSync(path.join(SCRIPTS, 'plan-restock.js'), 'utf8'), 'PRODUCT_COLUMNS'],
+    [fs.readFileSync(path.join(SCRIPTS, 'analyze-sales.js'), 'utf8'), 'ORDER_COLUMNS'],
+  ];
+  for (const [src, name] of tables) {
+    const body = new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n\\};`).exec(src)[1];
+    for (const [, field, list] of body.matchAll(/\n {2}(\w+): \[([^\]]*)\]/g)) {
+      const names = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+      const row = doc.split('\n').find((l) => l.startsWith('| ') && names.every((n) => l.includes(n)));
+      assert.ok(row, `${name}.${field}: data-formats.md has no row listing ${names.join(', ')}`);
+    }
   }
 });

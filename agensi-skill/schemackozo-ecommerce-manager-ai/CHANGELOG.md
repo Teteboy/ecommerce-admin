@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.1 — 2026-12-10
+
+- Recognises the column names of common exports as they are: Shopify products and orders
+  (`Variant SKU`, `Variant Price`, `Cost per item`, `Variant Inventory Qty`, `Lineitem …`, order
+  number in `Name`), WooCommerce, and French spreadsheets (`Numéro de commande`). Names are now
+  tried in order of priority.
+- Orders whose payment status is refunded or voided no longer count as sales.
+- Blank status, currency or total on an order's later lines (as in Shopify exports) is no longer
+  reported as a conflict.
+- `Subtotal` is no longer read as a line total, because in many exports it is the order's
+  subtotal.
+
 ## 2.0.0 — 2026-12-10
 
 First published version.

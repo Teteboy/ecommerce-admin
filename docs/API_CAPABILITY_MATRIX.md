@@ -10,7 +10,7 @@ OpenAPI document and `docs/API_REFERENCE.md`.
 
 The two editions are:
 
-- **Standalone edition (v2.0.0):** what is submitted to Agensi. It works on exports the buyer
+- **Standalone edition (v2.0.1):** what is submitted to Agensi. It works on exports the buyer
   provides, and connects to nothing.
 - **Connector edition:** the integration with the buyer's own installation. It is **not
   submitted**, and is kept in `agensi-skill/connector-edition/` until Agensi confirms in writing

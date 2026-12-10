@@ -121,26 +121,25 @@ function readTable(file) {
   }
   if (!st.isFile()) throw new InputError('NOT_A_FILE', `"${file}" is not a file.`);
   if (!st.size) throw new InputError('EMPTY_FILE', `"${file}" is empty.`);
-  if (st.size > 20 * 1024 * 1024) throw new InputError('FILE_TOO_LARGE', `"${file}" is over 20 MB. Split it, for example by month.`);
+  if (st.size > 20 * 1024 * 1024) throw new InputError('FILE_TOO_LARGE', `"${file}" is over 20 MB. Split it, e.g. by month.`);
   const buf = fs.readFileSync(file);
-  if (buf[0] === 0x50 && buf[1] === 0x4b) throw new InputError('NOT_TEXT', `"${file}" is a spreadsheet (.xlsx) or ZIP. Export it as CSV first.`);
-  if (buf.includes(0)) throw new InputError('NOT_TEXT', `"${file}" is not a text file. Export it as CSV or JSON.`);
+  if ((buf[0] === 0x50 && buf[1] === 0x4b) || buf.includes(0)) throw new InputError('NOT_TEXT', `"${file}" is not CSV or JSON text (a spreadsheet must be saved as CSV first).`);
   let text = buf.toString('utf8');
   const notes = [];
   if (text.includes('\ufffd')) (text = buf.toString('latin1')), notes.push('The file is not UTF-8 and was read as Latin-1; check accented names.');
   text = text.replace(/^\ufeff/, '');
   const t = /^\s*[[{]/.test(text) ? parseJson(text) : parseCsv(text);
   if (!t.records.length) throw new InputError('NO_ROWS', `"${file}" has no data rows.`);
-  if (t.records.length > 200000) throw new InputError('TOO_MANY_ROWS', `"${file}" has over 200,000 rows. Split it, for example by month.`);
+  if (t.records.length > 200000) throw new InputError('TOO_MANY_ROWS', `"${file}" has over 200,000 rows. Split it, e.g. by month.`);
   return Object.assign(t, { notes });
 }
 
-/** Finds the file's column for each field from accepted names (English and French). */
+/** Finds the file's column for each field; accepted names are tried in their order of priority. */
 function mapColumns(headers, aliases) {
   const map = {};
   const used = new Set();
   for (const [field, names] of Object.entries(aliases)) {
-    const hit = headers.find((h) => !used.has(h) && names.includes(norm(h)));
+    const hit = names.map((n) => headers.find((h) => !used.has(h) && norm(h) === n)).find(Boolean);
     if (hit) (map[field] = hit), used.add(hit);
   }
   return { map, ignored: headers.filter((h) => !used.has(h)) };
@@ -244,22 +243,22 @@ function isoOption(v, name) {
 // ==== BEGIN SHARED ORDERS BLOCK ===================================================================
 // Same code in each script that reads an order export (one row per order or per order line).
 const ORDER_COLUMNS = {
-  order: ['order_number', 'order_id', 'order', 'order_no', 'numero_commande', 'commande', 'n_commande', 'no_commande', 'invoice', 'facture', 'numero_facture'],
-  date: ['date', 'order_date', 'created_at', 'created', 'date_commande', 'date_de_commande', 'date_facture'],
-  status: ['status', 'order_status', 'statut', 'etat', 'statut_commande'],
-  payment: ['payment_status', 'paiement', 'statut_paiement', 'etat_paiement'],
-  customer: ['customer', 'customer_email', 'customer_name', 'email', 'client', 'nom_client', 'email_client'],
-  sku: ['sku', 'product_code', 'reference', 'ref', 'code_article', 'code'],
-  product: ['product', 'product_name', 'item', 'name', 'produit', 'article', 'designation', 'libelle'],
-  qty: ['quantity', 'qty', 'quantite', 'qte', 'units'],
-  unit: ['unit_price', 'price', 'prix_unitaire', 'prix', 'pu'],
-  line: ['line_total', 'subtotal', 'line_amount', 'montant_ligne', 'total_ligne', 'sous_total'],
-  total: ['order_total', 'total', 'total_amount', 'amount', 'montant', 'montant_total', 'grand_total', 'total_ttc'],
-  currency: ['currency', 'devise', 'monnaie'],
+  order: ['order_number', 'order_id', 'order', 'order_no', 'numero_de_commande', 'numero_commande', 'n_de_commande', 'n_commande', 'no_commande', 'commande', 'invoice', 'invoice_number', 'facture', 'numero_facture'],
+  date: ['order_date', 'date', 'created_at', 'created', 'date_paid', 'paid_at', 'date_de_commande', 'date_commande', 'date_facture'],
+  status: ['order_status', 'status', 'fulfillment_status', 'statut', 'statut_commande', 'etat'],
+  payment: ['payment_status', 'financial_status', 'statut_paiement', 'etat_paiement', 'paiement'],
+  customer: ['customer_email', 'email', 'billing_email', 'customer', 'customer_name', 'client', 'email_client', 'nom_client'],
+  sku: ['sku', 'lineitem_sku', 'item_sku', 'variant_sku', 'product_code', 'reference', 'ref', 'code_article', 'code'],
+  product: ['product_name', 'lineitem_name', 'item_name', 'product', 'item', 'name', 'produit', 'nom_du_produit', 'article', 'designation', 'libelle'],
+  qty: ['quantity', 'lineitem_quantity', 'item_quantity', 'qty', 'quantite', 'qte', 'units'],
+  unit: ['unit_price', 'lineitem_price', 'item_price', 'item_cost', 'price', 'prix_unitaire', 'prix', 'pu'],
+  line: ['line_total', 'line_amount', 'item_total', 'subtotal_line', 'montant_ligne', 'total_ligne'],
+  total: ['order_total', 'order_total_amount', 'total', 'total_amount', 'grand_total', 'amount', 'montant_total', 'total_ttc', 'montant'],
+  currency: ['currency', 'order_currency', 'devise', 'monnaie'],
 };
 const ORDER_STATUS = {
   pending: ['pending', 'new', 'on_hold', 'awaiting_payment', 'en_attente', 'attente', 'nouveau', 'nouvelle'],
-  processing: ['processing', 'confirmed', 'preparing', 'en_cours', 'confirme', 'confirmee', 'en_preparation'],
+  processing: ['processing', 'confirmed', 'preparing', 'unfulfilled', 'partially_fulfilled', 'partial', 'en_cours', 'confirme', 'confirmee', 'en_preparation'],
   shipped: ['shipped', 'dispatched', 'out_for_delivery', 'expedie', 'expediee', 'en_livraison'],
   delivered: ['delivered', 'completed', 'complete', 'fulfilled', 'livre', 'livree', 'termine', 'terminee'],
   cancelled: ['cancelled', 'canceled', 'failed', 'void', 'annule', 'annulee', 'echoue', 'echouee'],
@@ -275,9 +274,12 @@ const NOT_SOLD = ['cancelled', 'refunded'];
 function readOrders(file, opt) {
   const table = readTable(file);
   const { map, ignored } = mapColumns(table.headers, ORDER_COLUMNS);
+  // Shopify order exports hold the order number ("#1001") in "Name" next to "Lineitem name".
+  const shop = !map.order && norm(map.product || '') === 'lineitem_name' && ignored.find((h) => norm(h) === 'name');
+  if (shop) (map.order = shop), ignored.splice(ignored.indexOf(shop), 1);
   const lineLevel = Boolean((map.sku || map.product) && map.qty && (map.unit || map.line));
   if (!map.date) throw new InputError('NO_DATE_COLUMN', 'No order date column found.', { columns: table.headers, accepted: ORDER_COLUMNS.date });
-  if (!lineLevel && !map.total) throw new InputError('NO_AMOUNT_COLUMNS', 'Need an order total, or product, quantity and price columns.', { columns: table.headers });
+  if (!lineLevel && !map.total) throw new InputError('NO_AMOUNT_COLUMNS', 'Need an order total, or product, quantity and price.', { columns: table.headers });
   const dateOrder = detectDateOrder(table.records.map((r) => r[map.date]), opt.dateFormat);
   if (dateOrder === 'AMBIGUOUS') throw new InputError('AMBIGUOUS_DATES', 'Dates like 03/04/2026 can be day- or month-first: ask the user, then use --date-format.');
   const rejects = makeRejects();
@@ -302,7 +304,10 @@ function readOrders(file, opt) {
     }
     const id = (map.order && rec[map.order]) || `line ${rec.__line}`;
     const cur = (map.currency && rec[map.currency].toUpperCase()) || opt.currency || '';
-    const status = map.status ? statusOf(rec[map.status]) : 'unknown';
+    let status = map.status ? statusOf(rec[map.status]) : 'unknown';
+    const payment = map.payment ? norm(rec[map.payment]) || 'unknown' : null;
+    // A refunded or voided payment means no sale, even when the order status says otherwise.
+    if (['refunded', 'voided', 'rembourse', 'remboursee'].includes(payment) && !NOT_SOLD.includes(status)) status = 'refunded';
     const tot = total.value !== undefined ? toMinor(total.value, opt.dec) : null;
     let ord = orders.get(id);
     if (ord && !lineLevel) {
@@ -311,9 +316,10 @@ function readOrders(file, opt) {
       continue;
     }
     if (!ord) {
-      ord = { id, date, status, cur, customer: map.customer ? rec[map.customer].toLowerCase() : '', payment: map.payment ? norm(rec[map.payment]) || 'unknown' : null, total: tot, lines: [] };
+      ord = { id, date, status, cur, customer: map.customer ? rec[map.customer].toLowerCase() : '', payment, total: tot, lines: [] };
       orders.set(id, ord);
-    } else if (ord.date !== date || ord.status !== status || ord.cur !== cur || (tot !== null && ord.total !== null && ord.total !== tot)) c.conflicts++;
+      // Later lines may leave status, currency and total blank (Shopify): blank means "as above".
+    } else if (ord.date !== date || (rec[map.status] && ord.status !== status) || (cur && ord.cur !== cur) || (tot !== null && ord.total !== null && ord.total !== tot)) c.conflicts++;
     if (!lineLevel) continue;
     const [qty, unit, line] = ['qty', 'unit', 'line'].map((f) => num(rec, f));
     if (qty.invalid || unit.invalid || line.invalid || qty.value === undefined || (line.value ?? unit.value) === undefined) {
@@ -356,15 +362,14 @@ function orderOptions(o) {
 
 function range(v, name) {
   const m = /^(\d{4}-\d{2}-\d{2}):(\d{4}-\d{2}-\d{2})$/.exec(String(v));
-  if (!m) throw new InputError('BAD_OPTION', `--${name} must be written YYYY-MM-DD:YYYY-MM-DD.`);
-  const [a, b] = [isoOption(m[1], name), isoOption(m[2], name)];
-  if (a > b) throw new InputError('BAD_OPTION', `--${name} starts after it ends.`);
-  return [a, b];
+  const r = m && [isoOption(m[1], name), isoOption(m[2], name)];
+  if (!r || r[0] > r[1]) throw new InputError('BAD_OPTION', `--${name} must be FROM:TO, as YYYY-MM-DD:YYYY-MM-DD.`);
+  return r;
 }
 
 function main(argv) {
   const o = parseArgs(argv, { ...ORDER_OPTIONS, period: 'string', against: 'string', last: 'number', top: 'number' });
-  if (o.help) return process.stdout.write('Options: see the top of compare-periods.js.\n'), null;
+  if (o.help) return process.stdout.write('See the top of compare-periods.js.\n'), null;
   if (o._.length !== 1) throw new InputError('NO_INPUT', 'Give exactly one order file.');
   if ((o.period === undefined) === (o.last === undefined)) throw new InputError('BAD_OPTION', 'Give the period to look at: --period FROM:TO or --last N.');
   const opt = orderOptions(o);
@@ -434,7 +439,7 @@ function main(argv) {
   if (o.last !== undefined && !o['as-of']) assumptions.push(`"Today" is ${asOf}, the latest order date in the file.`);
   if (a.days !== b.days) warnings.push(`Periods of ${a.days} and ${b.days} days: compare the per-day figures.`);
   const [first, last] = [dates[0], dates[dates.length - 1]];
-  if ([A, B].some(([s, e]) => s < first || e > last)) warnings.push(`The file covers ${first} to ${last}; a period goes beyond it, so its figures may be incomplete.`);
+  if ([A, B].some(([s, e]) => s < first || e > last)) warnings.push(`The file covers ${first} to ${last}: a period beyond it may be incomplete.`);
   if (!map.currency && !o.currency) assumptions.push('No currency column: ask the user for the currency.');
   const strip = (s) => ({ from: s.from, to: s.to, days: s.days, totals: s.totals });
 

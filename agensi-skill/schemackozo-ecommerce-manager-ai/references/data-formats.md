@@ -10,7 +10,9 @@
 - Spreadsheets (.xlsx, .ods) must be saved as CSV first. At most 20 MB and 200,000 rows per file.
 
 Column names are matched without case, accents, spaces or punctuation, so `Prix d'achat`,
-`prix_achat` and `PRIX ACHAT` are the same. `source.columns` in each output shows which column was
+`prix_achat` and `PRIX ACHAT` are the same. Names are tried in the order listed, so the most
+specific one wins (for example `Lineitem name` before `Name`). Common export layouts are
+recognised as they are: Shopify (products and orders), WooCommerce, and French spreadsheets. `source.columns` in each output shows which column was
 used for which field, and `ignoredColumns` lists the rest. If an important column was not found,
 ask the user which column holds it, or ask them to rename it.
 
@@ -18,14 +20,14 @@ ask the user which column holds it, or ask them to rename it.
 
 | Field | Accepted column names |
 |---|---|
-| SKU | sku, reference, ref, product_code, code, item_code, article, code_article |
-| Name | name, product, product_name, title, nom, produit, designation, libelle |
-| Price | price, unit_price, selling_price, sale_price, prix, prix_de_vente, prix_unitaire, pu |
-| Cost | cost, cost_price, purchase_price, buying_price, cout, prix_d_achat, prix_achat, cout_unitaire |
-| Stock | stock, stock_quantity, quantity, qty, on_hand, quantity_on_hand, inventory, quantite, qte, stock_disponible |
+| SKU | sku, variant_sku, reference, ref, product_code, item_code, code, code_article, article, handle |
+| Name | name, product_name, title, product, nom, nom_du_produit, produit, designation, libelle |
+| Price | price, variant_price, regular_price, unit_price, selling_price, sale_price, prix, prix_de_vente, prix_unitaire, pu |
+| Cost | cost, cost_per_item, cost_price, unit_cost, purchase_price, buying_price, cout, prix_d_achat, prix_achat, cout_unitaire |
+| Stock | stock, stock_quantity, variant_inventory_qty, inventory_quantity, quantity_on_hand, on_hand, available, quantity, qty, inventory, quantite, qte, stock_disponible |
 | Alert level | low_stock_threshold, reorder_level, reorder_point, min_stock, minimum_stock, alert_level, seuil, seuil_d_alerte, stock_minimum |
 | Lead time, days (restock only) | lead_time, lead_time_days, lead_days, delai, delai_livraison, delai_d_approvisionnement |
-| Category | category, category_name, categorie, famille, rayon |
+| Category | category, categories, product_category, product_type, type, category_name, categorie, famille, rayon |
 | Status | status, state, active, is_active, statut, etat, actif |
 | Currency | currency, devise, monnaie |
 
@@ -39,36 +41,39 @@ One row per order, or one row per order line (the order number repeated on each 
 
 | Field | Accepted column names |
 |---|---|
-| Order number | order_number, order_id, order, order_no, numero_commande, commande, n_commande, no_commande, invoice, facture, numero_facture |
-| Date (required) | date, order_date, created_at, created, date_commande, date_de_commande, date_facture |
-| Status | status, order_status, statut, etat, statut_commande |
-| Payment status | payment_status, paiement, statut_paiement, etat_paiement |
-| Customer | customer, customer_email, customer_name, email, client, nom_client, email_client |
-| SKU | sku, product_code, reference, ref, code_article, code |
-| Product | product, product_name, item, name, produit, article, designation, libelle |
-| Quantity | quantity, qty, quantite, qte, units |
-| Unit price | unit_price, price, prix_unitaire, prix, pu |
-| Line total | line_total, subtotal, line_amount, montant_ligne, total_ligne, sous_total |
-| Order total | order_total, total, total_amount, amount, montant, montant_total, grand_total, total_ttc |
-| Currency | currency, devise, monnaie |
+| Order number | order_number, order_id, order, order_no, numero_de_commande, numero_commande, n_de_commande, n_commande, no_commande, commande, invoice, invoice_number, facture, numero_facture |
+| Date (required) | order_date, date, created_at, created, date_paid, paid_at, date_de_commande, date_commande, date_facture |
+| Status | order_status, status, fulfillment_status, statut, statut_commande, etat |
+| Payment status | payment_status, financial_status, statut_paiement, etat_paiement, paiement |
+| Customer | customer_email, email, billing_email, customer, customer_name, client, email_client, nom_client |
+| SKU | sku, lineitem_sku, item_sku, variant_sku, product_code, reference, ref, code_article, code |
+| Product | product_name, lineitem_name, item_name, product, item, name, produit, nom_du_produit, article, designation, libelle |
+| Quantity | quantity, lineitem_quantity, item_quantity, qty, quantite, qte, units |
+| Unit price | unit_price, lineitem_price, item_price, item_cost, price, prix_unitaire, prix, pu |
+| Line total | line_total, line_amount, item_total, subtotal_line, montant_ligne, total_ligne |
+| Order total | order_total, order_total_amount, total, total_amount, grand_total, amount, montant_total, total_ttc, montant |
+| Currency | currency, order_currency, devise, monnaie |
 
 An order needs a date, and either an order total or line amounts (quantity with unit price or
-line total). Without an order number, each row is a separate order. The order value is the order
-total when present, otherwise the sum of its lines.
+line total). Without an order number, each row is a separate order. In a Shopify export, the
+order number is the `Name` column next to `Lineitem name`. The order value is the order total
+when present, otherwise the sum of its lines. Later lines of an order may leave the status,
+currency and total blank: blank means "same as the first line".
 
 Statuses are grouped as follows (English and French forms):
 
 | Group | Values |
 |---|---|
 | pending | pending, new, on hold, awaiting payment, en attente, nouveau |
-| processing | processing, confirmed, preparing, en cours, confirmé, en préparation |
+| processing | processing, confirmed, preparing, unfulfilled, partially fulfilled, en cours, confirmé, en préparation |
 | shipped | shipped, dispatched, out for delivery, expédié, en livraison |
 | delivered | delivered, completed, complete, fulfilled, livré, terminé |
 | cancelled | cancelled, canceled, failed, void, annulé, échoué |
 | refunded | refunded, returned, remboursé, retourné |
 
-Open orders are `pending` and `processing`. `cancelled` and `refunded` orders are not counted as
-revenue or sales unless `--include-cancelled` is given. Other values are kept as written and
+Open orders are `pending` and `processing`. An order whose **payment status** is refunded or
+voided is treated as `refunded`, whatever its order status. `cancelled` and `refunded` orders are
+not counted as revenue or sales unless `--include-cancelled` is given. Other values are kept as written and
 listed as unrecognised: ask the user what they mean.
 
 ## Numbers

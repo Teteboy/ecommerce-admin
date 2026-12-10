@@ -4,14 +4,14 @@
   instructed.
 - **Creator:** SCHEMACKOZO.
 - **Project owner (declared):** TAMA EUGENE LEGRAND, CEO.
-- **Package:** `dist/agensi/schemackozo-ecommerce-manager-ai.zip`, version 2.0.0, 16 files, 67,096
-  bytes. SHA-256 `bd4cd34da5566cc10003064b941e2d2492a39a88b32ff7ccfe9e682768abdaee`.
+- **Package:** `dist/agensi/schemackozo-ecommerce-manager-ai.zip`, version 2.0.1, 16 files, 67,096
+  bytes. SHA-256 `3287414636cd7cde320bde2cb366a2d0dabef752079aa6375d5683b772b0b185`.
 
 ## Status
 
 | Part | Status | Why |
 |---|---|---|
-| **Standalone edition (v2.0.0): the package to submit** | **READY WITH CONDITIONS** | Its functionality matches its claims, it passes all local validation and tests, and it complies with Agensi's published rules without needing an exception. Conditions: CI must run green after you authorise the commit and push, you must test it in your own agent, you must confirm the authorship warranty, and you must set up payouts (checklist §F) |
+| **Standalone edition (v2.0.1): the package to submit** | **READY WITH CONDITIONS** | Its functionality matches its claims, it passes all local validation and tests, and it complies with Agensi's published rules without needing an exception. Conditions: CI must run green after you authorise the commit and push, you must test it in your own agent, you must confirm the authorship warranty, and you must set up payouts (checklist §F) |
 | **Connector edition (customer-owned installation)** | **BLOCKED** | Agensi's published rules do not settle whether a skill may depend on software the buyer installs from the creator, and the package would trip a scan pattern Agensi describes. Kept out of the ZIP until Agensi confirms in writing (§B) |
 | Self-hosted application, sold separately | NOT READY for commercial distribution | Not part of the Agensi listing. Ownership: the owner states the Hongfa branding was test content only (D1 resolved). Its licence and third-party notices are still open, for Stage 8 (`OWNERSHIP_AND_LICENSING.md`) |
 
@@ -46,7 +46,7 @@ The official pages were read on 2026-12-10:
 | No separate sign-up or access code | What you can sell | None. Checked by validator check 11 |
 | SKILL.md with frontmatter; `name` and `description` required; `summary`, `version`, `tags`, `keywords`, `use_cases` read by the form | Packaging | All present. Parsed by the validator and by PyYAML |
 | Text files only; images and PDFs are not readable by agents; no executables or binaries; no `node_modules`, site-packages or virtual environments | Packaging; Security | `.md`, `.js`, `.csv`, `.txt` only (checks 5, 6, 9) |
-| 50 MB and 1,000 files on the website; 100 files and 5 MB from an agent; buyers' agents receive SKILL.md plus up to 200 text files within 6,000,000 characters | Packaging | 16 files, 67 KB, about 190,000 characters. The stricter agent-upload limits are enforced |
+| 50 MB and 1,000 files on the website; 100 files and 5 MB from an agent; buyers' agents receive SKILL.md plus up to 200 text files within 6,000,000 characters | Packaging | 16 files, 69 KB, about 190,000 characters. The stricter agent-upload limits are enforced |
 | Scripts: logic under 20 KB as a guideline; each runs alone from a temporary file and cannot read other package files; run exactly as shipped | Packaging; How agents load skills | All five scripts are under 20 KB of logic. Each is self-contained (shared code is duplicated and kept identical by `sync-shared.js`), and each was tested running alone from an empty folder |
 | Security scan: structure, file types, dangerous commands, secrets, environment-variable harvesting, network access, obfuscation, prompt injection | Security | Expected to pass each point (`AGENSI_SECURITY_REVIEW.md`) |
 | No links in listing text or package to the creator's site, repositories, downloads or outside checkouts; no promotion of related products sold outside Agensi; no own refund terms, licence keys or unlock codes | Terms 6.3a; Protect your work; Submit on the website | No URL except `example.com` sample e-mails, and no mention of the self-hosted application (check 10). The licence defers to the marketplace terms and has no refund terms of its own |

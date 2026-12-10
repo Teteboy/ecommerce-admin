@@ -106,26 +106,25 @@ function readTable(file) {
   }
   if (!st.isFile()) throw new InputError('NOT_A_FILE', `"${file}" is not a file.`);
   if (!st.size) throw new InputError('EMPTY_FILE', `"${file}" is empty.`);
-  if (st.size > 20 * 1024 * 1024) throw new InputError('FILE_TOO_LARGE', `"${file}" is over 20 MB. Split it, for example by month.`);
+  if (st.size > 20 * 1024 * 1024) throw new InputError('FILE_TOO_LARGE', `"${file}" is over 20 MB. Split it, e.g. by month.`);
   const buf = fs.readFileSync(file);
-  if (buf[0] === 0x50 && buf[1] === 0x4b) throw new InputError('NOT_TEXT', `"${file}" is a spreadsheet (.xlsx) or ZIP. Export it as CSV first.`);
-  if (buf.includes(0)) throw new InputError('NOT_TEXT', `"${file}" is not a text file. Export it as CSV or JSON.`);
+  if ((buf[0] === 0x50 && buf[1] === 0x4b) || buf.includes(0)) throw new InputError('NOT_TEXT', `"${file}" is not CSV or JSON text (a spreadsheet must be saved as CSV first).`);
   let text = buf.toString('utf8');
   const notes = [];
   if (text.includes('\ufffd')) (text = buf.toString('latin1')), notes.push('The file is not UTF-8 and was read as Latin-1; check accented names.');
   text = text.replace(/^\ufeff/, '');
   const t = /^\s*[[{]/.test(text) ? parseJson(text) : parseCsv(text);
   if (!t.records.length) throw new InputError('NO_ROWS', `"${file}" has no data rows.`);
-  if (t.records.length > 200000) throw new InputError('TOO_MANY_ROWS', `"${file}" has over 200,000 rows. Split it, for example by month.`);
+  if (t.records.length > 200000) throw new InputError('TOO_MANY_ROWS', `"${file}" has over 200,000 rows. Split it, e.g. by month.`);
   return Object.assign(t, { notes });
 }
 
-/** Finds the file's column for each field from accepted names (English and French). */
+/** Finds the file's column for each field; accepted names are tried in their order of priority. */
 function mapColumns(headers, aliases) {
   const map = {};
   const used = new Set();
   for (const [field, names] of Object.entries(aliases)) {
-    const hit = headers.find((h) => !used.has(h) && names.includes(norm(h)));
+    const hit = names.map((n) => headers.find((h) => !used.has(h) && norm(h) === n)).find(Boolean);
     if (hit) (map[field] = hit), used.add(hit);
   }
   return { map, ignored: headers.filter((h) => !used.has(h)) };
